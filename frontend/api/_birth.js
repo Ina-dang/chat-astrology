@@ -1,9 +1,9 @@
 import { Temporal } from '@js-temporal/polyfill';
 import KoreanCalendar from 'korean-lunar-calendar';
-import { createRequire } from 'node:module';
+import * as astro from 'astronomy-engine';
 import { Solar } from 'lunar-typescript';
 
-export const astro = createRequire(import.meta.url)('astronomy-engine');
+export { astro };
 const keys = [
   'calendarType',
   'birth',
