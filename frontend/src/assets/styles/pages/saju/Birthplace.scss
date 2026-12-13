@@ -1,0 +1,139 @@
+@import '../../commonness.scss';
+
+.SajuPage .Birthplace {
+  gap: 0;
+
+  .PlaceHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    label {
+      margin: 0;
+    }
+    button {
+      background: none;
+      border: 0;
+      padding: 0;
+      color: var(--accent);
+      font: inherit;
+      min-height: dp(44);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 0.27em;
+      text-decoration-color: $line;
+    }
+  }
+
+  .PlaceControl {
+    position: relative;
+    min-width: 0;
+
+    svg,
+    .PlaceClear {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      color: $muted;
+    }
+
+    svg {
+      left: dp(13);
+      pointer-events: none;
+    }
+
+    .PlaceClear {
+      right: 1px;
+      width: dp(44);
+      height: dp(44);
+      border: 0;
+      background: none;
+      cursor: pointer;
+      font-size: sp(23);
+    }
+
+    input:not([type]) {
+      padding-inline: dp(41) dp(44);
+
+      &::placeholder {
+        color: $muted;
+        opacity: 1;
+      }
+      &:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+    }
+  }
+
+  .PlaceMenu {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 6px);
+    width: 100%;
+    background: #fffaee;
+    border: 1px solid $line;
+    border-radius: dp(5);
+    box-shadow: 0 6px 16px rgba(63, 38, 14, 0.14);
+    overflow: hidden;
+    font-size: sp(15);
+
+    [role='listbox'] {
+      max-height: min(32vh, dp(240));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    [role='option'] {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: dp(3) dp(8);
+      padding: dp(8) dp(12);
+      min-height: dp(46);
+      cursor: pointer;
+      color: var(--accent);
+      border-bottom: 1px solid rgba($line, 0.45);
+
+      &:last-child {
+        border: 0;
+      }
+      &:hover,
+      &[aria-selected='true'] {
+        background: $surface;
+      }
+      span {
+        color: $muted;
+        font-size: sp(14);
+        font-weight: 400;
+        overflow-wrap: anywhere;
+      }
+      &[data-active='true'] {
+        background: var(--accent);
+        &,
+        span {
+          color: #fff9ec;
+        }
+      }
+    }
+
+    p {
+      padding: dp(13);
+      margin: 0;
+      line-height: 1.6;
+      font-weight: 400;
+    }
+  }
+
+  .PlaceHint {
+    color: $muted;
+    font-size: sp(13);
+    line-height: 1.5;
+    font-weight: 400;
+    margin-top: dp(8);
+    &:empty {
+      display: none;
+    }
+  }
+}

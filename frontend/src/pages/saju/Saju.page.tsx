@@ -2,7 +2,9 @@ import { FormEvent, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Footer, Headers, Sections } from '@/components';
 
-import { cities, topics, savedBirth, currentYear, type Topic, type Birth } from './chapters';
+import { BirthplaceSearch } from './BirthplaceSearch';
+import { cities } from './cities';
+import { topics, savedBirth, currentYear, type Topic, type Birth } from './chapters';
 
 const storageKey = 'saju.input.v1';
 
@@ -213,16 +215,7 @@ const SajuPage = ({ stars = false }: { stars?: boolean }) => {
               출생시간을 모릅니다
             </label>
           )}
-          <label className="TimeField">
-            출생지
-            <select required={stars} value={city} onChange={(e) => setCity(e.target.value)}>
-              <option value="">{stars ? '출생 도시 선택' : '한국 현지 시각'}</option>
-              {Object.keys(cities).map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-              <option value="custom">다른 지역 · 직접 입력</option>
-            </select>
-          </label>
+          <BirthplaceSearch city={city} onSelect={setCity} required={stars} />
           {city === 'custom' ? (
             <fieldset>
               <legend>출생지 좌표와 시간대</legend>
@@ -263,7 +256,7 @@ const SajuPage = ({ stars = false }: { stars?: boolean }) => {
           ) : (
             city && (
               <p className="FormGuide">
-                {cities[city].zone} · 도시 중심 좌표{' '}
+                {cities[city].zone} · 지역 대표 좌표{' '}
                 <span>
                   {cities[city].lat}, {cities[city].lon}
                 </span>

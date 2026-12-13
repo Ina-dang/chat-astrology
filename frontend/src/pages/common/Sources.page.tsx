@@ -10,6 +10,8 @@ const SourcesPage = () => (
 
       <p><a href="https://zh.wikisource.org/wiki/三命通會/卷五">《삼명통회》 권5</a>에서 일간을 기준으로 관계를 읽는 방식을 참고했습니다. 지장간과 십성은 계산 엔진의 배열을 따르며 첫 지장간을 본기로 읽습니다. 생활 예시와 질문은 나답서의 해설입니다.</p>
       <p>월령과 십성의 전통적 해석은 <a href="https://zh.wikisource.org/zh-hant/淵海子平大全">《연해자평대전》</a>과 함께 살펴볼 수 있습니다. 강약의 세 단서와 신살은 간이 비교용입니다. AI는 매번 원전이나 인터넷을 검색하지 않습니다.</p>
+      <h2>출생지 검색</h2>
+      <p>국내 행정구역과 해외 주요 도시의 대표 좌표는 기존 목록에 <a href="https://www.geonames.org/export/">GeoNames</a> 자료를 선별해 더하고 지명을 한글로 정리했습니다. 추가 자료는 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>을 따릅니다. 실제 출생지와 차이가 있다면 좌표와 시간대를 직접 입력할 수 있습니다.</p>
       <h2>별자리 출생 차트</h2>
       <p><a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a>으로 지구 중심의 열대황도 위치를 계산합니다. 키론은 <a href="https://ssd.jpl.nasa.gov/horizons/manual.html">NASA JPL Horizons</a>의 태양 중심 위치를 30일 간격으로 받아 여섯 점을 보간한 근삿값입니다. 북교점은 평균 또는 진 노드, 릴리스는 평균 달 원지점입니다.</p>
       <p>플라시두스 하우스는 출생지의 항성시와 위도로 구합니다. 극지방 등 계산이 불안정한 위도에서는 결과를 보류합니다. 위치와 시각이 조금만 달라져도 하우스가 달라질 수 있습니다.</p>
