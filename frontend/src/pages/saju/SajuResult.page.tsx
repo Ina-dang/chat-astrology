@@ -249,7 +249,7 @@ const SajuResultPage = () => {
         )}
         <Link to="/saju">출생 정보 수정하기</Link>
       </Sections>
-      <Footer />
+      <Footer showCoffeeLink />
     </main>
   );
 };

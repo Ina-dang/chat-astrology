@@ -150,7 +150,7 @@ const TarotResultPage = () => {
         )}
         <Link to="/tarot">카드 선택으로 돌아가기</Link>
       </Sections>
-      <Footer />
+      <Footer showCoffeeLink />
     </main>
   );
 };

@@ -62,7 +62,7 @@ const FortuneResultPage = () => {
         )}
         {result && <SharedButtons text={`오늘의 포춘쿠키: ${result}`} />}
       </Sections>
-      <Footer />
+      <Footer showCoffeeLink />
     </main>
   );
 };

@@ -28,6 +28,28 @@
     font-size: sp(14);
     line-height: dp(44);
   }
+
+  .CoffeeLink {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: dp(8);
+    color: $jade;
+    font-family: $font-family-display;
+    font-weight: 600;
+    line-height: 1.5;
+    word-break: keep-all;
+    text-align: center;
+
+    &:hover, &:focus-visible {
+      text-decoration: underline;
+      text-underline-offset: 0.25em;
+    }
+
+    @media (max-width: dp(540)) {
+      flex-basis: 100%;
+    }
+  }
 }
 
 .Pages {

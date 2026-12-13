@@ -271,7 +271,7 @@ export const MainPage = () => {
           </button>
         </div>
       </div>
-      <Footer />
+      <Footer showCoffeeLink />
     </main>
   );
 };
