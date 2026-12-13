@@ -169,6 +169,12 @@
   }
 
   .Keywords { color: $jade; font-weight: 600; }
+  .CardMeaning, .SpreadReading p { color: $paper; line-height: 1.8; }
+  .SpreadReading {
+    padding: dp(4) dp(6) dp(8) dp(18);
+    border-left: 2px solid $gold;
+    h3 { margin: 0; color: $gold; }
+  }
   details { margin: dp(22) 0; color: $muted; }
   summary { min-height: dp(44); color: $gold; cursor: pointer; }
 }

@@ -23,6 +23,8 @@ test('development and deployment share the handler and all 78 cards have upright
   expect(developmentHandler).toBe(handleTarotRequest);
   const ids = Object.keys(cards);
   expect(ids).toHaveLength(78);
+  const scenes = new Set();
+  const interpretations = new Set();
   for (const id of ids) {
     for (const orientation of ['upright', 'reversed']) {
       const response = await request({ spread: 'one', cards: [{ id, orientation }] });
@@ -30,9 +32,37 @@ test('development and deployment share the handler and all 78 cards have upright
       expect(response.body.code).toBe('OK');
       expect(response.body.data.cards[0]).toMatchObject({ id, orientation, position: 'focus' });
       expect(response.body.data.cards[0].keywords.length).toBeGreaterThan(0);
-      expect(response.body.data.cards[0].interpretation.length).toBeGreaterThan(0);
+      const { scene, theme, interpretation } = response.body.data.cards[0];
+      expect(scene.trim()).toBeTruthy();
+      expect(interpretation).toContain(theme);
+      expect(response.body.data.summary).toBeNull();
+      scenes.add(scene);
+      interpretations.add(interpretation);
     }
   }
+  expect(scenes.size).toBe(78);
+  expect(interpretations.size).toBe(156);
+});
+
+test('reads a repeated suit in order and changes the conclusion with the last orientation', async () => {
+  const spread = (orientation) => request({ spread: 'three', cards: [
+    { id: 'CUPS_5', orientation: 'upright' },
+    { id: 'CUPS_2', orientation: 'reversed' },
+    { id: 'MOON', orientation },
+  ] });
+  const first = (await spread('upright')).body.data;
+  const next = (await spread('reversed')).body.data;
+  expect(first.summary).toMatch(/감정과 관계.*잃은 것.*기울어진 관계.*불분명한 단서/);
+  expect(next.summary).toContain('걷히기 시작한 혼란');
+  expect(next.cards[2].scene).toBe(first.cards[2].scene);
+  expect(next.cards[2].interpretation).not.toBe(first.cards[2].interpretation);
+  expect(next.summary).toContain('지금의 감정이');
+  const swapped = await request({ spread: 'three', cards: [
+    { id: 'CUPS_5', orientation: 'upright' },
+    { id: 'MOON', orientation: 'reversed' },
+    { id: 'CUPS_2', orientation: 'reversed' },
+  ] });
+  expect(swapped.body.data.summary).toContain('가까운 사람과의 관계');
 });
 
 test('returns a three-card spread without changing card order or orientation', async () => {

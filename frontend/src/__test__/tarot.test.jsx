@@ -46,6 +46,8 @@ test('three-card selection survives rerenders, retry, back navigation and reload
   expect(screen.getByAltText('광대 역방향')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: '같은 카드로 다시 시도' }));
   await screen.findByRole('heading', { name: '과거 · 광대' });
+  expect(screen.getByText(/광대가 절벽/)).toBeVisible();
+  expect(screen.getByText(/메이저 카드가 여러 장/)).toHaveTextContent(/발밑의 경고.*흩어진 재능.*말하지 않은 전제/);
   const expected = {
     spread: 'three',
     cards: [
@@ -79,6 +81,7 @@ test('one-card spread completes with one stable reversed card', async () => {
   await user.click(screen.getByRole('button', { name: '풀이 보기' }));
   expect(await screen.findByAltText(/역방향/)).toHaveClass('is-reversed');
   expect(screen.getByRole('heading', { name: /지금의 핵심/ })).toBeInTheDocument();
+  expect(screen.queryByText('세 장을 함께 읽으면')).not.toBeInTheDocument();
 });
 
 test('missing or mismatched selections never display a reading', async () => {

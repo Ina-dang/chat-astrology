@@ -1,4 +1,5 @@
 import { fortuneDatas } from './_datas.js';
+import { readCard, readSpread } from './_tarot.js';
 import { createRequire } from 'node:module';
 import { Lunar, Solar } from 'lunar-typescript';
 
@@ -74,9 +75,9 @@ function readMonth(pillars) {
   const visible = month.tenGodStem;
   const season = { 寅: '봄', 卯: '봄', 辰: '봄', 巳: '여름', 午: '여름', 未: '여름',
     申: '가을', 酉: '가을', 戌: '가을', 亥: '겨울', 子: '겨울', 丑: '겨울' };
-  const basis = `태어난 달의 아래 글자(월지)인 ${month.branch.name}(${month.branch.hanja})는 절기상 ${season[month.branch.hanja]}에 속합니다. 그 안의 중심 기운(본기)은 ${month.hiddenStems[0]}입니다. 일간 ${day.stem.name}(${day.stem.hanja}) 기준으로 본기의 십성은 ${main}, 위 글자(월간) ${month.stem.name}(${month.stem.hanja})의 십성은 ${visible}입니다.`;
+  const basis = `태어난 달의 아래 글자(월지)는 ${month.branch.name}(${month.branch.hanja})입니다. 절기상 ${season[month.branch.hanja]}에 속하며, 그 안의 중심 기운(본기)은 ${month.hiddenStems[0]}입니다. 일간 ${day.stem.name}(${day.stem.hanja}) 기준으로 본기의 십성은 ${main}, 위 글자(월간) ${month.stem.name}(${month.stem.hanja})의 십성은 ${visible}입니다.`;
   const reading = main === visible
-    ? `월지의 본기와 겉에 드러난 월간에 모두 ${main}이 보입니다. 두 곳에서 겹치는 주제는 ‘${theme}’입니다.`
+    ? `월지의 본기와 월간의 십성이 모두 ${main}입니다. 두 곳에서 겹치는 주제는 ‘${theme}’입니다.`
     : `본기에서 읽는 주제는 ‘${theme}’입니다. 월간에서는 ‘${themes[visible][0]}’에 주목해 보세요.`;
   return { basis, reading, question };
 }
@@ -188,7 +189,7 @@ async function handleTarotRequest(req, res) {
   const positions = positionsBySpread[body?.spread];
   if (
     !body || typeof body !== 'object' || Array.isArray(body) ||
-    Object.keys(body).length !== 2 || !positions || !Array.isArray(body.cards) ||
+    Object.keys(body).length !== 2 || typeof body.spread !== 'string' || !Array.isArray(positions) || !Array.isArray(body.cards) ||
     body.cards.length !== positions.length ||
     !body.cards.every((card) => card && typeof card === 'object' &&
       typeof card.id === 'string' && Object.hasOwn(tarotCards, card.id) &&
@@ -198,12 +199,6 @@ async function handleTarotRequest(req, res) {
     return res.status(400).json({ code: 'ERROR', message: '리딩 방식에 맞는 서로 다른 카드를 선택해 주세요.' });
   }
 
-  const messages = {
-    focus: (keywords) => `${keywords}에 주목해 지금 가장 먼저 살펴볼 지점으로 읽어 보세요.`,
-    past: (keywords) => `${keywords}이 현재 상황에 이어진 과거의 배경으로 읽힙니다.`,
-    present: (keywords) => `${keywords}이 지금 확인해야 할 핵심 흐름으로 읽힙니다.`,
-    future: (keywords) => `${keywords}을 확정된 예언보다 앞으로 점검할 흐름으로 읽어 보세요.`,
-  };
   const data = body.cards.map(({ id, orientation }, index) => {
     const card = tarotCards[id];
     const position = positions[index];
@@ -215,7 +210,7 @@ async function handleTarotRequest(req, res) {
       name: card.name,
       nameEn: card.nameEn,
       keywords,
-      interpretation: messages[position](keywords.join(' · ')),
+      ...readCard(id, orientation, position),
     };
   });
 
@@ -225,10 +220,11 @@ async function handleTarotRequest(req, res) {
     data: {
       spread: body.spread,
       cards: data,
+      summary: body.spread === 'three' ? readSpread(data) : null,
       source: {
         deck: 'Rider-Waite-Smith 78 cards',
         keywords: 'Fortune Platform (MIT)',
-        images: 'sixseeds/tarot-api (public-domain RWS images)',
+        images: 'Pamela Colman Smith · Wikimedia Commons',
       },
     },
   });

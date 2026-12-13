@@ -13,6 +13,7 @@ const SourcesPage = () => (
       <p>리딩은 메이저·마이너 아르카나를 포함한 78장 Rider–Waite–Smith 덱을 사용합니다. 카드 순서와 정·역방향은 브라우저에서 한 번 결정한 뒤 결과까지 유지됩니다.</p>
       <p>한국어 키워드는 MIT 라이선스의 <a href="https://github.com/fortune-org/fortune-platform" target="_blank" rel="noreferrer">Fortune Platform</a> 자료를 바탕으로 다듬었습니다. 카드 이미지 출처는 <a href="https://commons.wikimedia.org" target="_blank" rel="noreferrer">Wikimedia Commons</a>이며, 1909년 Rider–Waite–Smith 이미지의 공개 자료를 사용합니다.</p>
 
+      <p>그림의 상징은 A. E. 웨이트와 패멀라 콜먼 스미스의 <a href="https://en.wikisource.org/wiki/The_Pictorial_Key_to_the_Tarot">《The Pictorial Key to the Tarot》</a>를 참고했습니다. 방향별 풀이와 질문은 월담에서 작성했습니다. 세 장은 과거의 배경, 현재의 선택, 앞으로 살펴볼 가능성 순으로 연결합니다.</p>
       <h2>검증 범위</h2>
       <p>자동 검증은 양력, 음력, 윤달, 출생시간 미상, 잘못된 날짜와 미래 날짜, 78장 카드 데이터와 정·역방향을 다룹니다. 명리 해석은 학파에 따라 달라질 수 있으며 외부 명리 전문가의 전수 감수는 아직 완료되지 않았습니다.</p>
       <p><a href="https://github.com/Ina-dang/chat-astrology/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noreferrer">전체 오픈소스 고지 보기</a></p>

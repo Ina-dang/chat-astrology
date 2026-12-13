@@ -17,6 +17,8 @@ import {
 interface ResultCard {
   id: CardId;
   interpretation: string;
+  scene: string;
+  theme: string;
   keywords: string[];
   name: string;
   nameEn: string;
@@ -26,6 +28,7 @@ interface ResultCard {
 
 interface Result {
   cards: ResultCard[];
+  summary: string | null;
   source: { deck: string; images: string; keywords: string };
   spread: Reading['spread'];
 }
@@ -58,7 +61,8 @@ const TarotResultPage = () => {
             !data.cards.every((card, index) =>
               card.id === reading.selected[index].id &&
               card.orientation === reading.selected[index].orientation &&
-              typeof card.interpretation === 'string' && card.interpretation.trim())) {
+              card.position === spreadPositions[reading.spread][index] &&
+              [card.scene, card.theme, card.interpretation].every((s) => typeof s === 'string' && s.trim()))) {
           throw new Error('Invalid tarot response');
         }
         if (!controller.signal.aborted) setResult(data);
@@ -108,11 +112,18 @@ const TarotResultPage = () => {
                 </button>
               </div>
             )}
+            {result?.summary && (
+              <section className="SpreadReading">
+                <h3>세 장을 함께 읽으면</h3>
+                <p>{result.summary}</p>
+              </section>
+            )}
             {result?.cards.map((card) => (
               <article key={card.position}>
                 <h3>{positionNames[card.position]} · {card.name}</h3>
-                <p className="Keywords">{card.keywords.join(' · ')}</p>
-                <p>{card.interpretation}</p>
+                <p className="Keywords">{card.orientation === 'upright' ? '정방향' : '역방향'} · {card.keywords.join(' · ')}</p>
+                <p>{card.scene}</p>
+                <p className="CardMeaning">{card.interpretation}</p>
               </article>
             ))}
             {result && (
@@ -122,17 +133,19 @@ const TarotResultPage = () => {
                   <p>{result.source.deck}</p>
                   <p>키워드: {result.source.keywords}</p>
                   <p>이미지: {result.source.images}</p>
+                  <p>그림은 똑바로 세워 묘사했습니다. 역방향은 카드에 따라 지연, 지나침, 해소 등으로 읽습니다.</p>
+                  <Link to="/sources">해설 기준과 참고 문헌</Link>
                 </details>
                 <SharedButtons
                   title="월담 타로 리딩"
                   text={result.cards.map((card) => (
-                    `${positionNames[card.position]}: ${card.name} · ${card.orientation === 'upright' ? '정방향' : '역방향'}\n${card.interpretation}`
+                    `${positionNames[card.position]}: ${card.name} · ${card.orientation === 'upright' ? '정방향' : '역방향'} — ${card.theme}`
                   )).join('\n\n')}
                   url={new URL('/tarot', window.location.origin).toString()}
                 />
               </>
             )}
-            <p>타로 해석은 자기 성찰을 위한 참고이며 의료·법률·재정 판단을 대신하지 않습니다.</p>
+            <p>앞으로의 흐름은 지금의 선택에 따라 달라질 수 있습니다. 타로는 자기 성찰을 위한 참고이며 의료·법률·재정 판단을 대신하지 않습니다.</p>
           </>
         )}
         <Link to="/tarot">카드 선택으로 돌아가기</Link>
