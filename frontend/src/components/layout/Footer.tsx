@@ -12,10 +12,7 @@ const Footer = ({ showCoffeeLink = false }: { showCoffeeLink?: boolean }) => {
             rel="noopener noreferrer"
             aria-label="개발자에게 커피 한 잔 선물하기 (새 탭)"
           >
-            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 9h14v3a7 7 0 0 1-14 0zM17 9h1a3 3 0 0 1 0 6h-1.7M2 21h17M7 6c2-2-2-2 0-4M12 6c2-2-2-2 0-4" />
-            </svg>
+            <img src="/images/library/coffee.svg" width="48" height="44" alt="" />
             개발자에게 커피 한 잔 선물하기
           </a>
         )}
