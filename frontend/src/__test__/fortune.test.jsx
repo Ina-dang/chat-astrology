@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import axios from 'axios';
-import { FortuneResultPage } from '../pages/fortune';
+import { FortunePage, FortuneResultPage } from '../pages/fortune';
 import handler from '../../api/fortune/result/[id].js';
 
 beforeEach(() => {
@@ -16,6 +16,33 @@ const renderResult = () => render(
     <FortuneResultPage />
   </MemoryRouter>,
 );
+
+test('opening a cookie recovers after a network error and prevents duplicate draws', async () => {
+  const get = vi.spyOn(axios, 'get')
+    .mockRejectedValueOnce(new axios.AxiosError('Network Error', 'ERR_NETWORK'))
+    .mockResolvedValueOnce({ data: { code: 'OK', data: { id: 1 } } });
+  const view = render(<MemoryRouter><FortunePage /></MemoryRouter>);
+  await userEvent.click(screen.getByRole('button', { name: '오늘의 운세 확인하기' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('인터넷 연결');
+  await userEvent.dblClick(screen.getByRole('button', { name: '다시 시도하기' }));
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.getByRole('button', { name: /여는 중/ })).toBeDisabled();
+  expect(get).toHaveBeenCalledTimes(2);
+  view.unmount();
+  expect(get.mock.calls[1][1].signal.aborted).toBe(true);
+});
+
+test('retries the original shared cookie after a timeout', async () => {
+  window.history.replaceState({}, '', '/fortune/result?id=1');
+  const get = vi.spyOn(axios, 'get')
+    .mockRejectedValueOnce(new axios.AxiosError('timeout', 'ECONNABORTED'))
+    .mockResolvedValueOnce({ data: { code: 'OK', data: { id: 1, message: '같은 쿠키' } } });
+  renderResult();
+  expect(await screen.findByRole('alert')).toHaveTextContent('응답 시간');
+  await userEvent.click(screen.getByRole('button', { name: '다시 시도하기' }));
+  expect(await screen.findByText('같은 쿠키')).toBeVisible();
+  expect(get.mock.calls[1][0]).toEqual(get.mock.calls[0][0]);
+});
 
 test('a shared result URL reloads the fortune and copies its summary', async () => {
   window.history.replaceState({}, '', '/fortune/result?id=1');

@@ -43,7 +43,7 @@ test('sends only calculated chart data and returns structured interpretation', a
     ok: true,
     json: async () => ({
       status: 'completed',
-      model: 'gpt-5-mini',
+      model: 'gpt-5.4-mini',
       output: [{ content: [{ type: 'output_text', text: JSON.stringify(interpretation) }] }],
       usage: { input_tokens: 300, output_tokens: 200 },
     }),
@@ -57,14 +57,14 @@ test('sends only calculated chart data and returns structured interpretation', a
   expect(response.statusCode).toBe(200);
   expect(response.body.data).toEqual(interpretation);
   expect(response.body.usage).toEqual({
-    model: 'gpt-5-mini', inputTokens: 300, outputTokens: 200, cached: false,
+    model: 'gpt-5.4-mini', inputTokens: 300, outputTokens: 200, cached: false,
   });
   expect(openaiBody).toMatchObject({
-    model: 'gpt-5-mini',
+    model: 'gpt-5.4-mini',
     store: false,
-    reasoning: { effort: 'minimal' },
     max_output_tokens: 1200,
   });
+  expect(openaiBody.reasoning).toBeUndefined();
   expect(openaiBody.input).toContain('丙寅');
   expect(openaiBody.input).not.toContain('1986-05-29');
   expect(JSON.parse(openaiBody.input).pillars[1].hidden[0]).toEqual(['병(丙)', '정재']);
@@ -75,6 +75,33 @@ test('sends only calculated chart data and returns structured interpretation', a
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
+test.each([
+  ['gpt-5-mini', 'gpt-5.4-mini'],
+  ['gpt-5-mini-2025-08-07', 'gpt-5.4-mini'],
+  [' gpt-5.4-nano ', 'gpt-5.4-nano'],
+])('handles model setting %s and logs only safe error details', async (setting, model) => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  process.env.OPENAI_MODEL = setting;
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const fetchMock = vi.fn().mockResolvedValue(Response.json({
+    error: { code: 'model_not_found', message: 'private details' },
+  }, { status: 404, headers: { 'x-request-id': 'req_test' } }));
+  vi.stubGlobal('fetch', fetchMock);
+  try {
+    const response = await request();
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).model).toBe(model);
+    expect(response.statusCode).toBe(502);
+    expect(response.body.code).toBe('AI_ERROR');
+    expect(JSON.stringify(response.body)).not.toContain('private details');
+    expect(JSON.parse(log.mock.calls[0][0])).toEqual({
+      event: 'saju_interpretation', status: 'provider_error', model,
+      httpStatus: 404, code: 'model_not_found', requestId: 'req_test',
+    });
+  } finally {
+    log.mockRestore();
+  }
+});
+
 test('limits uncached AI calls per server instance', async () => {
   process.env.OPENAI_API_KEY = 'test-key';
   const interpretation = {
@@ -83,7 +110,7 @@ test('limits uncached AI calls per server instance', async () => {
   const fetchMock = vi.fn().mockResolvedValue({
     ok: true,
     json: async () => ({
-      status: 'completed', model: 'gpt-5-mini',
+      status: 'completed', model: 'gpt-5.4-mini',
       output: [{ content: [{ type: 'output_text', text: JSON.stringify(interpretation) }] }],
       usage: { input_tokens: 300, output_tokens: 200 },
     }),

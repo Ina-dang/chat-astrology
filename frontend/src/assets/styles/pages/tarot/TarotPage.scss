@@ -45,7 +45,8 @@
     .EmptyCard {
       width: 100%;
       max-width: dp(120);
-      aspect-ratio: 2 / 3;
+      height: auto;
+      aspect-ratio: auto 2 / 3;
       margin: auto;
       border: 1px solid rgba(210, 176, 109, 0.5);
       border-radius: dp(8);

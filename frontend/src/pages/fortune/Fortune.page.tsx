@@ -1,9 +1,9 @@
 import axios from 'axios';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Footer, Headers, Sections } from '@/components';
 import { IMAGES } from '@/assets';
-import { getApiEndpoint } from '@/tools';
+import { getApiEndpoint, requestErrorMessage } from '@/tools';
 
 /**
  * FortunePage 컴포넌트
@@ -11,8 +11,10 @@ import { getApiEndpoint } from '@/tools';
  */
 const FortunePage = () => {
   const navigate = useNavigate();
-  const [result, setResult] = useState('');
-  const [animationOn, setAnimationOn] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const request = useRef<AbortController | null>(null);
+  const timer = useRef<number>();
 
   useEffect(() => {
     const script = document.createElement('script');
@@ -21,42 +23,45 @@ const FortunePage = () => {
     document.body.appendChild(script);
 
     return () => {
+      request.current?.abort();
+      window.clearTimeout(timer.current);
       document.body.removeChild(script);
     };
   }, []);
 
-  const handleGetFortune = () => {
-    setAnimationOn((prev) => !prev);
-    console.log(import.meta.env['PROD']);
-
-    axios
-      .get(getApiEndpoint('fortune/result'))
-      .then((response) => {
-        if (!response?.data) {
-          throw new Error('axios error');
-        }
-        const { code, message, data } = response.data;
-        if (code === 'OK') {
-          setResult(data);
-          setTimeout(() => {
-            navigate(`/fortune/result?id=${data.id}`);
-          }, 1500);
-        } else {
-          throw new Error(message);
-        }
-      })
-      .catch((error) => console.error(error));
+  const handleGetFortune = async () => {
+    if (request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setPending(true);
+    setError('');
+    try {
+      const { data } = await axios.get(getApiEndpoint('fortune/result'), {
+        signal: controller.signal, timeout: 15000,
+      });
+      if (controller.signal.aborted) return;
+      const id = data?.data?.id;
+      if (data?.code !== 'OK' || !Number.isSafeInteger(id) || id < 0) {
+        throw new Error('INVALID_FORTUNE');
+      }
+      timer.current = window.setTimeout(() => navigate(`/fortune/result?id=${id}`), 1500);
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      request.current = null;
+      setPending(false);
+      setError(requestErrorMessage(err, '포춘쿠키를 열지 못했습니다. 잠시 후 다시 시도해 주세요.'));
+    }
   };
-  console.log(result);
   return (
     <main className="Pages FortunePage">
       <Headers title={'오늘의 포춘쿠키'} />
       <Sections>
-        <div className={animationOn ? 'FortuneCookie Active' : 'FortuneCookie'}>
+        <div className={pending ? 'FortuneCookie Active' : 'FortuneCookie'}>
           <img src={IMAGES.FORTUNE1} alt="포춘쿠키" />
         </div>
-        <button className="Button" onClick={handleGetFortune}>
-          <p>오늘의 운세 확인하기</p>
+        {error && <p role="alert">{error}</p>}
+        <button className="Button" disabled={pending} aria-busy={pending} onClick={handleGetFortune}>
+          <p>{pending ? '포춘쿠키를 여는 중…' : error ? '다시 시도하기' : '오늘의 운세 확인하기'}</p>
         </button>
       </Sections>
       <Footer />

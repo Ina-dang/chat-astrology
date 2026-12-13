@@ -111,9 +111,13 @@ export const MainPage = () => {
     const shelf = library.current!;
     const scene = stage.current!;
     const resize = () => {
-      const scale = Math.min((shelf.clientWidth - 12) / 420, (shelf.clientHeight - 10) / 820, 1.27);
+      const compact = shelf.clientWidth >= 480 && shelf.clientHeight < 650;
+      const scale = compact
+        ? Math.min((shelf.clientWidth - 32) / 760, (shelf.clientHeight - 28) / 526, 1.1)
+        : Math.min((shelf.clientWidth - 12) / 420, (shelf.clientHeight - 10) / 820, 1.27);
       scene.style.setProperty('--scale', String(scale));
-      scene.classList.toggle('wide', shelf.clientWidth > 780 * scale);
+      scene.classList.toggle('compact', compact);
+      scene.classList.toggle('wide', !compact && shelf.clientWidth > 780 * scale);
       if (selected !== null) pose(scene, selected, progress.current);
     };
     resize();

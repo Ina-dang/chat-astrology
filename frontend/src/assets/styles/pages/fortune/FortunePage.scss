@@ -33,6 +33,11 @@
       }
     }
 
+    [role='alert'] {
+      margin: 0 0 dp(16);
+      color: var(--accent);
+      text-align: center;
+    }
     .Button { max-width: dp(360); }
   }
 }

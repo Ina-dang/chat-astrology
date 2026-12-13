@@ -88,10 +88,14 @@ test('result reload recovers the input but malformed storage does not call the A
   sessionStorage.setItem('saju.input.v1', JSON.stringify({
     calendarType: 'solar', birth: '1986-05-29', birthTime: '10:00', timeUnknown: false, leapMonth: false,
   }));
-  const post = vi.spyOn(axios, 'post').mockRejectedValue(new Error('offline'));
+  const post = vi.spyOn(axios, 'post')
+    .mockRejectedValueOnce(new axios.AxiosError('Network Error', 'ERR_NETWORK'))
+    .mockRejectedValueOnce(new axios.AxiosError('timeout', 'ECONNABORTED'));
   const view = render(flow('/saju/result'));
-  expect(await screen.findByRole('alert')).toHaveTextContent('offline');
-  expect(post).toHaveBeenCalledTimes(1);
+  expect(await screen.findByRole('alert')).toHaveTextContent('인터넷 연결');
+  await userEvent.click(screen.getByRole('button', { name: '다시 계산하기' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('응답 시간');
+  expect(post.mock.calls[1][1]).toEqual(post.mock.calls[0][1]);
 
   view.unmount();
   post.mockClear();

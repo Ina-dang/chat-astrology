@@ -17,11 +17,10 @@
 
 - [x] 포춘쿠키 결과 공유 URL이 배포 환경과 모바일·SNS에서 정상적으로 열리는지 점검
 - [x] 계산된 사주 명식을 OpenAI API와 연동해 근거 기반 종합 해석 제공
-  - [x] 벡터 DB/RAG 없이 계산된 명식과 로컬 오행 안내만 `gpt-5-mini`에 전달
+  - [x] 벡터 DB/RAG 없이 계산된 명식과 로컬 오행 안내만 AI에 전달
   - [x] 사용자가 요청할 때만 호출하고 같은 탭의 동일 명식 결과를 재사용해 API 비용 절감
   - [x] Vercel Production 환경에 `OPENAI_API_KEY` 등록
-  - [x] 운영 생성 확인: `gpt-5-mini-2025-08-07`, 입력 485토큰, 출력 378토큰
-  - 선택 설정: `OPENAI_MODEL` 미등록 시 `gpt-5-mini` 사용
+  - `OPENAI_MODEL`이 비어 있거나 [지원 종료](https://developers.openai.com/api/docs/deprecations/)된 `gpt-5-mini` 또는 `gpt-5-mini-2025-08-07`이면 `gpt-5.4-mini`를 사용합니다.
 - [x] AI 비용·오남용 방어
   - 동일 명식 6시간 캐시, Vercel 인스턴스별 IP당 시간당 5회 제한
   - 요청 상태·처리 시간·토큰만 구조화 로그로 남기고 생년월일과 IP는 기록하지 않음

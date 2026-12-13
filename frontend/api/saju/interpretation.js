@@ -5,6 +5,15 @@ const RATE_WINDOW_MS = 60 * 60 * 1000;
 const RATE_LIMIT = 5;
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const CACHE_LIMIT = 100;
+const DEFAULT_MODEL = 'gpt-5.4-mini';
+
+function getModel() {
+  const model = process.env.OPENAI_MODEL?.trim();
+  // Existing deployments may still pin the retired alias or its snapshot.
+  return !model || model === 'gpt-5-mini' || model === 'gpt-5-mini-2025-08-07'
+    ? DEFAULT_MODEL
+    : model;
+}
 
 // ponytail: Vercel 인스턴스별 메모리 제한이다. 분산 공격이 관측되면 외부 저장소 기반 제한으로 교체한다.
 const rateLimits = globalThis.__wolDamSajuRateLimits ??= new Map();
@@ -116,7 +125,8 @@ export default async function handler(req, res) {
       hidden: pillar.hiddenStems.map((stem, i) => [stem, pillar.tenGodBranches[i]]),
     })),
   };
-  const cacheKey = createCacheKey(chartSummary);
+  const model = getModel();
+  const cacheKey = createCacheKey({ model, chartSummary });
   const cached = readCache(cacheKey);
   if (cached) {
     console.info(JSON.stringify({ event: 'saju_interpretation', status: 'cache_hit', durationMs: Date.now() - startedAt }));
@@ -142,9 +152,8 @@ export default async function handler(req, res) {
       },
       signal: AbortSignal.timeout(25000),
       body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || 'gpt-5-mini',
+        model,
         store: false,
-        reasoning: { effort: 'minimal' },
         max_output_tokens: 1200,
         instructions: [
           '당신은 전통 명리학의 상징 체계를 설명하는 한국어 해설자다.',
@@ -171,7 +180,16 @@ export default async function handler(req, res) {
     });
 
     if (!openaiResponse.ok) {
-      console.error(`OpenAI response failed with status ${openaiResponse.status}`);
+      const detail = await openaiResponse.json().catch(() => null);
+      const code = detail?.error?.code;
+      console.error(JSON.stringify({
+        event: 'saju_interpretation',
+        status: 'provider_error',
+        httpStatus: openaiResponse.status,
+        code: typeof code === 'string' && /^[a-z_]{1,64}$/.test(code) ? code : 'unknown',
+        requestId: openaiResponse.headers.get('x-request-id'),
+        model,
+      }));
       const status = openaiResponse.status === 429 ? 429 : 502;
       const message = status === 429
         ? 'AI 해석 사용량이 많습니다. 잠시 후 다시 시도해 주세요.'
@@ -208,7 +226,11 @@ export default async function handler(req, res) {
     }));
     return res.json(payload);
   } catch (error) {
-    console.error('OpenAI interpretation failed', error instanceof Error ? error.message : error);
+    console.error(JSON.stringify({
+      event: 'saju_interpretation',
+      status: error?.name === 'TimeoutError' ? 'timeout' : 'request_failed',
+      model,
+    }));
     return res.status(502).json({ code: 'AI_ERROR', message: 'AI 해석을 생성하지 못했습니다.' });
   }
 }

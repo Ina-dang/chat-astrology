@@ -3,7 +3,7 @@ import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Footer, Headers, Sections, SharedButtons } from '@/components';
-import { getApiEndpoint } from '@/tools';
+import { getApiEndpoint, requestErrorMessage } from '@/tools';
 const sajuStorageKey = 'saju.input.v1';
 const interpretationStoragePrefix = 'saju.interpretation.v2';
 
@@ -96,7 +96,7 @@ const SajuResultPage = () => {
       })
       .catch((requestError) => {
         if (!controller.signal.aborted) {
-          setError(requestError?.response?.data?.message || requestError?.message || '명식을 계산하지 못했습니다.');
+          setError(requestErrorMessage(requestError, '명식을 계산하지 못했습니다.'));
         }
       });
     return () => controller.abort();
@@ -131,12 +131,7 @@ const SajuResultPage = () => {
       sessionStorage.setItem(key, JSON.stringify(nextInterpretation));
       setInterpretation(nextInterpretation);
     } catch (requestError: unknown) {
-      const fallback = requestError instanceof Error ? requestError.message : 'AI 해석을 생성하지 못했습니다.';
-      if (axios.isAxiosError(requestError)) {
-        setInterpretationError(requestError.response?.data?.message || fallback);
-      } else {
-        setInterpretationError(fallback);
-      }
+      setInterpretationError(requestErrorMessage(requestError, 'AI 해석을 생성하지 못했습니다.'));
     } finally {
       setIsInterpreting(false);
     }
