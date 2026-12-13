@@ -121,6 +121,12 @@ export const MainPage = () => {
       if (selected !== null) pose(scene, selected, progress.current);
     };
     resize();
+    // Mobile browsers can update svh after the window resize event.
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(resize);
+      observer.observe(shelf);
+      return () => observer.disconnect();
+    }
     window.addEventListener('resize', resize);
     return () => window.removeEventListener('resize', resize);
   }, [selected]);

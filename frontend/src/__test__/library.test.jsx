@@ -6,6 +6,35 @@ import { MainPage } from '../pages/common/Main.page';
 
 afterEach(() => vi.unstubAllGlobals());
 
+test('an open volume follows the settled shelf size after rotation', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  let resize;
+  const disconnect = vi.fn();
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback) { resize = callback; }
+    observe() {}
+    disconnect = disconnect;
+  });
+  const view = render(<MemoryRouter><MainPage /></MemoryRouter>);
+  await userEvent.click(screen.getByRole('button', { name: '사주 펼치기' }));
+  const shelf = view.container.querySelector('.Library');
+  const stage = shelf.querySelector('.stage');
+  Object.defineProperties(shelf, {
+    clientWidth: { value: 844 },
+    clientHeight: { value: 788, configurable: true },
+  });
+  resize();
+  expect(stage).toHaveClass('wide');
+  Object.defineProperty(shelf, 'clientHeight', { value: 390 });
+  resize();
+  expect(stage).toHaveClass('compact');
+  expect(stage).not.toHaveClass('wide');
+  expect(screen.getByRole('link', { name: /사주 명식 보기/ })).toHaveFocus();
+  disconnect.mockClear();
+  view.unmount();
+  expect(disconnect).toHaveBeenCalled();
+});
+
 test.each([
   ['사주', '사주 명식 보기', '/saju'],
   ['타로', '타로 카드 펼치기', '/tarot'],
