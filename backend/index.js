@@ -1,3 +1,5 @@
+import horoscope from '../frontend/api/horoscope.js';
+import interpretation from '../frontend/api/saju/interpretation.js';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import express from 'express';
@@ -123,6 +125,8 @@ app.post('/askQuestion', async function (req, res) {
 //     });
 //   }
 // });
+app.all('/api/horoscope', horoscope);
+app.all('/api/saju/interpretation', interpretation);
 app.all('/api/saju/result', async (req, res) => {
   try {
     return await handleSajuRequest(req, res);

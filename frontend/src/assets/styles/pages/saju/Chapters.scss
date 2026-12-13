@@ -1,0 +1,659 @@
+@import '../../commonness.scss';
+
+.Pages.Stars {
+  --accent: #50335e;
+}
+.Edition {
+  text-align: center;
+  color: $jade;
+  margin: dp(12) 0 dp(20);
+  span {
+    font:
+      600 13px Georgia,
+      serif;
+    letter-spacing: 0.16em;
+    color: $gold;
+  }
+  h2 {
+    margin: dp(8) 0 !important;
+    line-height: 1.45;
+  }
+  p {
+    margin: 0;
+    color: $muted;
+    font-size: sp(14);
+  }
+}
+.Chapters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, dp(112)), 1fr));
+  gap: dp(8);
+  margin-bottom: dp(22);
+  button {
+    min-height: dp(52);
+    padding: dp(8) dp(4);
+    font: 600 sp(15) / 1.4 $font-family-display;
+    color: $jade;
+    background: $bg-page;
+    border: 1px solid $line;
+    cursor: pointer;
+    &[aria-pressed='true'] {
+      color: #ffedbd;
+      background: $jade;
+      outline: 1px solid #e2be75;
+      outline-offset: -5px;
+    }
+    &:focus-visible {
+      outline: 3px solid $blue;
+      outline-offset: 1px;
+    }
+  }
+}
+.SajuPage,
+.SajuResultPage {
+  h2,
+  h3,
+  h4 {
+    line-height: 1.45;
+    color: $jade;
+  }
+  .Button,
+  label {
+    line-height: 1.45;
+  }
+  select,
+  .TimeField input:not([type]) {
+    width: 100%;
+    min-width: 0;
+    min-height: dp(46);
+    border: 1px solid $line;
+    border-radius: dp(5);
+    background-color: #fffaee;
+    color: $paper;
+    padding: dp(10) dp(12);
+    font: 500 sp(16) / 1.45 $font-family-default;
+  }
+  select {
+    appearance: none;
+    cursor: pointer;
+    padding-right: dp(38);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M2 2l5 5 5-5' fill='none' stroke='%2363553e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-position: right dp(14) center;
+    background-repeat: no-repeat;
+    &:disabled {
+      opacity: 0.7;
+      cursor: default;
+    }
+    @media (forced-colors: active) {
+      appearance: auto;
+      background-image: none;
+    }
+  }
+  .ChapterSelect,
+  .TimeField {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    gap: dp(7);
+    font-size: sp(14);
+    font-weight: 600;
+  }
+  .OtherVolume {
+    display: block;
+    text-align: center;
+    line-height: 1.55;
+    padding: dp(12) 0;
+    font-size: sp(15);
+  }
+  summary {
+    cursor: pointer;
+    color: $jade;
+    line-height: 1.55;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    min-height: dp(54);
+    padding: dp(14) dp(5) dp(14) 0;
+    gap: dp(10);
+    font-weight: 600;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &::after {
+      content: '';
+      width: dp(8);
+      height: dp(8);
+      border-bottom: 1.6px solid $gold;
+      border-right: 1.6px solid $gold;
+      transform: translateY(-2px) rotate(45deg);
+      flex: none;
+      margin-left: auto;
+    }
+  }
+  details[open] > summary::after {
+    transform: translateY(2px) rotate(225deg);
+  }
+  details[open] {
+    padding-bottom: dp(16);
+  }
+  details[open] > summary {
+    font-weight: 700;
+  }
+  details {
+    margin: 0;
+    border-top: 1px solid rgba($line, 0.72);
+  }
+  details > details {
+    margin-top: dp(12);
+  }
+  details p {
+    margin: dp(10) 0 0;
+    line-height: 1.75;
+  }
+  details > summary + p {
+    margin-top: 0;
+  }
+  .ReadingLinks {
+    margin: dp(18) 0 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0 dp(22);
+    flex-wrap: wrap;
+  }
+  .Hint,
+  .FormGuide {
+    font-size: sp(14);
+    color: $muted;
+    line-height: 1.6;
+    margin: dp(12) 0 0;
+  }
+  @media (max-width: 359px) {
+    > .Sections {
+      padding: dp(18) dp(15);
+    }
+  }
+}
+.SajuPage {
+  form {
+    border-radius: dp(5);
+  }
+  form h3 {
+    margin: dp(20) 0 dp(12);
+  }
+  .FormGuide span {
+    white-space: nowrap;
+  }
+  .FormGuide + .TimeField {
+    margin-top: dp(14);
+  }
+  .BirthDateFields {
+    grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+    margin: 0;
+  }
+  .BirthDateFields label {
+    min-width: 0;
+  }
+  .BirthDateFields input {
+    appearance: textfield;
+  }
+  .BirthDateFields input::-webkit-inner-spin-button {
+    appearance: none;
+  }
+  fieldset {
+    margin-bottom: dp(14);
+    padding: dp(8) dp(12) dp(12);
+  }
+  .Chapters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: dp(6);
+    margin-bottom: dp(18);
+  }
+  .Chapters button {
+    font-size: sp(14);
+    min-height: dp(46);
+  }
+  .TimeField input {
+    font-size: sp(16);
+  }
+  @media (min-width: 540px) {
+    .Chapters {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 359px) {
+    form {
+      padding: dp(12);
+    }
+    fieldset {
+      padding-inline: dp(8);
+    }
+    .Chapters button {
+      font-size: sp(13);
+    }
+  }
+}
+.SajuResultPage {
+  .ClockNote {
+    margin-top: dp(12);
+    border-block: 1px solid rgba($line, 0.72);
+  }
+  .ClockNote summary {
+    font-size: sp(14);
+    color: $gold;
+    min-height: dp(44);
+    padding-block: dp(10);
+  }
+  .ClockNote + .AiInterpretation {
+    margin-top: dp(16);
+  }
+  .SharePanel .SharedButtons {
+    margin: 0;
+  }
+  .EvidenceList h3 {
+    margin: 0 0 dp(14);
+  }
+  .MasterKey {
+    display: flex;
+    flex-wrap: wrap;
+    gap: dp(6) dp(12);
+    align-items: center;
+    justify-content: center;
+    line-height: 1.65;
+    margin-top: dp(10);
+    font-size: sp(15);
+  }
+  .MasterKey strong {
+    color: $jade;
+    font: 600 sp(18) / 1.45 $font-family-display;
+  }
+  .ChartTitle {
+    font-size: sp(18);
+    text-align: center;
+    margin: 0 auto dp(6);
+  }
+  .BirthSummary {
+    text-align: center;
+    margin: 0;
+    font-size: sp(14);
+    color: $muted;
+  }
+  .BirthSummary span {
+    white-space: nowrap;
+  }
+  .ReadingOptions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: dp(12);
+    margin-top: dp(16);
+  }
+  .ChapterSelect:last-child {
+    grid-column: 1/-1;
+  }
+  .ReadingQuestion strong {
+    display: block;
+    color: $gold;
+    font-size: sp(14);
+    margin-bottom: dp(4);
+  }
+  .InterpretationResult {
+    margin-top: dp(18);
+  }
+  .InterpretationResult p {
+    white-space: pre-line;
+    line-height: 1.8;
+  }
+  .Verdict,
+  .NorthNote {
+    padding: dp(18);
+    background: #fff8e980;
+    border-block: 3px double $line;
+    text-align: center;
+    margin: dp(18) 0;
+    small {
+      font-size: sp(14);
+      font-weight: 600;
+      color: $gold;
+      letter-spacing: 0.06em;
+    }
+    h3,
+    p {
+      margin: dp(8) 0 0;
+    }
+  }
+  .Verdict p {
+    font: 600 sp(17) / 1.7 $font-family-display;
+    color: $jade;
+  }
+  .Verdict + details {
+    border: 0;
+  }
+  .EvidenceList details details p strong {
+    display: block;
+    color: $gold;
+  }
+  li {
+    margin-bottom: dp(6);
+    line-height: 1.6;
+  }
+  @media (min-width: 560px) {
+    .ReadingOptions {
+      grid-template-columns: 1fr 0.85fr 1.2fr;
+    }
+    .ChapterSelect:last-child {
+      grid-column: auto;
+    }
+  }
+  @media (max-width: 370px) {
+    .ReadingOptions {
+      gap: dp(10) dp(6);
+    }
+    .ChapterSelect select {
+      padding-left: dp(8);
+      padding-right: dp(27);
+      background-position: right dp(8) center;
+    }
+    .Sections > .AiInterpretation {
+      padding: dp(12);
+    }
+  }
+}
+.Stars {
+  .Edition .Zone {
+    font: inherit;
+    letter-spacing: 0;
+    color: inherit;
+    white-space: nowrap;
+  }
+  .ChartNav,
+  .YearStrip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border: 1px solid $line;
+    border-radius: dp(3);
+    background: #fff8ea80;
+  }
+  .ChartNav {
+    margin: dp(20) 0 dp(22);
+  }
+  .ChartNav button,
+  .YearStrip button {
+    font: 600 sp(15) / 1.5 $font-family-display;
+    padding: dp(8) dp(3);
+    border: none;
+    min-height: dp(46);
+    background: transparent;
+    color: $jade;
+    cursor: pointer;
+    & + button {
+      border-left: 1px solid $line;
+    }
+    &[aria-pressed='true'] {
+      background: $jade;
+      color: #fff0c8;
+      box-shadow:
+        inset 0 0 0 4px $jade,
+        inset 0 0 0 5px #d6b975;
+    }
+    &:focus-visible {
+      position: relative;
+      z-index: 1;
+    }
+  }
+  .YearStrip {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin-top: dp(16);
+  }
+  .YearStrip button {
+    font: 600 sp(15) / 1.5 $font-family-default;
+    font-variant-numeric: tabular-nums;
+  }
+  .PeriodHeader {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: dp(12);
+  }
+  .PeriodHeader h3 {
+    margin: 0;
+  }
+  .PeriodHeader label {
+    width: dp(146);
+    max-width: 100%;
+  }
+  .Transits {
+    margin: dp(16) 0 0;
+  }
+  .Transit summary {
+    padding-block: dp(18);
+  }
+  .Transit summary strong {
+    display: block;
+    font: 600 sp(19) / 1.55 $font-family-display;
+    margin: dp(4) 0;
+  }
+  time {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .Transit time,
+  .TransitArea,
+  .Angle,
+  .RepeatDates {
+    font-size: sp(14);
+    color: $gold;
+  }
+  .TransitArea {
+    color: $muted;
+    font-weight: 500;
+  }
+  .Transit[open] > summary {
+    padding-bottom: dp(8);
+  }
+  .Angle {
+    font-family: Georgia, serif;
+    margin-top: 0;
+  }
+  .RepeatDates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: dp(4) dp(14);
+    margin-top: dp(14);
+    line-height: 1.6;
+  }
+  .RepeatDates span {
+    flex-basis: 100%;
+    font-weight: 600;
+  }
+  .Wheel {
+    width: min(100%, dp(250));
+    display: block;
+    margin: 0 auto;
+    font-family: Georgia, 'Segoe UI Symbol', serif;
+  }
+  .ChartKeys {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: dp(16) 0 0;
+    gap: dp(14) 0;
+  }
+  .ChartKeys > div {
+    text-align: center;
+    padding: 0 dp(5);
+  }
+  .ChartKeys > div:nth-child(even) {
+    border-left: 1px solid $line;
+  }
+  .ChartKeys dt {
+    color: $gold;
+    font-size: sp(14);
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .ChartKeys dd {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0 dp(6);
+    margin: dp(4) 0 0;
+    line-height: 1.5;
+  }
+  .ChartKeys strong {
+    font: 600 sp(17) / 1.55 $font-family-display;
+    color: $jade;
+  }
+  .ChartKeys dd span,
+  .ChartKeys small {
+    font-size: sp(14);
+    white-space: nowrap;
+  }
+  .ChartKeys small {
+    flex-basis: 100%;
+    color: $muted;
+  }
+  .AxisList {
+    margin: dp(14) 0 0;
+  }
+  .AxisList div,
+  .ChartLine {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: dp(4) dp(10);
+    padding: dp(12) 0;
+    border-top: 1px solid #c4ad8566;
+    line-height: 1.6;
+  }
+  .AxisList dd {
+    margin: 0;
+  }
+  .ChartPager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: dp(12);
+    border-top: 1px solid #c4ad8588;
+    padding-top: dp(8);
+  }
+  .ChartPager span {
+    font-size: sp(14);
+    font-variant-numeric: tabular-nums;
+    color: $muted;
+  }
+  .ChartPager button {
+    min-width: dp(72);
+    min-height: dp(44);
+    color: $jade;
+    border: 1px solid $line;
+    background: #fff8ea80;
+    cursor: pointer;
+  }
+  .ChartPager button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .ChartRows summary small {
+    color: $gold;
+    font-variant-numeric: tabular-nums;
+  }
+  .ChartLine {
+    font-size: sp(15);
+    display: grid;
+    grid-template-columns: 1fr;
+    word-break: normal;
+  }
+  .ChartLine:has(b) {
+    grid-template-columns: dp(62) minmax(0, 1fr);
+  }
+  .ChartLine b {
+    color: $jade;
+    font-size: sp(14);
+  }
+  .ChartLine div {
+    display: grid;
+    gap: dp(3);
+    text-wrap: pretty;
+  }
+  .ChartLine small {
+    font-size: sp(14);
+    color: $muted;
+  }
+  .ChartRecord .Button {
+    margin: dp(18) 0 dp(22);
+  }
+  .ChartRecord [role='status'] {
+    margin: 0 0 dp(18);
+  }
+  @media (min-width: 615px) {
+    .SkyOverview {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      align-items: center;
+      gap: dp(22);
+    }
+    .Wheel {
+      width: 100%;
+    }
+    .ChartKeys {
+      display: block;
+      margin: 0;
+    }
+    .ChartKeys > div,
+    .ChartKeys > div:nth-child(even) {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-left: 0;
+      gap: dp(8);
+      padding: dp(12) 0;
+    }
+    .ChartKeys > div + div {
+      border-top: 1px solid #c4ad8588;
+    }
+    .ChartKeys dd {
+      margin: 0;
+      justify-content: flex-end;
+    }
+    .ChartKeys small {
+      min-width: dp(68);
+      text-align: right;
+      flex-basis: auto;
+    }
+    .ChartKeys dd span {
+      min-width: dp(52);
+      text-align: right;
+    }
+    .ChartKeys dd:not(:has(small))::after {
+      content: '';
+      width: dp(68);
+    }
+    .ChartKeys dd strong {
+      font-size: sp(16);
+    }
+    .ChartKeys dd {
+      font-variant-numeric: tabular-nums;
+    }
+    .ChartKeys dt {
+      white-space: nowrap;
+    }
+    .ChartLine:has(b) {
+      grid-template-columns: dp(80) 1fr;
+    }
+  }
+  @media (max-width: 359px) {
+    .PeriodHeader label {
+      width: dp(133);
+    }
+    .PeriodHeader select {
+      padding-left: dp(8);
+      padding-right: dp(26);
+      background-position: right dp(9) center;
+    }
+    .ChartKeys strong {
+      font-size: sp(16);
+    }
+  }
+}

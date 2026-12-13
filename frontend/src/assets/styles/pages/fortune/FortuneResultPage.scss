@@ -1,48 +1,61 @@
 @import '../../commonness.scss';
 
-.FortuneResultPage {
-  @keyframes fortune-result-on {
-    0% {
+.FortuneScene {
+  &:has(.FortuneMessage) {
+    .whole {
       opacity: 0;
+      transform: scale(0.8);
     }
-    100% {
-      opacity: 100;
+    .opened {
+      opacity: 1;
+      transform: none;
     }
   }
-  .Sections {
-    article {
-      &:first-child {
-        margin-bottom: dp(30);
-        padding: dp(30) dp(20);
-        border: 1px solid $line;
-        border-radius: dp(12);
-        background: $surface;
-        text-align: center;
-        animation: fortune-result-on 1.5s ease-in;
+  .FortuneMessage {
+    color: var(--accent);
+    font-size: clamp(dp(18), 5vw, dp(22));
+  }
 
-        h2 { font-family: $font-family-display; }
+  .InlineShare,
+  .ShareButtons {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: dp(12);
+  }
+  .InlineShare {
+    flex-wrap: wrap;
+    color: $muted;
+    font-size: dp(14);
+    font-weight: 600;
+    .ShareButton {
+      width: dp(44);
+      height: dp(44);
+      cursor: pointer;
+      transition: transform 180ms;
+      &:hover {
+        transform: translateY(-2px);
+      }
+    }
+    .TwitterShareButton {
+      background-size: 48%;
+    }
+  }
 
-        p {
-          width: 80%;
-          margin: dp(30) auto;
-          text-wrap: pretty;
-          color: $paper;
-          @include font(bold, 20, 30);
-        }
-      }
-      &:last-child {
-        width: 100%;
-        text-align: center;
-        h4 {
-          font-family: $font-family-display;
-          @include font(bold, 20, 30);
-        }
-        .ShareButtons {
-          padding: dp(30);
-          display: flex;
-          justify-content: space-around;
-        }
-      }
+  @keyframes enable-sharing {
+    from { pointer-events: none; }
+    to { pointer-events: auto; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .FortuneMessage {
+      animation: fortune-arrive 400ms 120ms ease-out backwards;
+    }
+    .InlineShare {
+      animation: fortune-arrive 320ms 400ms ease-out backwards, enable-sharing 400ms step-end;
+    }
+    .InlineShare:focus-within {
+      animation: none;
     }
   }
 }

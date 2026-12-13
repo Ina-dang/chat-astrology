@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+ <g fill="none" stroke="#f5d791" stroke-width="2">
+ <circle cx="80" cy="80" r="67"/><circle cx="80" cy="80" r="61" stroke-dasharray="1 4"/><circle cx="80" cy="80" r="49"/>
+ <g transform="rotate(-30 80 80)"><ellipse cx="80" cy="80" rx="78" ry="21"/><ellipse cx="80" cy="80" rx="24" ry="66"/><path d="M80 5v150M6 80h148"/></g>
+ <circle cx="80" cy="80" r="18"/><path fill="#f5d791" d="M80 48Q82 78 112 80Q82 82 80 112Q78 82 48 80Q78 78 80 48Z"/>
+ <circle cx="45" cy="40" r="5" fill="#f5d791"/><circle cx="124" cy="104" r="3" fill="#f5d791"/>
+ </g></svg>

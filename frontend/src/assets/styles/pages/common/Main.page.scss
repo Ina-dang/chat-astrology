@@ -1,8 +1,29 @@
 @import '../../commonness.scss';
 .MainPage {
-  background: #e4d7bb;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  background: radial-gradient(ellipse at 49% 39%, #fffbee 3%, #f6edd7 55%, #ded0ae);
+  --noise: url("data:image/svg+xml,%3Csvg viewBox='0 0 140 140' width='140' height='140' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.69' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' opacity='.66' d='M0 0h140v140H0z'/%3E%3C/svg%3E");
+
+  &::before,
+  .Library .cloth::before,
+  .Library .paper::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: var(--noise);
+    opacity: 0.27;
+    mix-blend-mode: multiply;
+  }
+  &::before {
+    z-index: -1;
+  }
   .SiteLinks {
-    padding-block: 12px 6px;
+    padding: 0 22px 30px;
   }
 }
 .Library {
@@ -16,26 +37,15 @@
   --ser: 'Noto Serif KR', Hahmlet, Batang, serif;
   --rom: 'Baskerville Old Face', Georgia, serif;
   --gold: #f5d791;
-  --noise: url("data:image/svg+xml,%3Csvg viewBox='0 0 140 140' width='140' height='140' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.69' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' opacity='.66' d='M0 0h140v140H0z'/%3E%3C/svg%3E");
   width: 100%;
-  height: calc(100svh - 88px);
+  flex: 1 0 auto;
   min-height: 650px;
   position: relative;
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: radial-gradient(ellipse at 49% 39%, #fffbee 3%, #f6edd7 55%, #ded0ae);
-  &:before,
-  .cloth:before,
-  .paper:before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-image: var(--noise);
-    opacity: 0.27;
-    mix-blend-mode: multiply;
-  }
+}
+.MainPage {
   .frame {
     position: absolute;
     inset: 15px;
@@ -82,7 +92,14 @@
   }
   .frame .corners img {
     width: 43px;
+    filter: brightness(0.68);
   }
+  @media (max-width: 480px) {
+    .frame { inset: 9px; }
+    .frame .corners img { width: 30px; }
+  }
+}
+.Library {
   button {
     font: inherit;
     color: inherit;
@@ -496,14 +513,6 @@
     filter: blur(16px);
     opacity: 0;
   }
-  @media (max-width: 480px) {
-    .frame {
-      inset: 9px;
-    }
-    .frame .corners img {
-      width: 30px;
-    }
-  }
   .textblock:before {
     content: '';
     position: absolute;
@@ -522,19 +531,28 @@
     }
   }
 
-  .frame img {
-    filter: brightness(0.68);
-  }
   .saju {
     --color: #10493d;
-    transform: translateX(-107px);
+    transform: translateX(-136.5px);
   }
   .tarot {
+    transform: translateX(-45.5px);
     --color: #172f52;
   }
   .fortune {
     --color: #74232c;
-    transform: translateX(107px);
+    transform: translateX(45.5px);
+  }
+  .horoscope {
+    --color: #50335e;
+    transform: translateX(136.5px);
+  }
+  .book .spine {
+    left: 8px;
+    width: 88px;
+    .trim { inset-inline: 9px; }
+    .trim:before, .trim:after { width: 74px; }
+    .sig { width: 56px; }
   }
   .book.active {
     transform-origin: 0 50%;
@@ -571,7 +589,12 @@
   .textblock .paper {
     filter: brightness(var(--light, 1));
   }
+  @keyframes show-book-action {
+    from { opacity: 0; transform: translateY(4px); }
+  }
+
   .start {
+    animation: show-book-action 220ms ease-out;
     display: grid;
     place-items: center;
     background: var(--color);

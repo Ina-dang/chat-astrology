@@ -64,14 +64,21 @@
 .SajuResultPage {
   .SajuPortrait {
     color: var(--accent);
-    text-align: center;
-    margin-bottom: dp(26);
+    display: grid;
+    grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
+    align-items:center;
+    gap: dp(5) dp(12);
+    text-align: left;
+    padding-bottom:dp(16);
+    margin-bottom:dp(16);
+    border-bottom:3px double $line;
     font-family: $font-family-display;
     span { font-size: sp(14); }
-    img { width: min(100%, dp(334)); margin: dp(12) auto; }
-    h2 { margin: 0 0 dp(8); font-size: clamp(22px, 6vw, 30px); line-height: 1.4; }
+    img { grid-column:1; grid-row:1/5; width:100%; max-height:dp(120); object-fit:contain; }
+    span,h2,em,p{grid-column:2;}
+    h2 { margin: 0; font-size: clamp(19px, 5.5vw, 28px); line-height: 1.4; }
     em { font: italic 17px Georgia, serif; }
-    p { margin-top: dp(10); font-size: sp(14); }
+    p { margin:0; font-size: sp(14); }
   }
 
   .PillarsTable, .ElementBar, .ElementList {
@@ -132,17 +139,8 @@
   }
 
   article { margin-top: dp(14); }
-  .InterpretationResult article + article {
-    padding-top: dp(14);
-    border-top: 1px solid $line;
-  }
+
   .InterpretationNotice { color: $muted; }
   .ReadingQuestion { color: $jade; border-left: 2px solid $gold; padding-left: dp(14); }
-  summary { cursor: pointer; color: $gold; min-height: dp(44); line-height: 1.6; }
-  details { margin: dp(24) 0; }
   p { line-height: 1.6; }
-}
-
-@media (max-width: 359px) {
-  .SajuPage .BirthDateFields { grid-template-columns: 1fr; }
 }

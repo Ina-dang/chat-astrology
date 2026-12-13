@@ -36,6 +36,7 @@ test('an open volume follows the settled shelf size after rotation', async () =>
 });
 
 test.each([
+  ['별자리', '출생 차트 보기', '/horoscope'],
   ['사주', '사주 명식 보기', '/saju'],
   ['타로', '타로 카드 펼치기', '/tarot'],
   ['포춘쿠키', '오늘의 포춘쿠키 열기', '/fortune'],

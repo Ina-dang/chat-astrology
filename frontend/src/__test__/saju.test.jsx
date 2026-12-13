@@ -47,7 +47,10 @@ test('submits solar birth data without exposing it in the URL and renders calcul
   expect(screen.getByLabelText('현재 주소')).not.toHaveTextContent('1986');
   expect(screen.getByText('병인', { exact: false })).toBeInTheDocument();
   expect(screen.getByText('계(癸)')).toBeInTheDocument();
-  expect(screen.getByText(/일간 계.*정재.*비견/)).toBeVisible();
+  expect(screen.getByText(/일간 계 · 월지 본기 정재 · 월간 비견/)).toBeVisible();
+  expect(document.querySelectorAll('details[open]')).toHaveLength(0);
+  await user.click(screen.getByText('사주팔자와 오행 구성'));
+  expect(screen.getByRole('columnheader', {name:'시주'})).toBeVisible();
   await user.click(screen.getByText('기둥별 근거와 지장간 보기'));
   expect(screen.getAllByText(/병\(丙\) 정재 · 경\(庚\) 정인/)[0]).toBeVisible();
   expect(JSON.parse(sessionStorage.getItem('saju.input.v1'))).toEqual({
@@ -81,6 +84,7 @@ test('allows lunar leap-month input with unknown birth time', async () => {
   });
   expect(screen.getByText(/2023-03-22 양력/)).toBeInTheDocument();
   expect(screen.getByText(/출생시간 모름/)).toBeInTheDocument();
+  await user.click(screen.getByText('사주팔자와 오행 구성'));
   expect(screen.queryByRole('columnheader', { name: '시주' })).not.toBeInTheDocument();
 });
 
@@ -130,10 +134,18 @@ test('generates one AI interpretation and reuses it from session storage', async
   await screen.findByRole('heading', { name: '나의 명식' });
   await user.click(screen.getByRole('button', { name: 'AI 종합 해석 보기' }));
   expect(await screen.findByText('차분한 전체 흐름')).toBeInTheDocument();
+  expect(screen.getByText('정리하는 강점')).not.toBeVisible();
+  await user.click(screen.getByText('강점'));
+  expect(screen.getByText('정리하는 강점')).toBeVisible();
   expect(post).toHaveBeenCalledTimes(2);
 
   view.unmount();
   render(flow('/saju/result'));
   expect(await screen.findByText('차분한 전체 흐름')).toBeInTheDocument();
   expect(post).toHaveBeenCalledTimes(3);
+  await user.selectOptions(screen.getByRole('combobox',{name:'다른 장 읽어보기'}),'love');
+  expect(screen.queryByText('차분한 전체 흐름')).not.toBeInTheDocument();
+  await user.selectOptions(screen.getByRole('combobox',{name:'해석 말투'}),'roast');
+  await user.click(screen.getByRole('button',{name:'AI 애정운 읽기'}));
+  expect(post.mock.calls.at(-1)[1]).toMatchObject({topic:'love',tone:'roast'});
 });

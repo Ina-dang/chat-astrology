@@ -51,6 +51,22 @@ const volumes = [
     ),
     action: '오늘의 포춘쿠키 열기',
   },
+  {
+    id: 'horoscope',
+    number: 'IV',
+    title: '별자리',
+    spine: 'Stars',
+    english: 'The Natal Chart',
+    chapter: '별자리 출생 차트',
+    intro: (
+      <>
+        태어난 순간의 하늘에서
+        <br />
+        삶의 변곡점을 읽어봅니다.
+      </>
+    ),
+    action: '출생 차트 보기',
+  },
 ];
 
 const Corners = () => (
@@ -78,7 +94,7 @@ function pose(stage: HTMLElement, index: number, p: number) {
   const radians = (turn * Math.PI) / 2;
   const dx =
     52 +
-    (index - 1) * 107 * (1 - turn) -
+    (index - 1.5) * 91 * (1 - turn) -
     (52 * Math.cos(radians) + 161.5 * Math.sin(radians)) * zoom +
     (wide ? 161.5 : 0) * open;
   const { style } = stage;
@@ -174,10 +190,10 @@ export const MainPage = () => {
 
   return (
     <main className="MainPage" id="main-content">
+      <div className="frame">
+        <Corners />
+      </div>
       <div className="Library" ref={library}>
-        <div className="frame">
-          <Corners />
-        </div>
         <div className="stage" ref={stage}>
           <header className="mast">
             <div className="orn" aria-hidden="true">
@@ -228,11 +244,26 @@ export const MainPage = () => {
                           <div className="side" />
                           <section className="paper" aria-hidden={!opened}>
                             <div className="cap">Chapter {v.number}</div>
-                            <img className="plate" alt="" src={`/images/library/${v.id}.webp`} />
+                            <img
+                              className="plate"
+                              alt=""
+                              src={
+                                v.id === 'horoscope'
+                                  ? '/images/library/atlas.svg'
+                                  : `/images/library/${v.id}.webp`
+                              }
+                            />
                             <h2>{v.chapter}</h2>
                             <p>{v.intro}</p>
                             {opened && (
-                              <Link className="start" to={'/' + v.id}>
+                              <Link
+                                className="start"
+                                to={'/' + v.id}
+                                viewTransition={
+                                  v.id === 'fortune' &&
+                                  !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+                                }
+                              >
                                 {v.action} →
                               </Link>
                             )}
@@ -243,7 +274,15 @@ export const MainPage = () => {
                             <Corners />
                             <div className="vol">VOL. {v.number}</div>
                             <strong>{v.title}</strong>
-                            <img className="plate" src={`/images/library/${v.id}-cover.webp`} alt="" />
+                            <img
+                              className="plate"
+                              src={
+                                v.id === 'horoscope'
+                                  ? '/images/library/horoscope.svg'
+                                  : `/images/library/${v.id}-cover.webp`
+                              }
+                              alt=""
+                            />
                             <div className="en">{v.english}</div>
                             {flourish}
                             <div className="small">나답서</div>

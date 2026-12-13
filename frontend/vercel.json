@@ -1,5 +1,7 @@
 {
   "functions": {
+    "api/saju/interpretation.js": { "maxDuration": 55, "includeFiles": "src/data/tarot-cards.json" },
+    "api/horoscope.js": { "includeFiles": "api/_chiron.json" },
     "api/**/*.js": { "includeFiles": "src/data/tarot-cards.json" }
   },
   "rewrites": [

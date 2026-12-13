@@ -4,16 +4,12 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Footer, Headers, Sections, SharedButtons } from '@/components';
 import { getApiEndpoint, requestErrorMessage } from '@/tools';
+import { topics, currentYear, type Topic, type Birth } from './chapters';
+import { SajuEvidence } from './SajuEvidence';
 const sajuStorageKey = 'saju.input.v1';
-const interpretationStoragePrefix = 'saju.interpretation.v2';
+const interpretationStoragePrefix = 'saju.interpretation.v5';
 
-interface SajuInput {
-  calendarType: 'solar' | 'lunar';
-  birth: string;
-  birthTime: string;
-  timeUnknown: boolean;
-  leapMonth: boolean;
-}
+type SajuInput = Birth;
 
 interface Pillar {
   key: string;
@@ -25,11 +21,32 @@ interface Pillar {
   tenGodStem: string;
   tenGodBranches: string[];
   hiddenStems: string[];
+  hiddenElements: string[];
   twelveStage: string;
 }
 
-interface SajuResult {
+export interface SajuResult {
+  uncertain: boolean;
+  warnings: string[];
+  structure: {
+    strength: string;
+    pattern: string;
+    climate: string;
+    roots: string[];
+    indicators: string[];
+    visible: string[];
+    relations: string[];
+    markers: string[];
+  };
+  fortune: {
+    direction: string | null;
+    cycles: { from: string; gan: string; god: string }[];
+    years: Period[];
+    months: Period[];
+  };
   calendar: {
+    apparent: string | null;
+    dayCheck: string;
     requestedType: 'solar' | 'lunar';
     inputDate: string;
     birthTime: string | null;
@@ -44,7 +61,17 @@ interface SajuResult {
   engine: { name: string; version: string; basis: string };
 }
 
+interface Period {
+  label: string;
+  gan: string;
+  god: string;
+  links: string[];
+  cycle: string | null;
+}
 interface SajuInterpretation {
+  verdict?: string;
+  timing?: string;
+  comparison?: string;
   overview: string;
   strengths: string;
   balance: string;
@@ -55,27 +82,68 @@ interface SajuInterpretation {
 function readInput(value: unknown): SajuInput | null {
   if (!value || typeof value !== 'object') return null;
   const input = value as Partial<SajuInput>;
-  return ['solar', 'lunar'].includes(input.calendarType ?? '') && typeof input.birth === 'string' &&
-    typeof input.birthTime === 'string' && typeof input.timeUnknown === 'boolean' && typeof input.leapMonth === 'boolean'
-    ? input as SajuInput : null;
+  return ['solar', 'lunar'].includes(input.calendarType ?? '') &&
+    typeof input.birth === 'string' &&
+    typeof input.birthTime === 'string' &&
+    typeof input.timeUnknown === 'boolean' &&
+    typeof input.leapMonth === 'boolean'
+    ? (input as SajuInput)
+    : null;
 }
 
 function readInterpretation(value: unknown): SajuInterpretation | null {
   if (!value || typeof value !== 'object') return null;
   const interpretation = value as Partial<SajuInterpretation>;
-  return ['overview', 'strengths', 'balance', 'guidance', 'limitation']
-    .every((key) => typeof interpretation[key as keyof SajuInterpretation] === 'string')
-    ? interpretation as SajuInterpretation : null;
+  return ['overview', 'strengths', 'balance', 'guidance', 'limitation'].every(
+    (key) => typeof interpretation[key as keyof SajuInterpretation] === 'string',
+  )
+    ? (interpretation as SajuInterpretation)
+    : null;
 }
+
+const chapterQuestions: Record<Topic, string> = {
+  general: '타고난 기질이 일과 관계에서 어떻게 다르게 드러나는지 살핍니다.',
+  newYear: '열두 절입월 가운데 흐름이 달라지는 구간을 짚어 봅니다.',
+  money: '수입을 만드는 방식과 정작 손에 남는 몫을 나눠 살핍니다.',
+  love: '끌리는 상대와 편안한 상대의 차이에서 반복되는 실수를 찾습니다.',
+  career: '현재 조직에서 바꿀 조건과 이직 전에 확인할 조건을 구분합니다.',
+  business: '독립과 동업 중 어디에서 책임과 보상이 엇갈리는지 봅니다.',
+  personality: '칭찬과 지적을 받을 때 드러나는 모순을 살핍니다.',
+  relationships: '친한 사이일수록 생략하기 쉬운 대화가 무엇인지 짚습니다.',
+  marriage: '결혼 생활에서 미리 합의해야 할 돈과 돌봄의 경계를 봅니다.',
+  study: '이해한 것과 시험장에서 꺼내 쓸 수 있는 것의 차이를 짚습니다.',
+  cycles: '선택한 해부터 10년의 흐름을 살핍니다. 대운은 출생 시각과 성별을 입력한 경우에만 비교합니다.',
+  roast: '강점을 스스로 망치는 순간과 그 대가를 직설적으로 짚습니다.',
+};
 
 const SajuResultPage = () => {
   const location = useLocation();
   const [input] = useState(() => {
     let saved: unknown = null;
-    try { saved = JSON.parse(sessionStorage.getItem(sajuStorageKey) || 'null'); } catch { /* invalid storage */ }
+    try {
+      saved = JSON.parse(sessionStorage.getItem(sajuStorageKey) || 'null');
+    } catch {
+      /* invalid storage */
+    }
     return readInput(location.state?.input) ?? readInput(saved);
   });
+  const [topic, setTopic] = useState<Topic>(() =>
+    input?.topic && Object.hasOwnProperty.call(topics, input.topic) ? input.topic : 'general',
+  );
+  const [tone, setTone] = useState('direct');
+  const [year, setYear] = useState(!input?.node && input?.year ? input.year : currentYear());
+  const mode = topic === 'roast' ? 'roast' : tone;
+
   const [result, setResult] = useState<SajuResult | null>(null);
+  const key = JSON.stringify([
+    interpretationStoragePrefix,
+    result?.pillars.map((p) => p.hanja),
+    result?.fortune.direction,
+    result?.fortune.years.map((y) => y.cycle),
+    year,
+    topic,
+    mode,
+  ]);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [interpretation, setInterpretation] = useState<SajuInterpretation | null>(null);
@@ -86,8 +154,13 @@ const SajuResultPage = () => {
     if (!input) return;
     const controller = new AbortController();
     setError('');
-    setResult(null);
-    axios.post(getApiEndpoint('saju/result'), input, { signal: controller.signal, timeout: 15000 })
+
+    axios
+      .post(
+        getApiEndpoint('saju/result'),
+        year === (input.year ?? currentYear()) ? input : { ...input, year },
+        { signal: controller.signal, timeout: 15000 },
+      )
       .then(({ data: response }) => {
         if (response?.code !== 'OK' || !Array.isArray(response?.data?.pillars)) {
           throw new Error(response?.message || '명식을 계산하지 못했습니다.');
@@ -100,35 +173,39 @@ const SajuResultPage = () => {
         }
       });
     return () => controller.abort();
-  }, [input, attempt]);
+  }, [input, attempt, year]);
 
   useEffect(() => {
-    if (!result) return;
-    const key = `${interpretationStoragePrefix}:${result.pillars.map((pillar) => pillar.hanja).join('-')}`;
+    setInterpretationError('');
+    setInterpretation(null);
+    if (!result || result.uncertain || result.fortune.years[0].label !== String(year)) return;
     try {
       setInterpretation(readInterpretation(JSON.parse(sessionStorage.getItem(key) || 'null')));
     } catch {
-      sessionStorage.removeItem(key);
+      setInterpretation(null);
     }
-  }, [result]);
+  }, [result, key, year]);
 
   const handleInterpretation = async () => {
     if (!input || !result || isInterpreting) return;
-    const key = `${interpretationStoragePrefix}:${result.pillars.map((pillar) => pillar.hanja).join('-')}`;
     setIsInterpreting(true);
     setInterpretationError('');
 
     try {
       const { data: response } = await axios.post(
         getApiEndpoint('saju/interpretation'),
-        input,
-        { timeout: 30000 },
+        { ...input, topic, tone: mode, year },
+        { timeout: 50000 },
       );
       const nextInterpretation = readInterpretation(response?.data);
       if (response?.code !== 'OK' || !nextInterpretation) {
         throw new Error(response?.message || 'AI 해석을 생성하지 못했습니다.');
       }
-      sessionStorage.setItem(key, JSON.stringify(nextInterpretation));
+      try {
+        sessionStorage.setItem(key, JSON.stringify(nextInterpretation));
+      } catch {
+        /* Keep the visible reading. */
+      }
       setInterpretation(nextInterpretation);
     } catch (requestError: unknown) {
       setInterpretationError(requestErrorMessage(requestError, 'AI 해석을 생성하지 못했습니다.'));
@@ -148,66 +225,121 @@ const SajuResultPage = () => {
         {error && (
           <div role="alert">
             <p>{error}</p>
-            <button className="Button" type="button" onClick={() => setAttempt((value) => value + 1)}>다시 계산하기</button>
+            <button
+              className="Button"
+              type="button"
+              onClick={() => {
+                setResult(null);
+                setAttempt((value) => value + 1);
+              }}
+            >
+              다시 계산하기
+            </button>
           </div>
         )}
-        {result && (
+        {result && !error && (
           <>
-            <SajuPortrait stem={result.dayMaster.name} element={result.dayMaster.element}
-              month={pillars.find((p) => p.key === 'month')?.branch.hanja} />
-            <h2>나의 명식</h2>
-            <p>{result.calendar.solarDate} 양력 · {result.calendar.lunarDate} 음력
-              {result.calendar.lunarLeapMonth ? ' 윤달' : ''}
-              {result.calendar.birthTime ? ` · ${result.calendar.birthTime}` : ' · 출생시간 모름'}</p>
+            {!result.uncertain && (
+              <SajuPortrait
+                stem={result.dayMaster.name}
+                element={result.dayMaster.element}
+                month={pillars.find((p) => p.key === 'month')?.branch.hanja}
+              />
+            )}
+            <h2 className="ChartTitle">{result.uncertain ? '시각 확인이 필요한 예시 명식' : '나의 명식'}</h2>
+            <p className="BirthSummary">
+              {result.calendar.solarDate} 양력 ·{' '}
+              <span>
+                {result.calendar.lunarDate} 음력
+                {result.calendar.lunarLeapMonth ? ' 윤달' : ''}
+              </span>
+              {result.calendar.birthTime ? ` · ${result.calendar.birthTime}` : ' · 출생시간 모름'}
+            </p>
 
-            <table className="PillarsTable">
-              <thead><tr>{pillars.map((pillar) => <th className={pillar.key} key={pillar.key}>{pillar.label}</th>)}</tr></thead>
-              <tbody>
-                <tr>{pillars.map((pillar) => <td className={pillar.key} key={pillar.key}><strong data-element={pillar.stem.element}>{pillar.stem.hanja}</strong><small>{pillar.stem.name} · {pillar.stem.element}</small></td>)}</tr>
-                <tr>{pillars.map((pillar) => <td className={pillar.key} key={pillar.key}><strong data-element={pillar.branch.element}>{pillar.branch.hanja}</strong><small>{pillar.branch.name} · {pillar.branch.element}</small></td>)}</tr>
-              </tbody>
-            </table>
-
-            <section>
-              <h3>오행 구성</h3>
-              <div className="ElementBar" aria-hidden="true">
-                {Object.entries(result.elements).map(([element, count]) => count > 0 && (
-                  <span key={element} data-element={element} style={{ flex: count }} />
-                ))}
-              </div>
-              <ul className="ElementList">
-                {Object.entries(result.elements).map(([element, count]) => <li key={element} data-element={element}><span>{element}</span><strong>{count}</strong></li>)}
-              </ul>
-              <p>표에 보이는 {pillars.length * 2}글자만 셌습니다. 지지 안에 숨은 천간(지장간)은 따로 보므로, 숫자가 0이어도 그 기운이 없다고 단정하지 않습니다.</p>
-            </section>
-
-            <section className="DayMaster">
-              <h3>일간과 태어난 달</h3>
-              <p><strong>{result.dayMaster.name}({result.dayMaster.hanja})</strong> · {result.dayMaster.yinYang} · {result.dayMaster.element}</p>
-              <p>태어난 날의 위 글자인 일간이 풀이의 기준입니다. 다른 글자와 일간의 오행·음양 관계를 십성이라고 부릅니다.</p>
-              <p>{result.monthReading.basis}</p>
-              {!result.calendar.birthTime && <p>출생시간을 몰라 정오 기준으로 계산하고 시주는 제외했습니다. 절기가 바뀌는 날에는 실제 시각에 따라 월주나 연주가 달라질 수 있습니다.</p>}
-              <h4>생활에 비춰 보기</h4>
-              <p>{result.monthReading.reading}</p>
-              <p className="ReadingQuestion">{result.monthReading.question}</p>
-            </section>
-
-            <details>
-              <summary>기둥별 근거와 지장간 보기</summary>
-              <p>지장간은 계산 엔진의 순서대로 표시합니다. 12운성은 일간과 지지의 관계를 생애 단계에 빗댄 이름입니다.</p>
-              {pillars.map((pillar) => (
-                <article key={pillar.key}>
-                  <h4>{pillar.label} · {pillar.name}({pillar.hanja})</h4>
-                  <p>천간 {pillar.stem.hanja} · {pillar.tenGodStem} / 12운성 {pillar.twelveStage}</p>
-                  <p>지장간 {pillar.hiddenStems.map((stem, i) => `${stem} ${pillar.tenGodBranches[i]}`).join(' · ')}</p>
-                </article>
+            {result.uncertain &&
+              result.warnings.map((w) => (
+                <p className="ReadingQuestion" key={w}>
+                  {w}
+                </p>
               ))}
-            </details>
-
+            <div className="MasterKey">
+              <strong>
+                {result.dayMaster.name}({result.dayMaster.hanja})
+              </strong>
+              <span>
+                일간 {result.dayMaster.name} · 월지 본기 {result.pillars[1].tenGodBranches[0]} · 월간{' '}
+                {result.pillars[1].tenGodStem}
+              </span>
+            </div>
+            {!result.uncertain && result.warnings.length > 0 && (
+              <details className="ClockNote">
+                <summary>출생 시각에 따른 명식 차이</summary>
+                {result.warnings.map((w) => (
+                  <p key={w}>{w}</p>
+                ))}
+              </details>
+            )}
             <section className="AiInterpretation" aria-labelledby="ai-interpretation-title">
-              <h3 id="ai-interpretation-title">AI 종합 해석</h3>
-              <p>계산된 명식 정보만 OpenAI에 전달합니다. 생년월일 원문은 전달하지 않습니다.</p>
-              {!interpretation && (
+              <h3 id="ai-interpretation-title">나의 전집 · {topics[topic]}</h3>
+              {!result.uncertain && result.fortune.years[0].label === String(year) && (
+                <p className="ReadingQuestion">
+                  <strong>
+                    {year}년 · {result.fortune.years[0].gan} · {result.fortune.years[0].god}
+                  </strong>
+                  {chapterQuestions[topic]}
+                </p>
+              )}
+              <div className="ReadingOptions">
+                <label className="ChapterSelect">
+                  다른 장 읽어보기
+                  <select
+                    disabled={isInterpreting}
+                    value={topic}
+                    onChange={(e) => setTopic(e.target.value as Topic)}
+                  >
+                    {Object.entries(topics).map(([code, text]) => (
+                      <option key={code} value={code}>
+                        {text}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="ChapterSelect">
+                  기준 연도
+                  <select
+                    disabled={isInterpreting}
+                    value={year}
+                    onChange={(e) => setYear(Number(e.target.value))}
+                  >
+                    {Array.from({ length: 7 }, (_, i) => currentYear() + i - 1).map((n) => (
+                      <option key={n} value={n}>
+                        {n}년
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="ChapterSelect">
+                  해석 말투
+                  <select
+                    value={mode}
+                    disabled={isInterpreting || topic === 'roast'}
+                    onChange={(e) => setTone(e.target.value)}
+                  >
+                    <option value="direct">직설적인 해설</option>
+                    <option value="roast">매운 독설 · 10/10</option>
+                  </select>
+                </label>
+              </div>
+              {!interpretation && !result.uncertain && (
+                <p className="Hint">
+                  명식·운의 흐름과 선택한 옵션만 OpenAI에 보냅니다. 출생 일시와 위치 원문은 제외합니다.
+                </p>
+              )}
+              {result.uncertain && <p>시간 경계에서 명식을 확정하기 어려워 AI 해석을 보류합니다.</p>}
+              {result.fortune.years[0].label !== String(year) && (
+                <p role="status">선택한 연도를 계산하고 있습니다.</p>
+              )}
+              {!interpretation && !result.uncertain && result.fortune.years[0].label === String(year) && (
                 <button
                   className="Button"
                   type="button"
@@ -215,39 +347,207 @@ const SajuResultPage = () => {
                   aria-busy={isInterpreting}
                   onClick={handleInterpretation}
                 >
-                  {isInterpreting ? '해석을 생성하고 있습니다' : 'AI 종합 해석 보기'}
+                  {isInterpreting
+                    ? '해석을 생성하고 있습니다'
+                    : topic === 'general'
+                      ? 'AI 종합 해석 보기'
+                      : 'AI ' + topics[topic] + ' 읽기'}
                 </button>
               )}
               {isInterpreting && <p role="status">명식의 흐름을 정리하고 있습니다.</p>}
               {interpretationError && <p role="alert">{interpretationError}</p>}
               {interpretation && (
-                <div className="InterpretationResult">
-                  <article><h4>전체 흐름</h4><p>{interpretation.overview}</p></article>
-                  <article><h4>강점</h4><p>{interpretation.strengths}</p></article>
-                  <article><h4>오행 균형</h4><p>{interpretation.balance}</p></article>
-                  <article><h4>생활 조언</h4><p>{interpretation.guidance}</p></article>
-                  <p className="InterpretationNotice">{interpretation.limitation}</p>
+                <div key={key} className="InterpretationResult">
+                  <div className="Verdict" role="status" tabIndex={-1}>
+                    <small>핵심 한마디</small>
+                    <p>{interpretation.verdict || interpretation.overview}</p>
+                  </div>
+                  {[
+                    ['전체 흐름', interpretation.verdict ? interpretation.overview : null],
+                    ['강점', interpretation.strengths],
+                    ['약점과 반복되는 패턴', interpretation.balance],
+                    ['시기별 변곡점', interpretation.timing],
+                    ['생활 조언', interpretation.guidance],
+                    ['관점과 이견', interpretation.comparison],
+                  ].map(
+                    ([label, content]) =>
+                      content && (
+                        <details key={label}>
+                          <summary>{label}</summary>
+                          {content.split(/\n\s*\n/).map((part, i) => (
+                            <p key={i}>{part}</p>
+                          ))}
+                        </details>
+                      ),
+                  )}
+                  <details>
+                    <summary>계산 근거와 해석의 한계</summary>
+                    <p>
+                      높음·보통·낮음은 명리 체계 안에서의 일관성입니다. 실제 사건이 일어날 확률을 뜻하지
+                      않습니다.
+                    </p>
+                    <p>
+                      [높음] 일간 {result.dayMaster.name}({result.dayMaster.hanja}) · 월지 본기{' '}
+                      {result.pillars[1].tenGodBranches[0]} · 월간 {result.pillars[1].tenGodStem}
+                    </p>
+                    <p>
+                      겉글자 ·{' '}
+                      {Object.entries(result.elements)
+                        .map(([e, n]) => e + ' ' + n)
+                        .join(' / ')}
+                    </p>
+                    <p>
+                      지장간의 오행 ·{' '}
+                      {result.pillars.map((p) => p.label + ' ' + p.hiddenElements.join('·')).join(' / ')}
+                    </p>
+                    <p className="InterpretationNotice">{interpretation.limitation}</p>
+                  </details>
                 </div>
               )}
             </section>
+            <div className="EvidenceList">
+              <h3>명식 자세히 보기</h3>
+              <details>
+                <summary>사주팔자와 오행 구성</summary>
+                <table className="PillarsTable">
+                  <thead>
+                    <tr>
+                      {pillars.map((pillar) => (
+                        <th className={pillar.key} key={pillar.key}>
+                          {pillar.label}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      {pillars.map((pillar) => (
+                        <td className={pillar.key} key={pillar.key}>
+                          <strong data-element={pillar.stem.element}>{pillar.stem.hanja}</strong>
+                          <small>
+                            {pillar.stem.name} · {pillar.stem.element}
+                          </small>
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      {pillars.map((pillar) => (
+                        <td className={pillar.key} key={pillar.key}>
+                          <strong data-element={pillar.branch.element}>{pillar.branch.hanja}</strong>
+                          <small>
+                            {pillar.branch.name} · {pillar.branch.element}
+                          </small>
+                        </td>
+                      ))}
+                    </tr>
+                  </tbody>
+                </table>
 
-            <details>
-              <summary>계산 기준</summary>
-              <p>{result.engine.name} {result.engine.version} · {result.engine.basis}</p>
-              <p>AI 종합 해석은 전통 명리의 상징 체계를 바탕으로 한 참고 정보이며 전문가 상담을 대신하지 않습니다.</p>
+                <div className="ElementBar" aria-hidden="true">
+                  {Object.entries(result.elements).map(
+                    ([element, count]) =>
+                      count > 0 && <span key={element} data-element={element} style={{ flex: count }} />,
+                  )}
+                </div>
+                <ul className="ElementList">
+                  {Object.entries(result.elements).map(([element, count]) => (
+                    <li key={element} data-element={element}>
+                      <span>{element}</span>
+                      <strong>{count}</strong>
+                    </li>
+                  ))}
+                </ul>
+                <p>
+                  표에 보이는 {pillars.length * 2}글자만 셌습니다. 지지 안에 숨은 천간(지장간)은 따로 보므로,
+                  숫자가 0이어도 그 기운이 없다고 단정하지 않습니다.
+                </p>
+              </details>
+
+              <details className="DayMaster">
+                <summary>일간과 태어난 달</summary>
+                <p>
+                  {result.dayMaster.yinYang} · {result.dayMaster.element}
+                </p>
+                <p>
+                  태어난 날의 위 글자인 일간이 풀이의 기준입니다. 다른 글자와 일간의 오행·음양 관계를
+                  십성이라고 부릅니다.
+                </p>
+                <p>{result.monthReading.basis}</p>
+                {!result.calendar.birthTime && (
+                  <p>
+                    출생시간을 몰라 정오 기준으로 계산하고 시주는 제외했습니다. 절기가 바뀌는 날에는 실제
+                    시각에 따라 월주나 연주가 달라질 수 있습니다.
+                  </p>
+                )}
+                {!result.uncertain && (
+                  <>
+                    <h4>생활에 비춰 보기</h4>
+                    <p>{result.monthReading.reading}</p>
+                    <p className="ReadingQuestion">{result.monthReading.question}</p>
+                  </>
+                )}
+              </details>
+
+              <details>
+                <summary>기둥별 근거와 지장간 보기</summary>
+                <p>
+                  지장간은 계산 엔진의 순서대로 표시합니다. 12운성은 일간과 지지의 관계를 생애 단계에 빗댄
+                  이름입니다.
+                </p>
+                {pillars.map((pillar) => (
+                  <article key={pillar.key}>
+                    <h4>
+                      {pillar.label} · {pillar.name}({pillar.hanja})
+                    </h4>
+                    <p>
+                      천간 {pillar.stem.hanja} · {pillar.tenGodStem} / 12운성 {pillar.twelveStage}
+                    </p>
+                    <p>
+                      지장간{' '}
+                      {pillar.hiddenStems.map((stem, i) => `${stem} ${pillar.tenGodBranches[i]}`).join(' · ')}
+                    </p>
+                  </article>
+                ))}
+              </details>
+
+              <SajuEvidence result={result} />
+              <details>
+                <summary>계산 기준</summary>
+                <p>
+                  {result.engine.name} {result.engine.version} · {result.engine.basis}
+                </p>
+                <p>
+                  AI 종합 해석은 전통 명리의 상징 체계를 바탕으로 한 참고 정보이며 전문가 상담을 대신하지
+                  않습니다.
+                </p>
+              </details>
+            </div>
+            <details className="SharePanel">
+              <summary>결과 공유하기</summary>
+              <SharedButtons
+                title="나답서 사주 요약"
+                text={[
+                  `일간 ${result.dayMaster.name}(${result.dayMaster.hanja}) · ${result.dayMaster.yinYang} ${result.dayMaster.element}`,
+                  `오행 ${Object.entries(result.elements)
+                    .map(([element, count]) => `${element} ${count}`)
+                    .join(' · ')}`,
+                  interpretation ? `전체 흐름: ${interpretation.overview}` : '',
+                ]
+                  .filter(Boolean)
+                  .join('\n')}
+                url={new URL('/saju', window.location.origin).toString()}
+              />
             </details>
-            <SharedButtons
-              title="나답서 사주 요약"
-              text={[
-                `일간 ${result.dayMaster.name}(${result.dayMaster.hanja}) · ${result.dayMaster.yinYang} ${result.dayMaster.element}`,
-                `오행 ${Object.entries(result.elements).map(([element, count]) => `${element} ${count}`).join(' · ')}`,
-                interpretation ? `전체 흐름: ${interpretation.overview}` : '',
-              ].filter(Boolean).join('\n')}
-              url={new URL('/saju', window.location.origin).toString()}
-            />
           </>
         )}
-        <Link to="/saju">출생 정보 수정하기</Link>
+        <div className="ReadingLinks">
+          <Link className="OtherVolume" to="/saju" state={{ input: input && { ...input, topic, year } }}>
+            출생 정보 수정하기
+          </Link>
+          <Link className="OtherVolume" to="/horoscope" state={{ input }}>
+            같은 정보로 별자리 읽기 →
+          </Link>
+        </div>
       </Sections>
       <Footer showCoffeeLink />
     </main>

@@ -1,38 +1,65 @@
 import { fortuneDatas } from './_datas.js';
 import { readCard, readSpread } from './_tarot.js';
 import { createRequire } from 'node:module';
-import { Lunar, Solar } from 'lunar-typescript';
+import { LunarUtil, Solar } from 'lunar-typescript';
+import { mod, parseBirth, solarAt } from './_birth.js';
 
 const tarotCards = createRequire(import.meta.url)('../src/data/tarot-cards.json');
 
 const stems = {
-  甲: ['갑', '목', '양'], 乙: ['을', '목', '음'], 丙: ['병', '화', '양'], 丁: ['정', '화', '음'],
-  戊: ['무', '토', '양'], 己: ['기', '토', '음'], 庚: ['경', '금', '양'], 辛: ['신', '금', '음'],
-  壬: ['임', '수', '양'], 癸: ['계', '수', '음'],
+  甲: ['갑', '목', '양'],
+  乙: ['을', '목', '음'],
+  丙: ['병', '화', '양'],
+  丁: ['정', '화', '음'],
+  戊: ['무', '토', '양'],
+  己: ['기', '토', '음'],
+  庚: ['경', '금', '양'],
+  辛: ['신', '금', '음'],
+  壬: ['임', '수', '양'],
+  癸: ['계', '수', '음'],
 };
 const branches = {
-  子: ['자', '수'], 丑: ['축', '토'], 寅: ['인', '목'], 卯: ['묘', '목'], 辰: ['진', '토'], 巳: ['사', '화'],
-  午: ['오', '화'], 未: ['미', '토'], 申: ['신', '금'], 酉: ['유', '금'], 戌: ['술', '토'], 亥: ['해', '수'],
+  子: ['자', '수'],
+  丑: ['축', '토'],
+  寅: ['인', '목'],
+  卯: ['묘', '목'],
+  辰: ['진', '토'],
+  巳: ['사', '화'],
+  午: ['오', '화'],
+  未: ['미', '토'],
+  申: ['신', '금'],
+  酉: ['유', '금'],
+  戌: ['술', '토'],
+  亥: ['해', '수'],
 };
 const tenGods = {
-  正财: '정재', 偏财: '편재', 正官: '정관', 七杀: '편관', 正印: '정인', 偏印: '편인',
-  劫财: '겁재', 比肩: '비견', 伤官: '상관', 食神: '식신', 日主: '일간',
+  正财: '정재',
+  偏财: '편재',
+  正官: '정관',
+  七杀: '편관',
+  正印: '정인',
+  偏印: '편인',
+  劫财: '겁재',
+  比肩: '비견',
+  伤官: '상관',
+  食神: '식신',
+  日主: '일간',
 };
 const twelveStages = {
-  长生: '장생', 沐浴: '목욕', 冠带: '관대', 临官: '건록', 帝旺: '제왕', 衰: '쇠',
-  病: '병', 死: '사', 墓: '묘', 绝: '절', 胎: '태', 养: '양',
+  长生: '장생',
+  沐浴: '목욕',
+  冠带: '관대',
+  临官: '건록',
+  帝旺: '제왕',
+  衰: '쇠',
+  病: '병',
+  死: '사',
+  墓: '묘',
+  绝: '절',
+  胎: '태',
+  养: '양',
 };
 const elementNames = { 木: '목', 火: '화', 土: '토', 金: '금', 水: '수' };
-const sajuKeys = new Set(['calendarType', 'birth', 'birthTime', 'timeUnknown', 'leapMonth']);
-
-function pad(value) {
-  return String(value).padStart(2, '0');
-}
-
-function formatDate(year, month, day) {
-  return `${year}-${pad(month)}-${pad(day)}`;
-}
-
 function translate(value, dictionary) {
   return dictionary[value] || value;
 }
@@ -49,6 +76,7 @@ function createPillar(key, label, hanja, wuXing, stemTenGod, branchTenGods, twel
     branch: { name: branch[0], hanja: hanja[1], element: branch[1] },
     tenGodStem: translate(stemTenGod, tenGods),
     tenGodBranches: branchTenGods.map((value) => translate(value, tenGods)),
+    hiddenElements: hidden.map((symbol) => stems[symbol][1]),
     hiddenStems: hidden.map((symbol) => `${stems[symbol][0]}(${symbol})`),
     twelveStage: translate(twelveStage, twelveStages),
     elements: [...wuXing].map((value) => translate(value, elementNames)),
@@ -73,93 +101,298 @@ function readMonth(pillars) {
   const main = month.tenGodBranches[0];
   const [theme, question] = themes[main];
   const visible = month.tenGodStem;
-  const season = { 寅: '봄', 卯: '봄', 辰: '봄', 巳: '여름', 午: '여름', 未: '여름',
-    申: '가을', 酉: '가을', 戌: '가을', 亥: '겨울', 子: '겨울', 丑: '겨울' };
+  const season = {
+    寅: '봄',
+    卯: '봄',
+    辰: '봄',
+    巳: '여름',
+    午: '여름',
+    未: '여름',
+    申: '가을',
+    酉: '가을',
+    戌: '가을',
+    亥: '겨울',
+    子: '겨울',
+    丑: '겨울',
+  };
   const basis = `태어난 달의 아래 글자(월지)는 ${month.branch.name}(${month.branch.hanja})입니다. 절기상 ${season[month.branch.hanja]}에 속하며, 그 안의 중심 기운(본기)은 ${month.hiddenStems[0]}입니다. 일간 ${day.stem.name}(${day.stem.hanja}) 기준으로 본기의 십성은 ${main}, 위 글자(월간) ${month.stem.name}(${month.stem.hanja})의 십성은 ${visible}입니다.`;
-  const reading = main === visible
-    ? `월지의 본기와 월간의 십성이 모두 ${main}입니다. 두 곳에서 겹치는 주제는 ‘${theme}’입니다.`
-    : `본기에서 읽는 주제는 ‘${theme}’입니다. 월간에서는 ‘${themes[visible][0]}’에 주목해 보세요.`;
+  const reading =
+    main === visible
+      ? `월지의 본기와 월간의 십성이 모두 ${main}입니다. 두 곳에서 겹치는 주제는 ‘${theme}’입니다.`
+      : `본기에서 읽는 주제는 ‘${theme}’입니다. 월간에서는 ‘${themes[visible][0]}’에 주목해 보세요.`;
   return { basis, reading, question };
 }
 
-function calculateSaju(body) {
-  if (!body || typeof body !== 'object' || Array.isArray(body) ||
-      Object.keys(body).some((key) => !sajuKeys.has(key)) ||
-      !['solar', 'lunar'].includes(body.calendarType) || typeof body.birth !== 'string' ||
-      typeof body.timeUnknown !== 'boolean' ||
-      (!body.timeUnknown && typeof body.birthTime !== 'string') ||
-      (body.leapMonth !== undefined && typeof body.leapMonth !== 'boolean') ||
-      (body.calendarType === 'solar' && body.leapMonth === true)) throw new Error('INVALID_INPUT');
-  const { calendarType, birth, birthTime, timeUnknown, leapMonth = false } = body;
-  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birth);
-  if (!dateMatch) throw new Error('INVALID_BIRTH');
-  const [, yearText, monthText, dayText] = dateMatch;
-  const year = Number(yearText);
-  const month = Number(monthText);
-  const day = Number(dayText);
-  if (year < 1900 || year > 2099 || month < 1 || month > 12 || day < 1 || day > 31) {
-    throw new Error('INVALID_BIRTH');
-  }
+const stemsOrder = '甲乙丙丁戊己庚辛壬癸';
+const branchOrder = '子丑寅卯辰巳午未申酉戌亥';
+const ganji = (n) => stemsOrder[mod(n, 10)] + branchOrder[mod(n, 12)];
+function pillar(key, label, hanja, day) {
+  const [gan, zhi] = hanja;
+  const hidden = LunarUtil.ZHI_HIDE_GAN[zhi];
+  const god = (s) => LunarUtil.SHI_SHEN[day + s];
+  const stage = mod(
+    LunarUtil.CHANG_SHENG_OFFSET[day] + (stemsOrder.indexOf(day) % 2 ? -1 : 1) * branchOrder.indexOf(zhi),
+    12,
+  );
+  return createPillar(
+    key,
+    label,
+    hanja,
+    LunarUtil.WU_XING_GAN[gan] + LunarUtil.WU_XING_ZHI[zhi],
+    key === 'day' ? '日主' : god(gan),
+    hidden.map(god),
+    LunarUtil.CHANG_SHENG[stage],
+    hidden,
+  );
+}
 
-  let hour = 12;
-  let minute = 0;
-  if (!timeUnknown) {
-    const timeMatch = /^(\d{2}):(\d{2})$/.exec(birthTime);
-    if (!timeMatch || Number(timeMatch[1]) > 23 || Number(timeMatch[2]) > 59) {
-      throw new Error('INVALID_TIME');
+// The engine's solar terms are on a fixed UTC+8 clock. Never use this clock for the local day/hour.
+function seasonal(ms) {
+  return solarAt(new Date(ms + 8 * 3600000))
+    .getLunar()
+    .getEightChar();
+}
+function localPillars(clock, dayStart) {
+  const local = Solar.fromYmdHms(clock.year, clock.month, clock.day, clock.hour, clock.minute, clock.second);
+  const day = local.getLunar().getEightChar();
+  day.setSect(dayStart === 23 ? 1 : 2);
+  const hour = mod(Math.floor((clock.hour + 1) / 2), 12);
+  return [day.getDay(), stemsOrder[(day.getDayGanIndex() * 2 + hour) % 10] + branchOrder[hour]];
+}
+const pairs = {
+  천간합: '甲己 乙庚 丙辛 丁壬 戊癸',
+  육합: '子丑 寅亥 卯戌 辰酉 巳申 午未',
+  충: '子午 丑未 寅申 卯酉 辰戌 巳亥',
+  형: '子卯 寅巳 巳申 申寅 丑戌 戌未 未丑 辰辰 午午 酉酉 亥亥',
+  파: '子酉 丑辰 寅亥 卯午 巳申 未戌',
+  해: '子未 丑午 寅巳 卯辰 申亥 酉戌',
+  귀문후보: '子酉 丑午 寅未 卯申 辰亥 巳戌',
+};
+function links(a, b) {
+  return Object.entries(pairs).flatMap(([label, list]) => {
+    const i = label === '천간합' ? 0 : 1;
+    const x = a[i],
+      y = b[i];
+    return list.split(' ').some((pair) => pair === x + y || pair === y + x) ? [x + y + ' ' + label] : [];
+  });
+}
+const trios = ['申子辰', '寅午戌', '亥卯未', '巳酉丑'];
+function structure(pillars) {
+  const day = pillars[2].stem,
+    month = pillars[1];
+  const relations = [],
+    roots = [],
+    visible = [],
+    markers = [];
+  const branchesHere = pillars.map((p) => p.branch.hanja);
+  for (const [i, p] of pillars.entries()) {
+    for (const q of pillars.slice(i + 1)) {
+      for (const item of links(p.hanja, q.hanja)) relations.push(p.label + '·' + q.label + ' ' + item);
     }
-    hour = Number(timeMatch[1]);
-    minute = Number(timeMatch[2]);
+    if (p.hiddenElements.includes(day.element)) roots.push(p.label);
+    for (const h of p.hiddenStems)
+      for (const q of pillars)
+        if (q.key !== 'day' && q.stem.hanja === h[2])
+          visible.push(p.label + ' 지장간 ' + h + ' → ' + q.label + ' 천간 ' + q.stem.hanja);
   }
-
-  let lunar;
-  let solar;
-  if (calendarType === 'lunar') {
-    lunar = Lunar.fromYmdHms(year, leapMonth ? -month : month, day, hour, minute, 0);
-    solar = lunar.getSolar();
-  } else {
-    const testDate = new Date(Date.UTC(year, month - 1, day));
-    if (testDate.getUTCFullYear() !== year || testDate.getUTCMonth() !== month - 1 || testDate.getUTCDate() !== day) {
-      throw new Error('INVALID_BIRTH');
+  for (const t of trios) if ([...t].every((c) => branchesHere.includes(c))) relations.push(t + ' 삼합');
+  for (const i of [0, 2]) {
+    const group = trios.findIndex((t) => t.includes(branchesHere[i]));
+    for (const [key, targets] of [
+      ['도화', '酉卯子午'],
+      ['역마', '寅申巳亥'],
+      ['화개', '辰戌未丑'],
+    ]) {
+      if (branchesHere.some((b, k) => k !== i && b === targets[group]))
+        markers.push(key + ' ' + targets[group] + '(' + pillars[i].label + ' 기준)');
     }
-    solar = Solar.fromYmdHms(year, month, day, hour, minute, 0);
-    lunar = solar.getLunar();
   }
-
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
-  if (solar.toYmd() > today) throw new Error('FUTURE_BIRTH');
-
-  const eight = lunar.getEightChar();
-  const pillars = [
-    createPillar('year', '년주', eight.getYear(), eight.getYearWuXing(), eight.getYearShiShenGan(), eight.getYearShiShenZhi(), eight.getYearDiShi(), eight.getYearHideGan()),
-    createPillar('month', '월주', eight.getMonth(), eight.getMonthWuXing(), eight.getMonthShiShenGan(), eight.getMonthShiShenZhi(), eight.getMonthDiShi(), eight.getMonthHideGan()),
-    createPillar('day', '일주', eight.getDay(), eight.getDayWuXing(), eight.getDayShiShenGan(), eight.getDayShiShenZhi(), eight.getDayDiShi(), eight.getDayHideGan()),
-  ];
-  if (!timeUnknown) {
-    pillars.push(createPillar('time', '시주', eight.getTime(), eight.getTimeWuXing(), eight.getTimeShiShenGan(), eight.getTimeShiShenZhi(), eight.getTimeDiShi(), eight.getTimeHideGan()));
-  }
-
-  const elements = { 목: 0, 화: 0, 토: 0, 금: 0, 수: 0 };
-  pillars.flatMap((pillar) => pillar.elements).forEach((element) => elements[element]++);
-  const dayStem = stems[eight.getDayGan()];
-
+  const hong = '午申寅未辰辰戌酉子申'[stemsOrder.indexOf(day.hanja)];
+  if (branchesHere.includes(hong)) markers.push('홍염 ' + hong + '(일간 기준, 이설 있음)');
+  const support = (g) => ['비견', '겁재', '정인', '편인'].includes(g);
+  const peers = pillars.filter((p) => p.key !== 'day' && support(p.tenGodStem));
+  const season = support(month.tenGodBranches[0]);
+  const votes = [season, roots.length > 0, peers.length >= 2].filter(Boolean).length;
+  const pattern = month.tenGodBranches[0];
+  const pressure = pillars.flatMap((p) => [p.tenGodStem, p.tenGodBranches[0]]);
+  const mixed = pressure.includes('정관') && pressure.includes('편관');
+  const monthHit = relations.some((r) => r.includes('월주') && r.endsWith(' 충'));
   return {
-    calendar: {
-      requestedType: calendarType,
-      inputDate: birth,
-      birthTime: timeUnknown ? null : birthTime,
-      solarDate: solar.toYmd(),
-      lunarDate: formatDate(lunar.getYear(), Math.abs(lunar.getMonth()), lunar.getDay()),
-      lunarLeapMonth: lunar.getMonth() < 0,
-    },
-    dayMaster: { name: dayStem[0], hanja: eight.getDayGan(), yinYang: dayStem[2], element: dayStem[1] },
+    relations,
+    roots,
+    visible,
+    markers,
+    indicators: [
+      '월령 본기 ' + pattern + ' · ' + (season ? '생조' : '비생조'),
+      '동일 오행의 뿌리 ' + roots.length + '곳',
+      '일간 외 비겁·인성 천간 ' + peers.length + '개',
+    ],
+    strength:
+      pillars.length < 4
+        ? '시주 미상 · 강약 유보'
+        : votes === 3
+          ? '신강 쪽 단서가 겹침'
+          : votes === 0
+            ? '신약 쪽 단서가 겹침'
+            : '지표 혼재 · 강약 유보',
+    pattern:
+      pattern +
+      ' 중심 · ' +
+      (monthHit ? '월지 충 검토' : '월지 충 없음') +
+      (mixed ? ' · 관살 혼재' : '') +
+      ' · 성격·파격 확정 유보',
+    climate: '亥子丑'.includes(month.branch.hanja)
+      ? '겨울 · 온기와 습도 검토'
+      : '巳午未'.includes(month.branch.hanja)
+        ? '여름 · 열과 건조함 검토'
+        : '환절기 · 한난조습 별도 검토',
+  };
+}
+function fortunes(info, eight, pillars) {
+  const { year, gender, timeUnknown, local } = info;
+  const yun = gender !== 'unknown' && !timeUnknown ? eight.getYun(gender === 'male' ? 1 : 0, 2) : null;
+  const first = yun
+    ? local.add({
+        years: yun.getStartYear(),
+        months: yun.getStartMonth(),
+        days: yun.getStartDay(),
+        hours: yun.getStartHour(),
+      })
+    : null;
+  const cycles = yun
+    ? yun
+        .getDaYun(16)
+        .slice(1)
+        .map((d, i) => {
+          const from = first.add({ years: 10 * i });
+          const gan = d.getGanZhi();
+          return {
+            from: from.toPlainDate().toString(),
+            gan,
+            god: tenGods[LunarUtil.SHI_SHEN[pillars[2].hanja[0] + gan[0]]],
+          };
+        })
+    : [];
+  const describe = (gan, label, cycle) => ({
+    label,
+    gan,
+    god: tenGods[LunarUtil.SHI_SHEN[pillars[2].hanja[0] + gan[0]]],
+    links: pillars.flatMap((p) =>
+      links(gan, p.hanja)
+        .filter((item) => !item.includes('귀문'))
+        .map((item) => p.label + ' ' + item),
+    ),
+    cycle: cycle
+      ? cycle.gan +
+        ' 대운 ' +
+        links(gan, cycle.gan)
+          .filter((item) => !item.includes('귀문'))
+          .join(' · ')
+      : null,
+  });
+  const years = Array.from({ length: 10 }, (_, i) => {
+    const y = year + i;
+    const cycle = cycles.filter((c) => c.from <= y + '-07-01').at(-1);
+    return describe(ganji(y - 4), String(y), cycle);
+  });
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const m = ((i + 1) % 12) + 1;
+    return describe(
+      Solar.fromYmd(year + (m === 1 ? 1 : 0), m, 15)
+        .getLunar()
+        .getEightChar()
+        .getMonth(),
+      (m === 1 ? year + 1 : year) + '년 ' + m + '월 절입',
+    );
+  });
+  return { direction: yun ? (yun.isForward() ? '순행' : '역행') : null, cycles, years, months };
+}
+function calculateSaju(body) {
+  const info = parseBirth(body);
+  const { instant, clock, civil, calendar, local, dayStart, timeUnknown, corrected } = info;
+  const eight = seasonal(+instant);
+  const [day, time] = localPillars(clock, dayStart);
+  const pillars = [
+    pillar('year', '년주', eight.getYear(), day[0]),
+    pillar('month', '월주', eight.getMonth(), day[0]),
+    pillar('day', '일주', day, day[0]),
+  ];
+  if (!timeUnknown) pillars.push(pillar('time', '시주', time, day[0]));
+  const warnings = [];
+  const start = seasonal(local.startOfDay().epochMilliseconds);
+  const end = seasonal(local.startOfDay().add({ days: 1 }).epochMilliseconds - 1000);
+  const boundary = start.getMonth() !== end.getMonth();
+  let termMinute = false;
+  if (boundary) {
+    const term = start.getLunar().getNextJie().getSolar();
+    const at = Date.parse(term.toYmdHms().replace(' ', 'T') + '+08:00');
+    termMinute = Math.floor(at / 60000) === Math.floor(+instant / 60000);
+    const localTerm = new Intl.DateTimeFormat('ko-KR', {
+      timeZone: info.zone,
+      hourCycle: 'h23',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(at);
+    warnings.push(
+      '절입일 ' +
+        localTerm +
+        ' 전후 ' +
+        start.getYear() +
+        '·' +
+        start.getMonth() +
+        ' → ' +
+        end.getYear() +
+        '·' +
+        end.getMonth() +
+        (termMinute
+          ? ' · 절입과 같은 분입니다. 초 단위 기록이 없어 아래 표는 후보입니다.'
+          : timeUnknown
+            ? ' · 정오 기준 예시입니다. 출생 시각이 필요합니다.'
+            : ' · 경계 부근은 분 단위 오차에 유의하세요.'),
+    );
+  }
+  if (!timeUnknown && clock.hour === 23)
+    warnings.push(
+      '23시 교체 시 ' +
+        localPillars(clock, 23).join('·') +
+        ' / 자정 교체 시 ' +
+        localPillars(clock, 0).join('·') +
+        ' (일주·시주)',
+    );
+  if (corrected && !timeUnknown) {
+    const original = localPillars(civil, dayStart).join('·'),
+      adjusted = localPillars(corrected, dayStart).join('·');
+    if (original !== adjusted)
+      warnings.push('일주·시주 비교 · 민간시 ' + original + ' / 진태양시 ' + adjusted);
+  }
+  const elements = { 목: 0, 화: 0, 토: 0, 금: 0, 수: 0 };
+  pillars.flatMap((p) => p.elements).forEach((el) => elements[el]++);
+  const [name, element, yinYang] = stems[day[0]];
+  const uncertain = (boundary && timeUnknown) || termMinute || (timeUnknown && dayStart === 23);
+  if (timeUnknown && dayStart === 23)
+    warnings.push('23시 교체 기준에서는 출생 시간이 없으면 일주를 확정할 수 없습니다. 정오 기준 예시입니다.');
+  return {
+    calendar,
+    dayMaster: { name, hanja: day[0], element, yinYang },
     elements,
     pillars,
+    warnings,
+    uncertain,
     monthReading: readMonth(pillars),
+    structure: structure(pillars),
+    fortune: fortunes(info, eight, pillars),
     engine: {
       name: 'lunar-typescript',
       version: '1.8.6',
-      basis: '절기 기준 연·월주, 대한민국 표준시 입력, 진태양시 미보정',
+      basis:
+        '한국 음양력 변환 · 절입 순간 기준 연월주 · ' +
+        info.zone +
+        ' UTC' +
+        calendar.offset +
+        (calendar.solarTime ? ' · 진태양시' : ' · 민간시') +
+        ' · ' +
+        dayStart +
+        '시 일주 교체',
     },
   };
 }
@@ -172,8 +405,13 @@ async function handleSajuRequest(req, res) {
   const body = req.body;
 
   try {
+    res.setHeader?.('Cache-Control', 'no-store');
     return res.json({ code: 'OK', message: '사주 명식을 계산했습니다.', data: calculateSaju(body) });
-  } catch {
+  } catch (error) {
+    if (error.message === 'AMBIGUOUS_TIME')
+      return res
+        .status(400)
+        .json({ code: 'ERROR', message: '출생지 시간대 또는 서머타임 전환으로 시각을 확정할 수 없습니다.' });
     return res.status(400).json({ code: 'ERROR', message: '지원하지 않거나 올바르지 않은 출생 정보입니다.' });
   }
 }
@@ -188,15 +426,27 @@ async function handleTarotRequest(req, res) {
   const positionsBySpread = { one: ['focus'], three: ['past', 'present', 'future'] };
   const positions = positionsBySpread[body?.spread];
   if (
-    !body || typeof body !== 'object' || Array.isArray(body) ||
-    Object.keys(body).length !== 2 || typeof body.spread !== 'string' || !Array.isArray(positions) || !Array.isArray(body.cards) ||
+    !body ||
+    typeof body !== 'object' ||
+    Array.isArray(body) ||
+    Object.keys(body).length !== 2 ||
+    typeof body.spread !== 'string' ||
+    !Array.isArray(positions) ||
+    !Array.isArray(body.cards) ||
     body.cards.length !== positions.length ||
-    !body.cards.every((card) => card && typeof card === 'object' &&
-      typeof card.id === 'string' && Object.hasOwn(tarotCards, card.id) &&
-      (card.orientation === 'upright' || card.orientation === 'reversed')) ||
+    !body.cards.every(
+      (card) =>
+        card &&
+        typeof card === 'object' &&
+        typeof card.id === 'string' &&
+        Object.hasOwn(tarotCards, card.id) &&
+        (card.orientation === 'upright' || card.orientation === 'reversed'),
+    ) ||
     new Set(body.cards.map((card) => card.id)).size !== positions.length
   ) {
-    return res.status(400).json({ code: 'ERROR', message: '리딩 방식에 맞는 서로 다른 카드를 선택해 주세요.' });
+    return res
+      .status(400)
+      .json({ code: 'ERROR', message: '리딩 방식에 맞는 서로 다른 카드를 선택해 주세요.' });
   }
 
   const data = body.cards.map(({ id, orientation }, index) => {
@@ -241,9 +491,7 @@ async function handleFortuneRequest(res) {
 
 async function handleGetFortuneRequest(id, res) {
   const parsedId = Number(id);
-  const data = Number.isInteger(parsedId)
-    ? fortuneDatas.find((item) => item.id === parsedId)
-    : undefined;
+  const data = Number.isInteger(parsedId) ? fortuneDatas.find((item) => item.id === parsedId) : undefined;
 
   if (!data) {
     return res.status(404).json({
@@ -263,4 +511,10 @@ function getRandomData(datas) {
   const randomIndex = Math.floor(Math.random() * datas.length);
   return datas[randomIndex];
 }
-export { calculateSaju, handleSajuRequest, handleFortuneRequest, handleGetFortuneRequest, handleTarotRequest };
+export {
+  calculateSaju,
+  handleSajuRequest,
+  handleFortuneRequest,
+  handleGetFortuneRequest,
+  handleTarotRequest,
+};

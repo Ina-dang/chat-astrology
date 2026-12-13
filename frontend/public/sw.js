@@ -1,4 +1,4 @@
-const CACHE = 'nadapseo-v1';
+const CACHE = 'nadapseo-v2';
 const SHELL = ['/', '/manifest.json', '/images/library/mark.svg'];
 
 self.addEventListener('install', (event) => {

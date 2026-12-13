@@ -1,35 +1,56 @@
 import axios from 'axios';
 import { useEffect, useState } from 'react';
-import { Footer, Headers, Sections, SharedButtons } from '@/components';
-import { IMAGES } from '@/assets';
+import { useLocation } from 'react-router-dom';
+import { SharedButtons } from '@/components';
 import { getApiEndpoint, requestErrorMessage } from '@/tools';
 
 const FortuneResultPage = () => {
-  const id = new URLSearchParams(window.location.search).get('id');
-  const isValidId = Boolean(id && /^\d+$/.test(id));
-  const [result, setResult] = useState<string>('');
+  const { search, state } = useLocation();
+  const id = new URLSearchParams(search).get('id');
+  if (!id || !/^\d+$/.test(id)) {
+    return (
+      <p className="FortuneNote" role="alert">
+        유효하지 않은 포춘쿠키 링크입니다.
+      </p>
+    );
+  }
+
+  const drawn = state?.fortune;
+  if (String(drawn?.id) === id && typeof drawn.message === 'string' && drawn.message.trim()) {
+    return <FortuneMessage message={drawn.message} />;
+  }
+
+  return <SharedFortune key={id} id={id} />;
+};
+
+const FortuneMessage = ({ message }: { message: string }) => (
+  <>
+    <p role="status" className="FortuneNote FortuneMessage">
+      {message}
+    </p>
+    <SharedButtons compact text={`오늘의 포춘쿠키: ${message}`} />
+  </>
+);
+
+const SharedFortune = ({ id }: { id: string }) => {
+  const [result, setResult] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [retryable, setRetryable] = useState(false);
-  const [error, setError] = useState(
-    isValidId ? '' : '유효하지 않은 포춘쿠키 링크입니다.',
-  );
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!isValidId) return;
     const controller = new AbortController();
     setError('');
     setRetryable(false);
-    setResult('');
-
     axios
       .get(getApiEndpoint(`fortune/result/${id}`), { signal: controller.signal, timeout: 15000 })
-      .then((response) => {
+      .then(({ data }) => {
         if (controller.signal.aborted) return;
-        if (!response?.data) throw new Error('포춘쿠키 결과를 불러오지 못했습니다.');
-
-        const { code, message, data } = response.data;
-        if (code !== 'OK' || !data?.message) throw new Error(message);
-        setResult(data.message);
+        const message = data?.data?.message;
+        if (data?.code !== 'OK' || typeof message !== 'string' || !message.trim()) {
+          throw new Error('INVALID_FORTUNE');
+        }
+        setResult(message);
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
@@ -41,29 +62,26 @@ const FortuneResultPage = () => {
         setRetryable(true);
       });
     return () => controller.abort();
-  }, [id, isValidId, attempt]);
+  }, [id, attempt]);
 
+  if (result) return <FortuneMessage message={result} />;
   return (
-    <main className="Pages FortuneResultPage">
-      <Headers title={'포춘쿠키 결과'} />
-      <Sections>
-        <article>
-          <h2>오늘의 포춘쿠키 결과</h2>
-          <div className={'FortuneCookie'}>
-            <img src={IMAGES.FORTUNE2} alt="포춘쿠키" />
-          </div>
-          {!result && !error && <p role="status">포춘쿠키 결과를 불러오고 있습니다.</p>}
-          {error ? <p role="alert">{error}</p> : <p>{result}</p>}
-        </article>
-        {retryable && (
-          <button className="Button" type="button" onClick={() => setAttempt((n) => n + 1)}>
-            다시 시도하기
-          </button>
-        )}
-        {result && <SharedButtons text={`오늘의 포춘쿠키: ${result}`} />}
-      </Sections>
-      <Footer showCoffeeLink />
-    </main>
+    <>
+      {error ? (
+        <p className="FortuneNote" role="alert">
+          {error}
+        </p>
+      ) : (
+        <p className="FortuneNote" role="status">
+          포춘쿠키 결과를 불러오고 있습니다.
+        </p>
+      )}
+      {retryable && (
+        <button className="Button" type="button" onClick={() => setAttempt((n) => n + 1)}>
+          다시 시도하기
+        </button>
+      )}
+    </>
   );
 };
 

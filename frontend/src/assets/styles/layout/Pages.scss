@@ -10,9 +10,10 @@
   background: $paper;
   color: $bg-page;
   font-weight: 700;
+  clip-path: inset(50%);
   transform: translateY(-150%);
 
-  &:focus { transform: translateY(0); }
+  &:focus { clip-path: none; transform: translateY(0); }
 }
 
 .SiteLinks {
@@ -110,7 +111,6 @@
     min-height: dp(64);
     padding: dp(10) dp(16);
     border-bottom: 3px double $line;
-    background: $bg-page;
 
     &::before {
       position: absolute;
@@ -174,7 +174,6 @@
 
   > footer {
     min-height: env(safe-area-inset-bottom, 0);
-    background: $bg-page;
 
     .kakaoAdd {
       display: flex;

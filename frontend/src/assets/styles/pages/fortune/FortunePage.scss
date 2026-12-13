@@ -1,43 +1,144 @@
 @import '../../commonness.scss';
 
-.FortunePage {
-  @keyframes shake-up-down {
-    0%,
-    100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(dp(10));
+.FortunePage > .Sections {
+  display: grid;
+  place-items: center;
+  padding-block: clamp(dp(20), 5svh, dp(48));
+}
+
+.FortuneScene {
+  --diameter: min(100%, clamp(10rem, 28svh, 14rem));
+  position: relative;
+  width: min(100%, dp(410));
+  display: grid;
+  grid-template-rows: auto auto auto minmax(7.6rem, auto) minmax(3.25rem, auto);
+  justify-items: center;
+  align-items: center;
+  text-align: center;
+  font-family: $font-family-display;
+  color: var(--accent);
+
+  .FortuneChapter {
+    display: flex;
+    align-items: center;
+    gap: dp(14);
+    color: $gold;
+    font:
+      italic dp(18) / dp(24) Georgia,
+      serif;
+    letter-spacing: 0.04em;
+    margin-bottom: dp(22);
+    &::before,
+    &::after {
+      content: '';
+      width: dp(44);
+      height: 1px;
+      background: $line;
     }
   }
-  .Sections {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: safe center;
 
-    .FortuneCookie {
-      display: grid;
-      width: dp(210);
-      height: dp(210);
-      margin: 0 auto dp(32);
-      place-items: center;
-      border: 1px solid transparent;
-      border-radius: 50%;
-      background: linear-gradient($bg-page, $bg-page) padding-box, $nacre border-box;
+  .FortuneCookie {
+    width: var(--diameter);
+    aspect-ratio: 1;
+    position: relative;
+    border: 1px solid #b38d52;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, #fff9e9, #f7edd3 75%);
+    box-shadow:
+      0 0 0 4px $bg-page,
+      0 0 0 5px #c8af7b;
+    display: grid;
+    place-items: center;
 
-      img { width: dp(150); }
-
-      &.Active {
-        animation: shake-up-down 0.55s ease-in-out 2;
-      }
+    img {
+      position: absolute;
+      filter: drop-shadow(0 6px 4px #72442429);
+      transition:
+        opacity 260ms ease,
+        transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
     }
+    .whole {
+      width: 68%;
+      translate: -4% -9%;
+    }
+    .opened {
+      width: 91%;
+      transform: scale(0.66) rotate(-9deg);
+      opacity: 0;
+    }
+  }
 
-    [role='alert'] {
-      margin: 0 0 dp(16);
+  .FortuneOrnament {
+    width: dp(88);
+    margin: dp(26) auto 0;
+    filter: brightness(0.65);
+  }
+  .FortuneNote {
+    margin: 0;
+    transition: opacity 180ms;
+    padding: dp(12) 0;
+    font-size: clamp(dp(17), 4.6vw, dp(20));
+    font-weight: 600;
+    line-height: 1.65;
+    text-wrap: balance;
+    color: $paper;
+    &[role='alert'] {
+      font-size: dp(16);
       color: var(--accent);
-      text-align: center;
     }
-    .Button { max-width: dp(360); }
+  }
+  .Button {
+    max-width: dp(274);
+    transition:
+      background-color 200ms,
+      opacity 200ms;
+    &:disabled {
+      opacity: 0.82;
+    }
+  }
+  &:has(.FortuneOpen:disabled) .FortuneNote {
+    opacity: 0.55;
+  }
+  // The illustration and the label share a single keyboard stop.
+  .FortuneOpen::before {
+    content: '';
+    position: absolute;
+    top: dp(46);
+    left: 50%;
+    translate: -50%;
+    width: var(--diameter);
+    aspect-ratio: 1;
+    border-radius: 50%;
+  }
+  &:has(.FortuneOpen:focus-visible) .FortuneCookie {
+    outline: 2px solid $blue;
+    outline-offset: 7px;
+  }
+  @media (hover: hover) {
+    &:has(.FortuneOpen:enabled:hover) .whole {
+      transform: translateY(-4px) rotate(-5deg);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    animation: fortune-arrive 380ms ease-out;
+    &:has(.FortuneOpen:disabled) .whole {
+      animation: fortune-rock 480ms ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes fortune-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes fortune-rock {
+  25% {
+    transform: translateY(-4px) rotate(-10deg);
+  }
+  65% {
+    transform: translateY(-6px) rotate(9deg);
   }
 }

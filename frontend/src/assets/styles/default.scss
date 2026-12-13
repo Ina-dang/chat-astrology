@@ -81,6 +81,11 @@ h4 {
 }
 
 /* 클래스가 없는 기본 a 태그 요소는 기본 스타일을 가져옵니다. */
+a {
+  text-underline-offset: 0.26em;
+  text-decoration-thickness: 1px;
+}
+
 a:not([class]) {
   color: currentColor;
   text-decoration-skip-ink: auto;
@@ -109,6 +114,7 @@ a {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
+select:focus-visible,
 summary:focus-visible {
   outline: 3px solid $blue;
   outline-offset: 3px;

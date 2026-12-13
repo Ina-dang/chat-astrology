@@ -10,13 +10,32 @@ const validInput = {
   leapMonth: false,
 };
 
+function providerOutput(interpretation) {
+  const year = new Date().toLocaleString('en-US', { timeZone: 'Asia/Seoul', year: 'numeric' });
+  return JSON.stringify({
+    ...interpretation,
+    timing: [
+      { period: year, reading: '시기' },
+      { period: '2099', reading: '근거 없는 시기' },
+    ],
+  });
+}
+
 async function request(body = validInput) {
   const response = {
     statusCode: 200,
     headers: {},
-    setHeader(name, value) { this.headers[name] = value; },
-    status(code) { this.statusCode = code; return this; },
-    json(data) { this.body = data; return this; },
+    setHeader(name, value) {
+      this.headers[name] = value;
+    },
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(data) {
+      this.body = data;
+      return this;
+    },
   };
   await handler({ method: 'POST', body }, response);
   return response;
@@ -33,6 +52,9 @@ afterEach(() => {
 test('sends only calculated chart data and returns structured interpretation', async () => {
   process.env.OPENAI_API_KEY = 'test-key';
   const interpretation = {
+    timing: '시기',
+    comparison: '관점',
+    verdict: '총평',
     overview: '전체 흐름',
     strengths: '강점',
     balance: '균형',
@@ -44,7 +66,7 @@ test('sends only calculated chart data and returns structured interpretation', a
     json: async () => ({
       status: 'completed',
       model: 'gpt-5.4-mini',
-      output: [{ content: [{ type: 'output_text', text: JSON.stringify(interpretation) }] }],
+      output: [{ content: [{ type: 'output_text', text: providerOutput(interpretation) }] }],
       usage: { input_tokens: 300, output_tokens: 200 },
     }),
   });
@@ -55,24 +77,47 @@ test('sends only calculated chart data and returns structured interpretation', a
   expect(fetchMock.mock.calls[0][1].headers['Accept-Encoding']).toBe('identity');
 
   expect(response.statusCode).toBe(200);
-  expect(response.body.data).toEqual(interpretation);
+  expect(response.body.data).toEqual({ ...interpretation, timing: expect.stringContaining('년 · ') });
+  expect(response.body.data.timing).not.toContain('근거 없는 시기');
+  expect(openaiBody.text.format.schema.properties.timing.items.properties.period.enum).toHaveLength(10);
   expect(response.body.usage).toEqual({
-    model: 'gpt-5.4-mini', inputTokens: 300, outputTokens: 200, cached: false,
+    model: 'gpt-5.4-mini',
+    inputTokens: 300,
+    outputTokens: 200,
+    cached: false,
   });
   expect(openaiBody).toMatchObject({
     model: 'gpt-5.4-mini',
     store: false,
-    max_output_tokens: 1200,
+    max_output_tokens: 3600,
   });
   expect(openaiBody.reasoning).toBeUndefined();
   expect(openaiBody.input).toContain('丙寅');
   expect(openaiBody.input).not.toContain('1986-05-29');
   expect(JSON.parse(openaiBody.input).pillars[1].hidden[0]).toEqual(['병(丙)', '정재']);
   expect(openaiBody.input).not.toContain('10:00');
+  expect(JSON.parse(openaiBody.input).onlyInHiddenStems).toEqual(['토']);
+  expect(JSON.parse(openaiBody.input).pillars[1].hiddenElements).toEqual(['화', '금', '토']);
 
   const cached = await request();
   expect(cached.body.usage.cached).toBe(true);
   expect(fetchMock).toHaveBeenCalledTimes(1);
+  interpretation.overview = '[높음] 행동 가설';
+  const input = {
+    ...validInput,
+    place: { lat: 37.5665, lon: 126.978, zone: 'Asia/Seoul' },
+    topic: 'newYear',
+    gender: 'female',
+  };
+  expect((await request(input)).body.data.overview).toBe('[보통] 행동 가설');
+  await request({ ...input, tone: 'roast' });
+  await request({ ...input, tone: 'roast', topic: 'money' });
+  expect(fetchMock).toHaveBeenCalledTimes(4);
+  const roast = JSON.parse(fetchMock.mock.calls[2][1].body);
+  expect(roast.instructions).toContain('ROAST 10/10');
+  expect(JSON.parse(roast.input).months).toHaveLength(12);
+  expect(roast.input).not.toMatch(/126\.978|37\.5665|Asia\/Seoul|1986-05-29|10:00|female/);
+  expect(JSON.parse(JSON.parse(fetchMock.mock.calls[3][1].body).input).months).toBeUndefined();
 });
 
 test.each([
@@ -83,9 +128,14 @@ test.each([
   process.env.OPENAI_API_KEY = 'test-key';
   process.env.OPENAI_MODEL = setting;
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-  const fetchMock = vi.fn().mockResolvedValue(Response.json({
-    error: { code: 'model_not_found', message: 'private details' },
-  }, { status: 404, headers: { 'x-request-id': 'req_test' } }));
+  const fetchMock = vi.fn().mockResolvedValue(
+    Response.json(
+      {
+        error: { code: 'model_not_found', message: 'private details' },
+      },
+      { status: 404, headers: { 'x-request-id': 'req_test' } },
+    ),
+  );
   vi.stubGlobal('fetch', fetchMock);
   try {
     const response = await request();
@@ -94,8 +144,12 @@ test.each([
     expect(response.body.code).toBe('AI_ERROR');
     expect(JSON.stringify(response.body)).not.toContain('private details');
     expect(JSON.parse(log.mock.calls[0][0])).toEqual({
-      event: 'saju_interpretation', status: 'provider_error', model,
-      httpStatus: 404, code: 'model_not_found', requestId: 'req_test',
+      event: 'saju_interpretation',
+      status: 'provider_error',
+      model,
+      httpStatus: 404,
+      code: 'model_not_found',
+      requestId: 'req_test',
     });
   } finally {
     log.mockRestore();
@@ -105,13 +159,21 @@ test.each([
 test('limits uncached AI calls per server instance', async () => {
   process.env.OPENAI_API_KEY = 'test-key';
   const interpretation = {
-    overview: '전체 흐름', strengths: '강점', balance: '균형', guidance: '조언', limitation: '참고 정보',
+    timing: '시기',
+    comparison: '관점',
+    verdict: '총평',
+    overview: '전체 흐름',
+    strengths: '강점',
+    balance: '균형',
+    guidance: '조언',
+    limitation: '참고 정보',
   };
   const fetchMock = vi.fn().mockResolvedValue({
     ok: true,
     json: async () => ({
-      status: 'completed', model: 'gpt-5.4-mini',
-      output: [{ content: [{ type: 'output_text', text: JSON.stringify(interpretation) }] }],
+      status: 'completed',
+      model: 'gpt-5.4-mini',
+      output: [{ content: [{ type: 'output_text', text: providerOutput(interpretation) }] }],
       usage: { input_tokens: 300, output_tokens: 200 },
     }),
   });
@@ -120,7 +182,10 @@ test('limits uncached AI calls per server instance', async () => {
   for (const birth of ['2000-01-01', '2000-01-02', '2000-01-03', '2000-01-04', '2000-01-05']) {
     expect((await request({ ...validInput, birth })).statusCode).toBe(200);
   }
-  const limited = await request({ ...validInput, birth: '2000-01-06' });
+  // The previous sixth fixture lands in the exact minute of the January seasonal boundary.
+  const boundary = await request({ ...validInput, birth: '2000-01-06' });
+  expect(boundary.body.code).toBe('TIME_REQUIRED');
+  const limited = await request({ ...validInput, birth: '2000-01-07' });
   expect(limited.statusCode).toBe(429);
   expect(limited.body.code).toBe('RATE_LIMITED');
   expect(fetchMock).toHaveBeenCalledTimes(5);
@@ -137,5 +202,8 @@ test('does not call OpenAI without configuration or valid birth data', async () 
   const invalid = await request({ ...validInput, birth: '1986-02-30' });
   expect(invalid.statusCode).toBe(400);
   expect((await request({ ...validInput, timeUnknown: 'false' })).statusCode).toBe(400);
+  expect((await request({ ...validInput, birth: '2024-02-04', timeUnknown: true })).body.code).toBe(
+    'TIME_REQUIRED',
+  );
   expect(fetchMock).not.toHaveBeenCalled();
 });
