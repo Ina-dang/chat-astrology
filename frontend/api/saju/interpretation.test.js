@@ -67,6 +67,8 @@ test('sends only calculated chart data and returns structured interpretation', a
   });
   expect(openaiBody.input).toContain('丙寅');
   expect(openaiBody.input).not.toContain('1986-05-29');
+  expect(JSON.parse(openaiBody.input).pillars[1].hidden[0]).toEqual(['병(丙)', '정재']);
+  expect(openaiBody.input).not.toContain('10:00');
 
   const cached = await request();
   expect(cached.body.usage.cached).toBe(true);
@@ -107,5 +109,6 @@ test('does not call OpenAI without configuration or valid birth data', async () 
   process.env.OPENAI_API_KEY = 'test-key';
   const invalid = await request({ ...validInput, birth: '1986-02-30' });
   expect(invalid.statusCode).toBe(400);
+  expect((await request({ ...validInput, timeUnknown: 'false' })).statusCode).toBe(400);
   expect(fetchMock).not.toHaveBeenCalled();
 });

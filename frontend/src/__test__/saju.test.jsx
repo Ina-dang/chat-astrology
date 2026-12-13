@@ -45,7 +45,10 @@ test('submits solar birth data without exposing it in the URL and renders calcul
   expect(screen.getByLabelText('현재 주소')).toHaveTextContent('/saju/result');
   expect(screen.getByLabelText('현재 주소')).not.toHaveTextContent('1986');
   expect(screen.getByText('병인', { exact: false })).toBeInTheDocument();
-  expect(screen.getByText('계(癸)', { exact: false })).toBeInTheDocument();
+  expect(screen.getByText('계(癸)')).toBeInTheDocument();
+  expect(screen.getByText(/일간 계.*정재.*비견/)).toBeVisible();
+  await user.click(screen.getByText('기둥별 근거와 지장간 보기'));
+  expect(screen.getAllByText(/병\(丙\) 정재 · 경\(庚\) 정인/)[0]).toBeVisible();
   expect(JSON.parse(sessionStorage.getItem('saju.input.v1'))).toEqual({
     calendarType: 'solar', birth: '1986-05-29', birthTime: '10:00', timeUnknown: false, leapMonth: false,
   });

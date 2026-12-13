@@ -108,6 +108,8 @@
     border-top: 1px solid $line;
   }
   .InterpretationNotice { color: $muted; }
+  .ReadingQuestion { color: $jade; border-left: 2px solid $gold; padding-left: dp(14); }
+  summary { cursor: pointer; color: $gold; min-height: dp(44); line-height: 1.6; }
   details { margin: dp(24) 0; }
   p { line-height: 1.6; }
 }

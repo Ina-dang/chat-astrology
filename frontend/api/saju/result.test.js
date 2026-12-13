@@ -34,6 +34,10 @@ test('calculates distinct four pillars and element counts from solar birth data'
   expect(Object.values(first.body.data.elements).reduce((sum, count) => sum + count, 0)).toBe(8);
   expect(first.body.data.engine).toMatchObject({ name: 'lunar-typescript', version: '1.8.6' });
   expect(first.body.data.calendar.solarDate).toBe('1986-05-29');
+  expect(first.body.data.pillars[1]).toMatchObject({
+    hiddenStems: ['병(丙)', '경(庚)', '무(戊)'], tenGodBranches: ['정재', '정인', '정관'],
+  });
+  expect(first.body.data.monthReading.basis).toMatch(/여름.*병\(丙\).*정재.*비견/);
   expect(first.body.data.pillars.map((pillar) => pillar.hanja))
     .not.toEqual(second.body.data.pillars.map((pillar) => pillar.hanja));
 });
@@ -59,6 +63,14 @@ test('omits the time pillar when birth time is unknown', async () => {
   expect(response.statusCode).toBe(200);
   expect(response.body.data.pillars.map((pillar) => pillar.key)).toEqual(['year', 'month', 'day']);
   expect(Object.values(response.body.data.elements).reduce((sum, count) => sum + count, 0)).toBe(6);
+});
+
+test('changes the seasonal reading across the engine’s spring boundary', async () => {
+  const input = { calendarType: 'solar', birth: '2024-02-04', timeUnknown: false };
+  const before = await request({ ...input, birthTime: '09:00' });
+  const after = await request({ ...input, birthTime: '21:00' });
+  expect(before.body.data.monthReading.basis).toMatch(/축.*겨울/);
+  expect(after.body.data.monthReading.basis).toMatch(/인\(寅\).*봄/);
 });
 
 test('rejects invalid methods and malformed or unsupported birth data', async () => {

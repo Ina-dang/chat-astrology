@@ -23,14 +23,6 @@ const schema = {
   additionalProperties: false,
 };
 
-const elementGuide = {
-  목: '성장·기획·확장',
-  화: '표현·활력·확산',
-  토: '안정·조율·축적',
-  금: '판단·정리·결단',
-  수: '통찰·유연성·흐름',
-};
-
 function extractOutputText(response) {
   return response.output
     ?.flatMap((item) => item.content ?? [])
@@ -116,12 +108,12 @@ export default async function handler(req, res) {
     timeKnown: Boolean(chart.calendar.birthTime),
     dayMaster: chart.dayMaster,
     elements: chart.elements,
+    month: chart.monthReading,
     pillars: chart.pillars.map((pillar) => ({
       label: pillar.label,
       hanja: pillar.hanja,
       tenGodStem: pillar.tenGodStem,
-      tenGodBranches: pillar.tenGodBranches,
-      twelveStage: pillar.twelveStage,
+      hidden: pillar.hiddenStems.map((stem, i) => [stem, pillar.tenGodBranches[i]]),
     })),
   };
   const cacheKey = createCacheKey(chartSummary);
@@ -156,14 +148,16 @@ export default async function handler(req, res) {
         max_output_tokens: 1200,
         instructions: [
           '당신은 전통 명리학의 상징 체계를 설명하는 한국어 해설자다.',
-          '제공된 명식 계산값과 오행 안내만 근거로 사용한다.',
-          '용신·대운·세운처럼 입력에 없는 내용을 추정하지 않는다.',
+          '명식에서 확인되는 사실과 상징 해석을 구분한다. hidden은 지장간과 십성의 쌍이다.',
+          'overview는 일간과 월지 본기·월간의 관계를 한 상황에 연결한다. strengths는 다른 기둥 하나와 그 십성을 근거로 구체적인 예를 든다.',
+          'balance는 겉글자 오행 수치와 지장간을 구별한다. 개수만으로 결핍·강약·보완법을 단정하지 않는다.',
+          'guidance는 앞선 예에서 시도할 작은 행동 하나를 제안한다. 신강·신약, 격국, 용신, 대운, 세운은 판정하지 않는다.',
           '미래를 단정하거나 의료·법률·투자 결정을 지시하지 않는다.',
           '각 항목은 쉬운 존댓말로 2~3문장만 작성하고 서로 같은 말을 반복하지 않는다.',
           '출생시간이 없으면 시주가 제외되어 해석 범위가 좁다는 점을 limitation에 밝힌다.',
           '사주는 과학적 예측이 아닌 전통적 해석이라는 점을 limitation에 포함한다.',
         ].join(' '),
-        input: `오행 안내: ${JSON.stringify(elementGuide)}\n명식 계산값: ${JSON.stringify(chartSummary)}`,
+        input: JSON.stringify(chartSummary),
         text: {
           verbosity: 'low',
           format: {
