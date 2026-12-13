@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Footer, Headers, Sections } from '@/components';
 import { getApiEndpoint, requestErrorMessage } from '@/tools';
@@ -142,7 +142,118 @@ function report(c: Chart) {
     ['일일 이동 속도', c.points.filter((p) => p.ratio !== null).map(speedLine)],
   ] as [string, string[]][];
 }
-function Wheel({ c }: { c: Chart }) {
+type Guide = { kind: 'point' | 'house'; index: number };
+const pointGuides: Record<number, [string, string]> = {
+  0: [
+    '태양 · 내가 중요하게 여기는 것',
+    '흔히 말하는 ‘내 별자리’는 태어난 순간 태양이 있던 별자리예요. 점성술에서는 스스로 선택하고 이뤄 가고 싶은 목표를 살필 때 태양을 먼저 봐요. 태양이 놓인 하우스는 그 목표를 어디에서 드러내고 싶은지 읽는 단서예요.',
+  ],
+  1: [
+    '달 · 마음이 편해지는 조건',
+    '달은 생각보다 먼저 나오는 감정과 익숙한 반응을 상징해요. 겉으로 원하는 것과 막상 마음이 놓이는 조건이 다를 때, 태양과 달을 함께 보면 두 가지를 나누어 생각해 볼 수 있어요.',
+  ],
+  15: [
+    '상승점 · 세상을 만나는 방식',
+    '태어난 순간 출생지의 동쪽 지평선에 떠오르던 황도의 지점이에요. 이 차트에서 1하우스가 시작되는 자리라서, 낯선 상황에 처음 반응하는 방식이나 첫인상을 읽을 때 봐요.',
+  ],
+  10: [
+    '북교점 · 새롭게 시도할 방향',
+    '달이 태양의 겉보기 경로를 남쪽에서 북쪽으로 가로지르는 지점이에요. 점성술에서는 익숙한 방식에서 한 걸음 더 나아갈 방향을 생각할 때 봐요. 북교점이 위치한 하우스는 그 시도를 해 볼 생활 영역이에요.',
+  ],
+};
+const houseGuides = [
+  '처음 만난 사람에게 나를 소개하는 방식과 낯선 일에 뛰어들 때의 태도를 살펴봐요.',
+  '내가 직접 벌고 관리하는 돈과 소유물, 시간과 재능에 매기는 가치를 다뤄요.',
+  '가까운 사람과 말을 주고받는 습관, 일상에서 정보를 익히고 전달하는 방식을 봐요.',
+  '가족과 집에서 익힌 생활 방식, 나에게 안정을 주는 공간과 소속감을 다뤄요.',
+  '놀이와 창작, 연애처럼 마음이 끌려서 자발적으로 몰입하는 활동을 살펴봐요.',
+  '매일 반복하는 업무와 돌봄, 생활 리듬을 유지하기 위해 만드는 습관을 봐요.',
+  '연인과 동업자처럼 일대일로 맺는 관계에서 서로의 기대를 조율하는 방식을 다뤄요.',
+  '함께 관리하는 돈과 책임, 깊은 관계에서 신뢰와 경계를 정하는 방식을 살펴봐요.',
+  '여행이나 깊이 있는 공부, 다른 문화와의 만남을 통해 세상을 보는 관점이 어떻게 넓어지는지 봐요.',
+  '사회에서 맡고 싶은 역할과 직업적 목표, 다른 사람에게 어떤 일로 기억되고 싶은지 살펴봐요.',
+  '친구나 동료와 맺는 연결, 공동체에서 함께 이루고 싶은 미래를 다뤄요.',
+  '혼자 쉬는 시간과 쉽게 말로 옮기지 못하는 마음, 무심코 반복하는 습관을 돌아봐요.',
+];
+
+function ChartGuide({
+  c,
+  guide,
+  choose,
+  close,
+}: {
+  c: Chart;
+  guide: Guide;
+  choose: (guide: Guide) => void;
+  close: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  const { kind, index } = guide;
+  const house = kind === 'house';
+  const p = c.points[index];
+  const members = c.points.flatMap((body, i) => (body.house === index + 1 ? [labels[i]] : []));
+  return (
+    <dialog
+      className="ChartGuide"
+      ref={ref}
+      aria-labelledby="guide-title"
+      onCancel={close}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) close();
+      }}
+    >
+      <div className="GuidePaper">
+        <button type="button" className="GuideClose" aria-label="설명 닫기" onClick={close}>
+          ×
+        </button>
+        <div aria-live="polite" aria-atomic="true">
+          <h3 id="guide-title">{house ? `${index + 1}하우스 · ${areas[index]}` : pointGuides[index][0]}</h3>
+          <p>{house ? houseGuides[index] : pointGuides[index][1]}</p>
+          {house ? (
+            <>
+              <p className="GuidePlacement">
+                시작점 · {korean[sign(c.cusps[index])]}자리 {arc(c.cusps[index] % 30)}
+                <br />
+                {members.length
+                  ? '천체와 지점 · ' + members.join(', ')
+                  : '이곳에 천체나 지점이 없어도 시작점의 별자리로 읽을 수 있어요.'}
+              </p>
+              <p>{prompts[index]}</p>
+            </>
+          ) : (
+            <p className="GuidePlacement">
+              내 차트 · {korean[sign(p.lon)]}자리 {arc(p.lon % 30)} · {p.house ?? 1}하우스
+              <br />
+              {approaches[sign(p.lon)]} · {areas[(p.house ?? 1) - 1]}
+            </p>
+          )}
+        </div>
+        <div className="GuideActions">
+          {house ? (
+            <>
+              <button type="button" onClick={() => choose({ kind: 'house', index: (index + 11) % 12 })}>
+                ← 이전 하우스
+              </button>
+              <button type="button" onClick={() => choose({ kind: 'house', index: (index + 1) % 12 })}>
+                다음 하우스 →
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => choose({ kind: 'house', index: (p.house ?? 1) - 1 })}>
+              {p.house ?? 1}하우스 알아보기 →
+            </button>
+          )}
+        </div>
+      </div>
+    </dialog>
+  );
+}
+function Wheel({ c, select }: { c: Chart; select: (i: number) => void }) {
   const asc = c.cusps[0];
   function xy(lon: number, r: number) {
     const a = ((180 + asc - lon) * Math.PI) / 180;
@@ -159,12 +270,7 @@ function Wheel({ c }: { c: Chart }) {
     .sort((a, b) => a.lon - b.lon);
   const drawn: { x: number; y: number }[] = [];
   return (
-    <svg
-      className="Wheel"
-      viewBox="0 0 360 360"
-      role="img"
-      aria-label="출생 차트. 각 천체와 하우스의 수치는 아래 목차에 있습니다."
-    >
+    <svg viewBox="0 0 360 360" role="group" aria-label="출생 차트 하우스 선택">
       <g stroke="#967337" fill="none">
         {[176, 172, 143, 81, 61].map((r) => (
           <circle key={r} r={r} cx="180" cy="180" />
@@ -225,27 +331,80 @@ function Wheel({ c }: { c: Chart }) {
           );
         })}
       </g>
+      {c.cusps.map((start, i) => {
+        const end = c.cusps[(i + 1) % 12];
+        const a = xy(start, 61),
+          b = xy(start, 143),
+          d = xy(end, 143),
+          e = xy(end, 61);
+        return (
+          <path
+            key={i}
+            className="HouseSector"
+            role="button"
+            tabIndex={0}
+            aria-label={`${i + 1}하우스 · ${areas[i]} 설명`}
+            aria-haspopup="dialog"
+            d={`M${a.x},${a.y} L${b.x},${b.y} A143 143 0 0 0 ${d.x},${d.y} L${e.x},${e.y} A61 61 0 0 1 ${a.x},${a.y} Z`}
+            onClick={() => select(i)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                select(i);
+              }
+            }}
+          />
+        );
+      })}
     </svg>
   );
 }
 type Turn = Chart['turns'][number];
 
 function SkySummary({ c }: { c: Chart }) {
+  const [guide, choose] = useState<Guide | null>(null);
+  const select = (index: number) => choose({ kind: 'house', index });
   const node = c.points[10];
   return (
     <>
       <div className="SkyOverview">
-        <Wheel c={c} />
+        <figure className="Wheel">
+          <Wheel c={c} select={select} />
+          <figcaption>숫자나 부채꼴을 눌러 하우스의 뜻을 살펴보세요.</figcaption>
+        </figure>
+        {guide && <ChartGuide c={c} guide={guide} choose={choose} close={() => choose(null)} />}
         <dl className="ChartKeys">
           {[0, 1, 15, 10].map((i) => {
             const p = c.points[i];
             return (
               <div key={p.name}>
-                <dt>{labels[i]}</dt>
+                <dt>
+                  {labels[i]}
+                  <button
+                    type="button"
+                    className="ChartInfo"
+                    aria-label={labels[i] + ' 설명'}
+                    aria-haspopup="dialog"
+                    onClick={() => choose({ kind: 'point', index: i })}
+                  >
+                    <span aria-hidden="true">i</span>
+                  </button>
+                </dt>
                 <dd>
                   <strong>{korean[sign(p.lon)]}자리</strong>
                   <span>{arc((Math.round(p.lon * 60) % 1800) / 60)}</span>
-                  {p.house && <small>{p.house}하우스</small>}
+                  {p.house && (
+                    <small>
+                      <button
+                        type="button"
+                        className="HouseLink"
+                        aria-haspopup="dialog"
+                        onClick={() => select(p.house! - 1)}
+                      >
+                        {p.house}하우스
+                      </button>
+                    </small>
+                  )}
                 </dd>
               </div>
             );
@@ -259,6 +418,17 @@ function SkySummary({ c }: { c: Chart }) {
         </h3>
         <p>{prompts[node.house! - 1]}</p>
       </div>
+      <details>
+        <summary>북교점(North Node)이란?</summary>
+        <p>
+          하늘에서 태양이 지나가는 길을 황도라고 해요. 달이 황도를 남쪽에서 북쪽으로 가로지르는 지점이
+          북교점이에요.
+        </p>
+        <p>
+          점성술에서는 북교점을 익숙한 습관에서 벗어나 새롭게 시도해 볼 방향으로 읽어요. 위 카드에서 하우스는
+          ‘어떤 생활 영역에서’, 별자리는 ‘어떤 방식으로’를 뜻해요.
+        </p>
+      </details>
       <details>
         <summary>태양과 달의 해석</summary>
         {[0, 1].map((i) => {
@@ -473,7 +643,11 @@ export function HoroscopeResult() {
     const controller = new AbortController();
     setError('');
     axios
-      .post(getApiEndpoint('horoscope'), { ...input, year }, { signal: controller.signal, timeout: 20000 })
+      .post(
+        getApiEndpoint('horoscope'),
+        { ...input, year, node: 'true' },
+        { signal: controller.signal, timeout: 20000 },
+      )
       .then(({ data }) => {
         if (data?.code !== 'OK' || data.data?.cusps?.length !== 12) throw Error();
         if (!controller.signal.aborted) setChart(data.data);
@@ -534,9 +708,9 @@ export function HoroscopeResult() {
                   {input?.place?.lon}°
                 </p>
                 <p>
-                  열대황도 · 지구 중심 · 플라시두스 · {c.node === 'mean' ? '평균' : '진'} 북교점 · 평균 달
-                  원지점 릴리스. 속도는 하루 이동량이며 평균 배율은 참고값입니다. 각도와 시기는 계산 방식에
-                  따라 차이가 납니다.
+                  열대황도 · 지구 중심 · 플라시두스 · 북교점({c.node === 'mean' ? '평균 노드' : '진 노드'}) ·
+                  평균 달 원지점 릴리스. 속도는 하루 이동량이며 평균 배율은 참고값입니다. 각도와 시기는 계산
+                  방식에 따라 차이가 납니다.
                 </p>
                 <p>포르투나는 {c.day ? '낮 · ASC + 달 − 태양' : '밤 · ASC + 태양 − 달'} 기준입니다.</p>
               </details>

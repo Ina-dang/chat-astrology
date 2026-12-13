@@ -17,8 +17,19 @@ const sample = {
 const lichun = { ...sample, birth: '2024-02-04', birthTime: '17:00' };
 const pillars = (r) => r.pillars.map((p) => p.hanja);
 
+test('defaults to apparent solar time only for saju with known time and place', () => {
+  const auto = calculateSaju(lichun);
+  expect(auto.calendar.solarTime).toBe(true);
+  expect(pillars(auto)).toEqual(['癸卯', '乙丑', '戊戌', '庚申']);
+  expect(parseBirth(sample, true).calendar.solarTime).toBe(false);
+  expect(parseBirth({ ...sample, place: undefined }).calendar.solarTime).toBe(false);
+  expect(parseBirth({ ...sample, timeUnknown: true }).calendar.solarTime).toBe(false);
+  const midnight = parseBirth({ ...sample, birthTime: '00:05' });
+  expect(midnight.clock.toPlainDate().toString()).toBe('1999-12-31');
+});
+
 test('KASI 2024 calendar, Korean Feb 4 Lichun 17:27 local, versus the UTC+8 engine clock', () => {
-  const first = calculateSaju(lichun);
+  const first = calculateSaju({ ...lichun, solarTime: false });
   expect(pillars(first)).toEqual(['癸卯', '乙丑', '戊戌', '辛酉']);
   expect(first.warnings[0]).toContain('17:27');
   expect(first.calendar.dayCheck).toBe(pillars(first)[2]);
@@ -39,7 +50,7 @@ test('KASI 2024 calendar, Korean Feb 4 Lichun 17:27 local, versus the UTC+8 engi
 });
 
 test('day and hour stems both follow the selected midnight rule, cycles require gender', () => {
-  const night = { ...lichun, birthTime: '23:15' };
+  const night = { ...lichun, birthTime: '23:15', solarTime: false };
   expect(pillars(calculateSaju(night)).slice(2)).toEqual(['戊戌', '壬子']);
   const chart = calculateSaju({ ...night, dayStart: 23, gender: 'female' });
   expect(pillars(chart).slice(2)).toEqual(['己亥', '甲子']);
@@ -71,7 +82,7 @@ test('reject a nonexistent Korean intercalary month', () => {
 test('geocentric tropical positions, Placidus cusps and Vertex, Swiss Ephemeris JD 2451545.0 UT in Seoul', () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2000-07-01T00:00Z'));
-  const chart = natal({ ...sample, year: 2000 });
+  const chart = natal({ ...sample, node: 'mean', year: 2000 });
   const expected = [
     145.43136646, 168.80853354, 197.04234678, 229.88109147, 264.39030399, 296.73346161, 325.43136646,
     348.80853354, 17.04234678, 49.88109147, 84.39030399, 116.73346161,
@@ -96,7 +107,8 @@ test('geocentric tropical positions, Placidus cusps and Vertex, Swiss Ephemeris 
   expect(chart.turns.length).toBeLessThanOrEqual(10);
   expect(chart.turns.every((t) => t.date > '2000-01-01' && t.date < '2005-01-01')).toBe(true);
   vi.setSystemTime(new Date('2018-07-01T00:00Z'));
-  const truth = natal({ ...sample, node: 'true', year: 2018 });
+  const truth = natal({ ...sample, year: 2018 });
+  expect(truth.node).toBe('true');
   expect(truth.points[10].lon).toBeCloseTo(123.952895, 2);
   expect(truth.cusps).toEqual(chart.cusps);
   expect(

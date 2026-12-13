@@ -44,8 +44,7 @@ const SajuPage = ({ stars = false }: { stars?: boolean }) => {
   const automatic = !stars && topic === 'newYear';
   const [gender, setGender] = useState(saved?.gender ?? 'unknown');
   const [dayStart, setDayStart] = useState(saved?.dayStart ?? 0);
-  const [solarTime, setSolarTime] = useState(!!saved?.solarTime);
-  const [node, setNode] = useState(saved?.node ?? 'mean');
+  const [solarTime, setSolarTime] = useState(saved?.solarTime ?? true);
   const [city, setCity] = useState(() =>
     saved?.place
       ? (Object.keys(cities).find(
@@ -80,10 +79,10 @@ const SajuPage = ({ stars = false }: { stars?: boolean }) => {
     if (city)
       input.place =
         city === 'custom' ? { lat: Number(lat), lon: Number(lon), zone: zone.trim() } : cities[city];
-    if (stars) input.node = node;
+    if (stars) input.node = 'true';
     else {
       if (dayStart) input.dayStart = dayStart;
-      if (!timeUnknown && solarTime && city) input.solarTime = true;
+      if (!timeUnknown && city) input.solarTime = solarTime;
       if (gender !== 'unknown') input.gender = gender;
       if (topic !== 'general') input.topic = topic;
     }
@@ -276,40 +275,23 @@ const SajuPage = ({ stars = false }: { stars?: boolean }) => {
               </p>
             )
           )}
-          {stars ? (
-            <div className="TimeField">
-              <SettingHelp field="birth-node" label="북교점 기준">
-                <p>
-                  처음이라면 ‘평균 노드’를 그대로 두세요. 다른 차트와 비교할 때는 그 차트와 같은 방식을 고르면
-                  돼요.
-                </p>
-                <p>
-                  북교점은 달이 태양의 겉보기 경로인 황도를 남쪽에서 북쪽으로 지나는 지점이에요. 평균 노드는
-                  달 궤도의 단기 변화를 평균 내고, 진 노드는 태어난 순간의 변화를 반영해요.
-                </p>
-              </SettingHelp>
-              <select id="birth-node" value={node} onChange={(e) => setNode(e.target.value)}>
-                <option value="mean">평균 노드</option>
-                <option value="true">진 노드</option>
-              </select>
-            </div>
-          ) : (
+          {!stars && (
             <>
               <div className="TimeField">
-                <SettingHelp field="birth-gender" label="대운 계산용 성별">
+                <SettingHelp field="birth-gender" label="성별">
                   <p>
                     대운은 사주에서 10년 단위로 보는 운의 흐름이에요. 첫 대운의 시작 시기와 방향을 계산할 때
                     성별과 출생 시각을 써요.
                   </p>
                   <p>
-                    출생 시각을 모르거나 성별을 입력하고 싶지 않다면 ‘대운 제외’로 두세요. 나머지 사주는
+                    출생 시각을 모르거나 성별을 입력하고 싶지 않다면 ‘선택 안 함’으로 두세요. 나머지 사주는
                     그대로 볼 수 있어요.
                   </p>
                 </SettingHelp>
                 <select id="birth-gender" value={gender} onChange={(e) => setGender(e.target.value)}>
-                  <option value="unknown">대운 제외</option>
-                  <option value="male">남성</option>
+                  <option value="unknown">선택 안 함</option>
                   <option value="female">여성</option>
+                  <option value="male">남성</option>
                 </select>
               </div>
               <details>
@@ -321,19 +303,16 @@ const SajuPage = ({ stars = false }: { stars?: boolean }) => {
                     <option value="23">자시 시작 (23시)</option>
                   </select>
                 </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    disabled={!city || timeUnknown}
-                    checked={!!city && !timeUnknown && solarTime}
-                    onChange={(e) => setSolarTime(e.target.checked)}
-                  />
-                  진태양시로 일주·시주 계산
-                </label>
-                <p>
-                  출생지와 시간을 입력하면 태양의 위치에 맞춰 일주와 시주를 계산할 수 있어요. 절기 시각은
-                  그대로예요.
-                </p>
+                {!!city && !timeUnknown && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={solarTime}
+                      onChange={(e) => setSolarTime(e.target.checked)}
+                    />
+                    출생지 기준 진태양시로 일주·시주 계산
+                  </label>
+                )}
               </details>
             </>
           )}

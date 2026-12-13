@@ -42,12 +42,6 @@
     .AiInterpretation {
       padding: dp(20);
     }
-    .ReadingOptions {
-      grid-template-columns: 1fr 1fr;
-    }
-    .ChapterSelect:last-child {
-      grid-column: 1 / -1;
-    }
     .ReadingDetails {
       min-width: 0;
     }
@@ -139,17 +133,6 @@
     }
     .FortuneNote {
       padding-inline: dp(28);
-    }
-  }
-}
-
-@media (min-width: dp(1120)) {
-  .SajuResultPage:not(.Stars) > .Sections:has(.ChartOverview) {
-    .ReadingOptions {
-      grid-template-columns: 1fr 0.85fr 1.2fr;
-    }
-    .ChapterSelect:last-child {
-      grid-column: auto;
     }
   }
 }

@@ -471,17 +471,6 @@ const SajuResultPage = () => {
               </details>
             </div>
             <div className="ReadingAction" role="region" aria-labelledby="ai-interpretation-title">
-              {!interpretation && !result.uncertain && (
-                <p className="Hint">
-                  {automatic && (
-                    <>
-                      AI가 내 사주와 월별 흐름을 함께 살펴 눈여겨볼 시기와 그 이유를 짚어줘요.
-                      <br />
-                    </>
-                  )}
-                  명식·운의 흐름과 선택한 옵션만 OpenAI에 보냅니다. 출생 일시와 위치 원문은 제외합니다.
-                </p>
-              )}
               {result.uncertain && <p>시간 경계에서 명식을 확정하기 어려워 AI 해석을 보류합니다.</p>}
               {result.fortune.years[0].label !== String(year) && (
                 <p role="status">운의 흐름을 계산하고 있습니다.</p>

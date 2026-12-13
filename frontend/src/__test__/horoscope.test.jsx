@@ -65,7 +65,7 @@ test('opens a compact chart, uses the current five years, and copies all pages o
       offset: '+09:00',
     },
     day: true,
-    node: 'mean',
+    node: 'true',
     year,
     cusps: Array.from({ length: 12 }, (_, i) => i * 30),
     points: names.map((name, i) => ({
@@ -98,12 +98,22 @@ test('opens a compact chart, uses the current five years, and copies all pages o
   );
   expect(await screen.findByRole('button', { name: '핵심 해석' })).toHaveAttribute('aria-pressed', 'true');
   expect(document.querySelectorAll('details[open]')).toHaveLength(0);
+  const help = screen.getByText('북교점(North Node)이란?');
+  const explanation = screen.getByText(/남쪽에서 북쪽으로/);
+  expect(explanation).not.toBeVisible();
+  await user.click(help);
+  expect(explanation).toBeVisible();
+  await user.click(help);
+  expect(explanation).not.toBeVisible();
   await user.click(screen.getByRole('button', { name: '변곡점' }));
   expect(screen.getByText('역할을 점검해 보세요.')).not.toBeVisible();
   await user.click(screen.getByText('재정비'));
   expect(screen.getByText(`${year}-09-10`)).toBeVisible();
   expect(screen.queryByRole('combobox', { name: /기준 연도/ })).toBeNull();
-  expect(post.mock.calls[0][1].year).toBe(year);
+  expect(post.mock.calls[0][1]).toMatchObject({ year, node: 'true' });
+  await user.click(screen.getByText('출생지와 계산 기준'));
+  expect(screen.getByText(/북교점\(진 노드\)/)).toBeVisible();
+  await user.click(screen.getByText('출생지와 계산 기준'));
   expect(screen.getByText(year + 4 + '년')).toBeVisible();
   expect(screen.queryByText(year + 5 + '년')).toBeNull();
   await user.click(screen.getByRole('button', { name: '차트 원문' }));

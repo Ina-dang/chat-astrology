@@ -62,12 +62,12 @@ export function parseBirth(body, horoscope = false) {
     timeUnknown,
     leapMonth = false,
     place,
-    solarTime = false,
+    solarTime = !horoscope && !!place && !timeUnknown,
     dayStart = 0,
     gender = 'unknown',
     topic = 'general',
     tone = 'direct',
-    node = 'mean',
+    node = 'true',
   } = body;
   const now = Temporal.Now.zonedDateTimeISO('Asia/Seoul');
   const year = body.year ?? now.year;

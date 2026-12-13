@@ -353,12 +353,9 @@
 
   .ReadingOptions {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
     gap: dp(12);
     margin-top: dp(16);
-  }
-  .ChapterSelect:last-child {
-    grid-column: 1/-1;
   }
   .ReadingQuestion strong {
     display: block;
@@ -405,14 +402,6 @@
   li {
     margin-bottom: dp(6);
     line-height: 1.6;
-  }
-  @media (min-width: 440px) {
-    .ReadingOptions {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .ChapterSelect:last-child {
-      grid-column: auto;
-    }
   }
   @media (max-width: 370px) {
     .ReadingOptions {
@@ -522,8 +511,128 @@
     flex-basis: 100%;
     font-weight: 600;
   }
+  .HouseSector {
+    fill: transparent;
+    cursor: pointer;
+    &:hover,
+    &:focus-visible {
+      fill: rgba(#80588e, 0.14);
+      stroke: var(--accent);
+      stroke-width: 1.5;
+      outline: none;
+    }
+  }
+  .Wheel svg {
+    display: block;
+    width: 100%;
+  }
+  .Wheel figcaption {
+    text-align: center;
+    color: $muted;
+    font: 400 sp(13) / 1.5 $font-family-display;
+    margin-top: dp(6);
+  }
+  .ChartInfo,
+  .HouseLink,
+  .ChartGuide button {
+    background: none;
+    border: 0;
+    cursor: pointer;
+    color: var(--accent);
+    font: inherit;
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+    }
+  }
+  .ChartInfo {
+    display: inline-grid;
+    place-items: center;
+    width: dp(36);
+    height: dp(36);
+    margin: dp(-7) dp(-6) dp(-7) 0;
+    vertical-align: middle;
+    padding: 0;
+    span {
+      display: grid;
+      place-items: center;
+      border: 1.5px solid currentColor;
+      border-radius: 50%;
+      width: dp(18);
+      height: dp(18);
+      font:
+        bold sp(14) / 1 Georgia,
+        serif;
+    }
+    &:hover span {
+      background: var(--accent);
+      color: #fff9ec;
+    }
+  }
+  .HouseLink {
+    padding: dp(4) 0;
+    text-decoration: underline;
+    text-underline-offset: dp(4);
+    text-decoration-color: $line;
+  }
+  .ChartGuide {
+    margin: auto;
+    padding: 0;
+    width: min(92vw, dp(420));
+    max-height: 85dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: $bg-page;
+    color: #32271f;
+    border: 1px solid $gold;
+    border-radius: dp(5);
+    box-shadow: 0 12px 48px #21162940;
+    &::backdrop {
+      background: rgba(30, 20, 28, 0.48);
+    }
+    .GuidePaper {
+      padding: dp(24) dp(20) dp(12);
+    }
+    h3 {
+      margin: 0 dp(24) dp(14) 0;
+      font-size: sp(19);
+      color: var(--accent);
+    }
+    p {
+      margin: dp(12) 0;
+      line-height: 1.75;
+      font-size: sp(15);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .GuideClose {
+      position: absolute;
+      right: dp(6);
+      top: dp(9);
+      width: dp(44);
+      height: dp(44);
+      font-size: sp(25);
+    }
+    .GuidePlacement {
+      border-block: 1px solid $line;
+      padding: dp(12) 0;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .GuideActions {
+      display: flex;
+      justify-content: space-between;
+      gap: dp(6);
+      button {
+        min-height: dp(44);
+        font-size: sp(14);
+        padding: 0;
+        font-weight: 600;
+      }
+    }
+  }
   .Wheel {
-    width: min(100%, dp(250));
+    width: min(100%, dp(330));
     display: block;
     margin: 0 auto;
     font-family: Georgia, 'Segoe UI Symbol', serif;

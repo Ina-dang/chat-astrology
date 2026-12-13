@@ -44,6 +44,8 @@ test('distinguishes namesakes and prevents stale or unmatched locations on the o
   await user.click(screen.getByRole('option', { name: /경기 광주시/ }));
   expect(input).toHaveValue('경기 광주시');
   expect(screen.getByText(/37.40329/)).toBeVisible();
+  await user.click(screen.getByText(/계산 방식 · 자시/));
+  expect(screen.getByRole('checkbox', { name: /진태양시/ })).toBeChecked();
   await user.type(input, '없는도시');
   expect(screen.getByText(/일치하는 지역이 없어요/)).toBeVisible();
   expect(screen.queryByText(/37.40329/)).not.toBeInTheDocument();
