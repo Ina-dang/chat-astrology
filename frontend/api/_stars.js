@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import { astro as A, mod, wrap, parseBirth } from './_birth.js';
+import { transitReading } from './_transitReadings.js';
 const vectors = createRequire(import.meta.url)('./_chiron.json');
 const rad = Math.PI / 180;
 const sin = (x) => Math.sin(x * rad),
@@ -158,34 +159,19 @@ function relations(points) {
   }
   return rows;
 }
-const questions = {
-  Sun: '최근의 선택이 내 목표보다 타인의 평가에 맞춰져 있나요?',
-  Moon: '어떤 상황에서 평소의 휴식이나 안정감을 포기하게 되나요?',
-  MC: '다음 역할을 맡는다면 성과 기준을 누구와 먼저 정해야 할까요?',
-  ASC: '첫 만남에서 맞춰 준 일이 언제부터 당연한 의무가 됐나요?',
-  'North Node': '지금의 일정을 그대로 반복하면 원하는 방향에 가까워지나요?',
-  Saturn: '오래 맡아 온 일 중 지금도 직접 책임지고 싶은 것은 무엇인가요?',
-};
 const themes = {
-  Jupiter: ['확장', '더 맡기 전에 새로 얻을 것과 포기할 것을 하나씩 적어 보세요.'],
-  Saturn: ['책임과 재정비', '막연한 의무를 기한과 역할이 보이는 약속으로 바꿔 보세요.'],
-  Uranus: ['독립과 실험', '지금의 방식을 전부 버리기 전에 한 가지 대안을 짧게 시험해 보세요.'],
-  Neptune: ['이상과 경계', '기대하는 모습과 실제로 확인한 행동을 따로 적어 보세요.'],
-  Pluto: ['권한과 집착', '직접 쥐고 있는 결정권 중 하나를 나눌 수 있는지 살펴보세요.'],
-  'North Node': ['방향 전환', '남이 정한 목표와 내가 오래 키우고 싶은 역량을 구별해 보세요.'],
+  Jupiter: '확장',
+  Saturn: '책임과 재정비',
+  Uranus: '독립과 실험',
+  Neptune: '이상과 경계',
+  Pluto: '권한과 집착',
+  'North Node': '방향 전환',
 };
-const targets = {
-  Sun: '삶의 중심과 선택',
-  Moon: '정서적 안정',
-  ASC: '자기표현과 첫인상',
-  MC: '일과 사회적 역할',
-  'North Node': '장기적인 성장 방향',
-  Saturn: '장기적인 책임',
-};
+const targets = ['Sun', 'Moon', 'ASC', 'MC', 'North Node', 'Saturn'];
 function transits(values, kind, start, zone, birth) {
   const hits = [];
   const first = Math.max(+birth + 60000, Date.UTC(start, 0, 1) - 86400000),
-    end = Date.UTC(start + 5, 0, 1) + 86400000;
+    end = Date.UTC(start + 1, 0, 1) + 86400000;
   const format = new Intl.DateTimeFormat('en-CA', {
     timeZone: zone,
     year: 'numeric',
@@ -202,7 +188,7 @@ function transits(values, kind, start, zone, birth) {
     while (left < end) {
       const right = Math.min(end, left + 7 * 86400000),
         b = at(right);
-      for (const target of Object.keys(targets)) {
+      for (const target of targets) {
         if (target === 'Saturn' && moving !== 'Saturn') continue;
         for (const deg of [0, 90, 180, 270]) {
           if (target === 'Saturn' && deg !== 0) continue;
@@ -218,11 +204,8 @@ function transits(values, kind, start, zone, birth) {
             else l = mid;
           }
           const date = format.format(new Date((l + r) / 2));
-          if (Number(date.slice(0, 4)) < start || Number(date.slice(0, 4)) >= start + 5) continue;
+          if (Number(date.slice(0, 4)) !== start) continue;
           const aspect = deg === 0 ? 'Conjunction' : deg === 180 ? 'Opposition' : 'Square';
-          const [theme, action] = themes[moving];
-          const tension =
-            deg === 0 ? '새 기준을 세워 볼' : deg === 180 ? '두 요구를 조율할' : '마찰의 원인을 점검할';
           const returning = moving === target && deg === 0;
           const score =
             (returning ? 9 : 0) +
@@ -238,9 +221,8 @@ function transits(values, kind, start, zone, birth) {
               ? moving === 'Saturn'
                 ? '토성 회귀 · 책임의 재정비'
                 : '북교점 회귀 · 방향 재점검'
-              : theme,
-            reading:
-              targets[target] + '에서 ' + tension + ' 시기로 읽습니다. ' + questions[target] + ' ' + action,
+              : themes[moving],
+            reading: transitReading(moving, target, aspect),
           });
         }
       }
@@ -248,8 +230,7 @@ function transits(values, kind, start, zone, birth) {
       a = b;
     }
   }
-  // Retrogradation can produce several exact passes over the same angle.
-  // Keep their dates together, even when a station straddles New Year.
+  // Group repeated passes within this local calendar year.
   const groups = new Map();
   for (const hit of hits) {
     const key = [hit.moving, hit.target, hit.aspect].join(':');
@@ -258,13 +239,9 @@ function transits(values, kind, start, zone, birth) {
       if (hit.date !== previous.date && !previous.repeats.includes(hit.date)) previous.repeats.push(hit.date);
     } else groups.set(key, { ...hit, repeats: [] });
   }
-  return Array.from({ length: 5 }, (_, i) =>
-    [...groups.values()]
-      .filter((h) => h.date.startsWith(String(start + i)))
-      .sort((a, b) => b.score - a.score || a.date.localeCompare(b.date))
-      .slice(0, 2),
-  )
-    .flat()
+  return [...groups.values()]
+    .sort((a, b) => b.score - a.score || a.date.localeCompare(b.date))
+    .slice(0, 2)
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 export function natal(body) {
@@ -292,6 +269,6 @@ export function natal(body) {
     year,
     calendar,
     aspects: relations(points),
-    turns: transits(values, node, year, zone, instant),
+    turns: Array.from({ length: 5 }, (_, i) => transits(values, node, year + i, zone, instant)).flat(),
   };
 }

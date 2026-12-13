@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Footer, Headers, Sections, SharedButtons } from '@/components';
 import { getApiEndpoint, requestErrorMessage } from '@/tools';
-import { topics, currentYear, type Topic, type Birth } from './chapters';
+import { annualFortune, topics, currentYear, type Topic, type Birth } from './chapters';
+import { AnnualReading } from './AnnualReading';
 import { SajuEvidence } from './SajuEvidence';
 const sajuStorageKey = 'saju.input.v1';
-const interpretationStoragePrefix = 'saju.interpretation.v5';
+const interpretationStoragePrefix = 'saju.interpretation.v6';
 
 type SajuInput = Birth;
 
@@ -42,6 +43,7 @@ export interface SajuResult {
     direction: string | null;
     cycles: { from: string; gan: string; god: string }[];
     years: Period[];
+    lifetime: Period[];
     months: Period[];
   };
   calendar: {
@@ -112,7 +114,7 @@ const chapterQuestions: Record<Topic, string> = {
   relationships: '친한 사이일수록 생략하기 쉬운 대화가 무엇인지 짚습니다.',
   marriage: '결혼 생활에서 미리 합의해야 할 돈과 돌봄의 경계를 봅니다.',
   study: '이해한 것과 시험장에서 꺼내 쓸 수 있는 것의 차이를 짚습니다.',
-  cycles: '선택한 해부터 10년의 흐름을 살핍니다. 대운은 출생 시각과 성별을 입력한 경우에만 비교합니다.',
+  cycles: '올해부터 5년의 흐름을 살핍니다. 대운은 출생 시각과 성별을 입력한 경우에만 비교합니다.',
   roast: '강점을 스스로 망치는 순간과 그 대가를 직설적으로 짚습니다.',
 };
 
@@ -131,7 +133,10 @@ const SajuResultPage = () => {
     input?.topic && Object.hasOwnProperty.call(topics, input.topic) ? input.topic : 'general',
   );
   const [tone, setTone] = useState('direct');
-  const [year, setYear] = useState(!input?.node && input?.year ? input.year : currentYear());
+  const annual = annualFortune();
+  const automatic = topic === 'newYear';
+  const year = automatic ? annual.year : currentYear();
+  const topicLabel = automatic ? annual.label : topics[topic];
   const mode = topic === 'roast' ? 'roast' : tone;
 
   const [result, setResult] = useState<SajuResult | null>(null);
@@ -139,7 +144,8 @@ const SajuResultPage = () => {
     interpretationStoragePrefix,
     result?.pillars.map((p) => p.hanja),
     result?.fortune.direction,
-    result?.fortune.years.map((y) => y.cycle),
+    topic === 'general' ? result?.calendar.solarDate.slice(0, 4) : null,
+    result?.fortune.cycles.map((c) => [c.from, c.gan]),
     year,
     topic,
     mode,
@@ -286,15 +292,19 @@ const SajuResultPage = () => {
               </div>
             </div>
             <section className="AiInterpretation" aria-labelledby="ai-interpretation-title">
-              <h3 id="ai-interpretation-title">나의 전집 · {topics[topic]}</h3>
-              {!result.uncertain && result.fortune.years[0].label === String(year) && (
-                <p className="ReadingQuestion">
-                  <strong>
-                    {year}년 · {result.fortune.years[0].gan} · {result.fortune.years[0].god}
-                  </strong>
-                  {chapterQuestions[topic]}
-                </p>
-              )}
+              <h3 id="ai-interpretation-title">나의 전집 · {topicLabel}</h3>
+              {!result.uncertain &&
+                result.fortune.years[0].label === String(year) &&
+                (automatic ? (
+                  <AnnualReading key={year} result={result} />
+                ) : (
+                  <p className="ReadingQuestion">
+                    <strong>
+                      {topic === 'general' ? '평생 흐름 · 0~100세' : `${year}~${year + 4}년 · 5년 흐름`}
+                    </strong>
+                    {chapterQuestions[topic]}
+                  </p>
+                ))}
               <div className="ReadingOptions">
                 <label className="ChapterSelect">
                   다른 장 읽어보기
@@ -305,21 +315,7 @@ const SajuResultPage = () => {
                   >
                     {Object.entries(topics).map(([code, text]) => (
                       <option key={code} value={code}>
-                        {text}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="ChapterSelect">
-                  기준 연도
-                  <select
-                    disabled={isInterpreting}
-                    value={year}
-                    onChange={(e) => setYear(Number(e.target.value))}
-                  >
-                    {Array.from({ length: 7 }, (_, i) => currentYear() + i - 1).map((n) => (
-                      <option key={n} value={n}>
-                        {n}년
+                        {code === 'newYear' ? annual.label : text}
                       </option>
                     ))}
                   </select>
@@ -336,80 +332,6 @@ const SajuResultPage = () => {
                   </select>
                 </label>
               </div>
-              {!interpretation && !result.uncertain && (
-                <p className="Hint">
-                  명식·운의 흐름과 선택한 옵션만 OpenAI에 보냅니다. 출생 일시와 위치 원문은 제외합니다.
-                </p>
-              )}
-              {result.uncertain && <p>시간 경계에서 명식을 확정하기 어려워 AI 해석을 보류합니다.</p>}
-              {result.fortune.years[0].label !== String(year) && (
-                <p role="status">선택한 연도를 계산하고 있습니다.</p>
-              )}
-              {!interpretation && !result.uncertain && result.fortune.years[0].label === String(year) && (
-                <button
-                  className="Button"
-                  type="button"
-                  disabled={isInterpreting}
-                  aria-busy={isInterpreting}
-                  onClick={handleInterpretation}
-                >
-                  {isInterpreting
-                    ? '해석을 생성하고 있습니다'
-                    : topic === 'general'
-                      ? 'AI 종합 해석 보기'
-                      : 'AI ' + topics[topic] + ' 읽기'}
-                </button>
-              )}
-              {isInterpreting && <p role="status">명식의 흐름을 정리하고 있습니다.</p>}
-              {interpretationError && <p role="alert">{interpretationError}</p>}
-              {interpretation && (
-                <div key={key} className="InterpretationResult">
-                  <div className="Verdict" role="status" tabIndex={-1}>
-                    <small>핵심 한마디</small>
-                    <p>{interpretation.verdict || interpretation.overview}</p>
-                  </div>
-                  {[
-                    ['전체 흐름', interpretation.verdict ? interpretation.overview : null],
-                    ['강점', interpretation.strengths],
-                    ['약점과 반복되는 패턴', interpretation.balance],
-                    ['시기별 변곡점', interpretation.timing],
-                    ['생활 조언', interpretation.guidance],
-                    ['관점과 이견', interpretation.comparison],
-                  ].map(
-                    ([label, content]) =>
-                      content && (
-                        <details key={label}>
-                          <summary>{label}</summary>
-                          {content.split(/\n\s*\n/).map((part, i) => (
-                            <p key={i}>{part}</p>
-                          ))}
-                        </details>
-                      ),
-                  )}
-                  <details>
-                    <summary>계산 근거와 해석의 한계</summary>
-                    <p>
-                      높음·보통·낮음은 명리 체계 안에서의 일관성입니다. 실제 사건이 일어날 확률을 뜻하지
-                      않습니다.
-                    </p>
-                    <p>
-                      [높음] 일간 {result.dayMaster.name}({result.dayMaster.hanja}) · 월지 본기{' '}
-                      {result.pillars[1].tenGodBranches[0]} · 월간 {result.pillars[1].tenGodStem}
-                    </p>
-                    <p>
-                      겉글자 ·{' '}
-                      {Object.entries(result.elements)
-                        .map(([e, n]) => e + ' ' + n)
-                        .join(' / ')}
-                    </p>
-                    <p>
-                      지장간의 오행 ·{' '}
-                      {result.pillars.map((p) => p.label + ' ' + p.hiddenElements.join('·')).join(' / ')}
-                    </p>
-                    <p className="InterpretationNotice">{interpretation.limitation}</p>
-                  </details>
-                </div>
-              )}
             </section>
             <div className="ReadingDetails">
               <div className="EvidenceList">
@@ -519,7 +441,7 @@ const SajuResultPage = () => {
                   ))}
                 </details>
 
-                <SajuEvidence result={result} />
+                <SajuEvidence key={topic + year} result={result} lifetime={topic === 'general'} />
                 <details>
                   <summary>계산 기준</summary>
                   <p>
@@ -547,6 +469,90 @@ const SajuResultPage = () => {
                   url={new URL('/saju', window.location.origin).toString()}
                 />
               </details>
+            </div>
+            <div className="ReadingAction" role="region" aria-labelledby="ai-interpretation-title">
+              {!interpretation && !result.uncertain && (
+                <p className="Hint">
+                  {automatic && (
+                    <>
+                      AI가 내 사주와 월별 흐름을 함께 살펴 눈여겨볼 시기와 그 이유를 짚어줘요.
+                      <br />
+                    </>
+                  )}
+                  명식·운의 흐름과 선택한 옵션만 OpenAI에 보냅니다. 출생 일시와 위치 원문은 제외합니다.
+                </p>
+              )}
+              {result.uncertain && <p>시간 경계에서 명식을 확정하기 어려워 AI 해석을 보류합니다.</p>}
+              {result.fortune.years[0].label !== String(year) && (
+                <p role="status">운의 흐름을 계산하고 있습니다.</p>
+              )}
+              {!interpretation && !result.uncertain && result.fortune.years[0].label === String(year) && (
+                <button
+                  className="Button"
+                  type="button"
+                  disabled={isInterpreting}
+                  aria-busy={isInterpreting}
+                  onClick={handleInterpretation}
+                >
+                  {isInterpreting
+                    ? '해석을 생성하고 있습니다'
+                    : automatic
+                      ? '더 깊이 읽기'
+                      : topic === 'general'
+                        ? 'AI 종합 해석 보기'
+                        : 'AI ' + topicLabel + ' 읽기'}
+                </button>
+              )}
+              {isInterpreting && <p role="status">명식의 흐름을 정리하고 있습니다.</p>}
+              {interpretationError && <p role="alert">{interpretationError}</p>}
+              {interpretation && (
+                <div key={key} className="InterpretationResult">
+                  <div className="Verdict" role="status" tabIndex={-1}>
+                    <small>핵심 한마디</small>
+                    <p>{interpretation.verdict || interpretation.overview}</p>
+                  </div>
+                  {[
+                    ['전체 흐름', interpretation.verdict ? interpretation.overview : null],
+                    ['강점', interpretation.strengths],
+                    ['약점과 반복되는 패턴', interpretation.balance],
+                    ['시기별 변곡점', interpretation.timing],
+                    ['생활 조언', interpretation.guidance],
+                    ['관점과 이견', interpretation.comparison],
+                  ].map(
+                    ([label, content]) =>
+                      content && (
+                        <details key={label}>
+                          <summary>{label}</summary>
+                          {content.split(/\n\s*\n/).map((part, i) => (
+                            <p key={i}>{part}</p>
+                          ))}
+                        </details>
+                      ),
+                  )}
+                  <details>
+                    <summary>계산 근거와 해석의 한계</summary>
+                    <p>
+                      높음·보통·낮음은 명리 체계 안에서의 일관성입니다. 실제 사건이 일어날 확률을 뜻하지
+                      않습니다.
+                    </p>
+                    <p>
+                      [높음] 일간 {result.dayMaster.name}({result.dayMaster.hanja}) · 월지 본기{' '}
+                      {result.pillars[1].tenGodBranches[0]} · 월간 {result.pillars[1].tenGodStem}
+                    </p>
+                    <p>
+                      겉글자 ·{' '}
+                      {Object.entries(result.elements)
+                        .map(([e, n]) => e + ' ' + n)
+                        .join(' / ')}
+                    </p>
+                    <p>
+                      지장간의 오행 ·{' '}
+                      {result.pillars.map((p) => p.label + ' ' + p.hiddenElements.join('·')).join(' / ')}
+                    </p>
+                    <p className="InterpretationNotice">{interpretation.limitation}</p>
+                  </details>
+                </div>
+              )}
             </div>
           </>
         )}

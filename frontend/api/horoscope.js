@@ -9,7 +9,7 @@ export default function handler(req, res) {
   } catch (e) {
     const message =
       e.message === 'BEFORE_BIRTH'
-        ? '탐색 시작 연도를 양력 출생 연도 이후로 선택해 주세요.'
+        ? '운세 기준 연도는 태어난 해부터 선택할 수 있어요.'
         : e.message === 'POLAR'
           ? '이 위도에서는 플라시두스 하우스를 안정적으로 계산할 수 없습니다.'
           : e.message === 'AMBIGUOUS_TIME'

@@ -29,6 +29,18 @@ export type Birth = {
   tone?: string;
   node?: string;
 };
+export function annualFortune(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: 'numeric',
+  }).formatToParts(date);
+  const year = Number(parts.find((p) => p.type === 'year')?.value);
+  const month = Number(parts.find((p) => p.type === 'month')?.value);
+  const newYear = month >= 11 || month <= 2;
+  return { year: month >= 11 ? year + 1 : year, label: newYear ? '신년운세' : '올해운세' };
+}
+
 export const currentYear = () =>
   Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', year: 'numeric' }).format(new Date()));
 export function savedBirth(): Birth | null {

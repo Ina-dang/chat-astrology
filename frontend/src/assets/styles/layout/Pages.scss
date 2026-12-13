@@ -115,8 +115,7 @@
     &::before {
       position: absolute;
       top: 0;
-      right: dp(52);
-      left: dp(52);
+      inset-inline: 0;
       height: dp(3);
       background: var(--accent);
       content: '';

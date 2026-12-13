@@ -1,8 +1,10 @@
 // @vitest-environment node
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { calculateSaju } from '../../api/_tools.js';
 import { natal } from '../../api/_stars.js';
 import { parseBirth } from '../../api/_birth.js';
+
+afterEach(() => vi.useRealTimers());
 
 const seoul = { lat: 37.5665, lon: 126.978, zone: 'Asia/Seoul' };
 const sample = {
@@ -42,7 +44,11 @@ test('day and hour stems both follow the selected midnight rule, cycles require 
   const chart = calculateSaju({ ...night, dayStart: 23, gender: 'female' });
   expect(pillars(chart).slice(2)).toEqual(['己亥', '甲子']);
   expect(chart.fortune.direction).toBe('역행');
-  expect(chart.fortune.years).toHaveLength(10);
+  expect(chart.fortune.years).toHaveLength(5);
+  expect(chart.fortune.lifetime).toHaveLength(101);
+  expect(chart.fortune.lifetime.map((r) => Number(r.label))).toEqual(
+    Array.from({ length: 101 }, (_, age) => Number(chart.calendar.solarDate.slice(0, 4)) + age),
+  );
   expect(chart.fortune.months).toHaveLength(12);
   expect(calculateSaju(night).fortune.direction).toBeNull();
 });
@@ -63,6 +69,8 @@ test('reject a nonexistent Korean intercalary month', () => {
 });
 
 test('geocentric tropical positions, Placidus cusps and Vertex, Swiss Ephemeris JD 2451545.0 UT in Seoul', () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2000-07-01T00:00Z'));
   const chart = natal({ ...sample, year: 2000 });
   const expected = [
     145.43136646, 168.80853354, 197.04234678, 229.88109147, 264.39030399, 296.73346161, 325.43136646,
@@ -82,10 +90,13 @@ test('geocentric tropical positions, Placidus cusps and Vertex, Swiss Ephemeris 
   expect(chart.aspects.some((a) => a.phase === 'Applying')).toBe(true);
   expect(chart.aspects.some((a) => a.phase === 'Separating')).toBe(true);
   expect(chart.turns.length).toBeGreaterThan(0);
-  expect(new Set(chart.turns.map((t) => t.moving + t.target + t.aspect)).size).toBe(chart.turns.length);
+  expect(new Set(chart.turns.map((t) => t.date.slice(0, 4) + t.moving + t.target + t.aspect)).size).toBe(
+    chart.turns.length,
+  );
   expect(chart.turns.length).toBeLessThanOrEqual(10);
   expect(chart.turns.every((t) => t.date > '2000-01-01' && t.date < '2005-01-01')).toBe(true);
-  const truth = natal({ ...sample, node: 'true', year: 2017 });
+  vi.setSystemTime(new Date('2018-07-01T00:00Z'));
+  const truth = natal({ ...sample, node: 'true', year: 2018 });
   expect(truth.points[10].lon).toBeCloseTo(123.952895, 2);
   expect(truth.cusps).toEqual(chart.cusps);
   expect(
@@ -98,5 +109,27 @@ test('chart does not invent missing houses, unsupported high latitude or pre-bir
   expect(() => natal({ ...sample, place: undefined })).toThrow();
   expect(() => natal({ ...sample, timeUnknown: true })).toThrow();
   expect(() => natal({ ...sample, place: { ...seoul, lat: 70 } })).toThrow('POLAR');
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2000-07-01T00:00Z'));
   expect(() => natal({ ...sample, year: 1999 })).toThrow('BEFORE_BIRTH');
+});
+
+test('limits transit selection by Seoul year and keeps repeated dates in each of the five years', () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2025-12-31T15:00Z'));
+  for (const year of [2024, 2032]) expect(() => natal({ ...sample, year })).toThrow('INVALID_INPUT');
+  for (const year of [2025, 2026, 2031]) {
+    const chart = natal({ ...sample, year });
+    expect(chart.turns.length).toBeGreaterThan(0);
+    for (let i = 0; i < 5; i++) {
+      const matches = chart.turns.filter((t) => t.date.startsWith(String(year + i)));
+      expect(matches.length).toBeLessThanOrEqual(2);
+    }
+    for (const turn of chart.turns) {
+      const y = Number(turn.date.slice(0, 4));
+      expect(y).toBeGreaterThanOrEqual(year);
+      expect(y).toBeLessThan(year + 5);
+      for (const date of turn.repeats) expect(date.slice(0, 4)).toBe(String(y));
+    }
+  }
 });

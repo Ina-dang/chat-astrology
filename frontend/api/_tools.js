@@ -290,11 +290,13 @@ function fortunes(info, eight, pillars) {
           .join(' · ')
       : null,
   });
-  const years = Array.from({ length: 10 }, (_, i) => {
-    const y = year + i;
+  const annualPeriod = (y) => {
     const cycle = cycles.filter((c) => c.from <= y + '-07-01').at(-1);
     return describe(ganji(y - 4), String(y), cycle);
-  });
+  };
+  const birthYear = Number(info.date.slice(0, 4));
+  const lifetime = Array.from({ length: 101 }, (_, age) => annualPeriod(birthYear + age));
+  const years = Array.from({ length: 5 }, (_, i) => lifetime[year + i - birthYear] ?? annualPeriod(year + i));
   const months = Array.from({ length: 12 }, (_, i) => {
     const m = ((i + 1) % 12) + 1;
     return describe(
@@ -305,7 +307,7 @@ function fortunes(info, eight, pillars) {
       (m === 1 ? year + 1 : year) + '년 ' + m + '월 절입',
     );
   });
-  return { direction: yun ? (yun.isForward() ? '순행' : '역행') : null, cycles, years, months };
+  return { direction: yun ? (yun.isForward() ? '순행' : '역행') : null, cycles, lifetime, years, months };
 }
 function calculateSaju(body) {
   const info = parseBirth(body);

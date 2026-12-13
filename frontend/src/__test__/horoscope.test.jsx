@@ -3,13 +3,33 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import axios from 'axios';
+import { currentYear } from '../pages/saju/chapters';
+import { SajuPage } from '../pages/saju';
 import { HoroscopeResult } from '../pages/saju/HoroscopeResult';
 
 beforeEach(() => sessionStorage.clear());
 
-test('opens a compact chart, filters transits by year, and copies all pages of the original', async () => {
+test('hides the year picker in both books', () => {
+  for (const stars of [true, false]) {
+    const { unmount } = render(
+      <MemoryRouter
+        initialEntries={[
+          { pathname: '/', state: { input: { birth: '1993-07-07', year: 1993, node: 'mean' } } },
+        ]}
+      >
+        <SajuPage stars={stars} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('combobox', { name: /기준 연도|탐색 시작/ })).toBeNull();
+    unmount();
+  }
+});
+test('opens a compact chart, uses the current five years, and copies all pages of the original', async () => {
   const user = userEvent.setup();
+  const year = currentYear();
   const input = {
+    year: year - 1,
+    node: 'mean',
     birth: '1993-07-07',
     birthTime: '19:35',
     calendarType: 'solar',
@@ -46,7 +66,7 @@ test('opens a compact chart, filters transits by year, and copies all pages of t
     },
     day: true,
     node: 'mean',
-    year: 2026,
+    year,
     cusps: Array.from({ length: 12 }, (_, i) => i * 30),
     points: names.map((name, i) => ({
       name,
@@ -58,17 +78,19 @@ test('opens a compact chart, filters transits by year, and copies all pages of t
     aspects: [],
     turns: [
       {
-        date: '2026-03-04',
+        date: `${year}-03-04`,
         moving: 'Saturn',
         aspect: 'Square',
         target: 'MC',
         theme: '재정비',
         reading: '역할을 점검해 보세요.',
-        repeats: ['2026-09-10'],
+        repeats: [`${year}-09-10`],
       },
     ],
   };
-  vi.spyOn(axios, 'post').mockResolvedValue({ data: { code: 'OK', data } });
+  const post = vi.spyOn(axios, 'post').mockImplementation(async (_, body) => ({
+    data: { code: 'OK', data: body.year === year ? data : { ...data, year: body.year, turns: [] } },
+  }));
   render(
     <MemoryRouter initialEntries={[{ pathname: '/horoscope/result', state: { input } }]}>
       <HoroscopeResult />
@@ -79,9 +101,11 @@ test('opens a compact chart, filters transits by year, and copies all pages of t
   await user.click(screen.getByRole('button', { name: '변곡점' }));
   expect(screen.getByText('역할을 점검해 보세요.')).not.toBeVisible();
   await user.click(screen.getByText('재정비'));
-  expect(screen.getByText('2026-09-10')).toBeVisible();
-  await user.click(screen.getByRole('button', { name: '2027' }));
-  expect(screen.queryByText('재정비')).not.toBeInTheDocument();
+  expect(screen.getByText(`${year}-09-10`)).toBeVisible();
+  expect(screen.queryByRole('combobox', { name: /기준 연도/ })).toBeNull();
+  expect(post.mock.calls[0][1].year).toBe(year);
+  expect(screen.getByText(year + 4 + '년')).toBeVisible();
+  expect(screen.queryByText(year + 5 + '년')).toBeNull();
   await user.click(screen.getByRole('button', { name: '차트 원문' }));
   expect(document.querySelectorAll('details[open]')).toHaveLength(0);
   await user.click(screen.getByText('천체와 축'));
@@ -93,5 +117,5 @@ test('opens a compact chart, filters transits by year, and copies all pages of t
   const copy = await navigator.clipboard.readText();
   expect(copy).toContain('Sun in Aries');
   expect(copy).toContain('IC in Aquarius');
-  expect(copy).toContain('인생의 변곡점');
+  expect(copy).toContain(`${year}~${year + 4}년의 주요 변곡점`);
 });

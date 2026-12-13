@@ -329,71 +329,44 @@ function Transit({ t, chart }: { t: Turn; chart: Chart }) {
   );
 }
 
-function Timeline({
-  c,
-  year,
-  setYear,
-  error,
-}: {
-  c: Chart;
-  year: number;
-  setYear: (year: number) => void;
-  error: string;
-}) {
-  const [selected, setSelected] = useState(c.year);
-  const turns = c.turns.filter((t) => t.date.startsWith(String(selected)));
+function Timeline({ c }: { c: Chart }) {
+  const { year, turns } = c;
   return (
     <div className="Timeline">
       <div className="PeriodHeader">
-        <h3>인생의 변곡점</h3>
-        <label>
-          <select
-            aria-label="변곡점 탐색 시작 연도"
-            value={year}
-            onChange={(e) => setYear(Number(e.target.value))}
-          >
-            {Array.from(
-              { length: currentYear() + 6 - Number(c.calendar.solarDate.slice(0, 4)) },
-              (_, i) => currentYear() + 5 - i,
-            ).map((n) => (
-              <option key={n} value={n}>
-                {n}–{n + 4}
-              </option>
-            ))}
-          </select>
-        </label>
+        <h3>
+          5년의 변곡점 · {year}~{year + 4}년
+        </h3>
       </div>
-      {c.year !== year ? (
-        !error && <p role="status">선택한 시기를 계산하고 있습니다.</p>
-      ) : (
-        <>
-          <div className="YearStrip" role="group" aria-label="변곡점 연도 선택">
-            {Array.from({ length: 5 }, (_, i) => c.year + i).map((n) => (
-              <button type="button" key={n} aria-pressed={selected === n} onClick={() => setSelected(n)}>
-                {n}
-              </button>
-            ))}
-          </div>
-          <p className="Hint">출생지 기준의 예상 시점입니다. 실제 사건을 예측하지 않습니다.</p>
-          <div className="Transits" aria-live="polite">
-            {!turns.length && <p>{selected}년에 시작하는 변곡점이 없습니다.</p>}
-            {turns.map((t) => (
-              <Transit key={t.date + t.moving + t.target} t={t} chart={c} />
-            ))}
-          </div>
-          <details>
-            <summary>선정 기준과 한계</summary>
-            <p>
-              목성부터 명왕성 및 북교점을 7일 간격으로 탐색해 태양·달·ASC·MC·북교점과 0°, 90°, 180°를 통과하는
-              시점과 토성 회귀를 좁힙니다.
-            </p>
-            <p>
-              같은 천체가 같은 지점과 같은 각을 여러 번 이루면 첫 날짜에 묶습니다. 회귀·합·느린 행성을 우선해
-              연간 최대 두 건을 표시합니다. 짧은 역행 구간이나 접점은 놓칠 수 있습니다.
-            </p>
-          </details>
-        </>
-      )}
+      <p className="Hint">
+        날짜는 출생지 현지 시간 기준입니다. 천체의 위치로 계산한 시점이며 실제 사건을 예측하지 않습니다.
+      </p>
+      <div className="Transits" aria-live="polite">
+        {Array.from({ length: 5 }, (_, i) => {
+          const y = year + i;
+          const hits = turns.filter((t) => t.date.startsWith(y + '-'));
+          return (
+            <details key={y} open={i === 0}>
+              <summary>{y}년</summary>
+              {!hits.length && <p>선정 기준에 맞는 변곡점이 없어요.</p>}
+              {hits.map((t) => (
+                <Transit key={t.date + t.moving + t.target + t.aspect} t={t} chart={c} />
+              ))}
+            </details>
+          );
+        })}
+      </div>
+      <details>
+        <summary>선정 기준과 한계</summary>
+        <p>
+          목성부터 명왕성까지의 행성과 북교점 위치를 7일 간격으로 살핍니다. 출생 차트의 태양·달·상승점(ASC)·
+          중천점(MC)·북교점과 0°, 90°, 180°를 이루는 때와 토성이 출생 당시 자리로 돌아오는 때를 찾습니다.
+        </p>
+        <p>
+          같은 해에 같은 각도가 반복되면 첫 날짜에 묶습니다. 회귀와 합(0°), 느리게 움직이는 행성을 우선해 한
+          해에 최대 두 건을 보여줍니다. 짧은 역행이나 각도가 잠깐 맞닿는 경우는 놓칠 수 있습니다.
+        </p>
+      </details>
     </div>
   );
 }
@@ -465,7 +438,7 @@ function ChartRecord({ c }: { c: Chart }) {
     try {
       await navigator.clipboard.writeText(
         groups.map(([, lines]) => lines.join('\n')).join('\n\n') +
-          '\n\n이 차트를 분석해서 인생의 변곡점을 알려줘.',
+          `\n\n이 차트의 핵심 성향과 ${c.year}~${c.year + 4}년의 주요 변곡점을 해석해 줘.`,
       );
       setNotice('차트 원문과 질문을 복사했습니다.');
     } catch {
@@ -487,7 +460,7 @@ function ChartRecord({ c }: { c: Chart }) {
 export function HoroscopeResult() {
   const location = useLocation();
   const [input] = useState<Birth | null>(() => location.state?.input ?? savedBirth());
-  const [year, setYear] = useState(input?.node && input.year ? input.year : currentYear());
+  const year = currentYear();
   const [c, setChart] = useState<Chart | null>(null);
   const [error, setError] = useState('');
   const [retry, again] = useState(0);
@@ -552,7 +525,7 @@ export function HoroscopeResult() {
             </div>
             <div id="sky-page">
               {view === 0 && <SkySummary c={c} />}
-              {view === 1 && <Timeline key={c.year} c={c} year={year} setYear={setYear} error={error} />}
+              {view === 1 && <Timeline c={c} />}
               {view === 2 && <ChartRecord c={c} />}
               <details>
                 <summary>출생지와 계산 기준</summary>

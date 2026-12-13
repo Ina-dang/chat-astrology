@@ -1,5 +1,5 @@
-import { beforeEach, expect, test } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, expect, test, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { SajuPage } from '../pages/saju';
@@ -70,4 +70,38 @@ test('requires a location for a chart, supports keyboard choice and manual entry
   expect(screen.getByLabelText('IANA 시간대')).toBeRequired();
   await user.click(screen.getByRole('button', { name: '출생지 지우기' }));
   expect(input).toBeInvalid();
+});
+
+test('adapts to the on-screen keyboard and dismisses it after selection', async () => {
+  const viewport = Object.assign(new EventTarget(), { height: 600, offsetTop: 0 });
+  const media = Object.assign(new EventTarget(), { matches: true });
+  vi.stubGlobal('visualViewport', viewport);
+  vi.stubGlobal('matchMedia', () => media);
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal('scrollBy', vi.fn());
+  try {
+    const { user, input } = setup(true);
+    const control = input.closest('.PlaceControl');
+    await user.type(input, '뉴욕');
+    const height = () => control.style.getPropertyValue('--place-viewport');
+    await waitFor(() => expect(height()).toBe('600px'));
+    viewport.height = 280;
+    viewport.dispatchEvent(new Event('resize'));
+    await waitFor(() => expect(height()).toBe('280px'));
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    expect(input).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(input).not.toHaveFocus();
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(height()).toBe('');
+    expect(screen.getByText(/America\/New_York/)).toBeVisible();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

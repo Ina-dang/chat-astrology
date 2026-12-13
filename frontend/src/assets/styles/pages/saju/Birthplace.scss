@@ -28,6 +28,11 @@
   .PlaceControl {
     position: relative;
     min-width: 0;
+  }
+
+  .PlaceInput {
+    position: relative;
+    display: flex;
 
     svg,
     .PlaceClear {
@@ -135,5 +140,37 @@
     &:empty {
       display: none;
     }
+  }
+
+  @media (max-width: 720px), (pointer: coarse) {
+    .PlaceMenu {
+      position: static;
+      margin-block: dp(10) dp(4);
+      box-shadow: 0 2px 5px rgba(63, 38, 14, 0.08);
+
+      --list-space: clamp(#{dp(46)}, var(--place-viewport, 100vh) - #{dp(124)}, #{dp(184)});
+
+      [role='listbox'] {
+        max-height: var(--list-space);
+        // Prefer complete rows when the keyboard leaves only part of the screen visible.
+        max-height: round(down, var(--list-space), dp(46));
+      }
+
+      p {
+        max-height: var(--list-space);
+        overflow-y: auto;
+      }
+    }
+
+    .PlaceHint {
+      margin-top: dp(10);
+    }
+  }
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+  .SajuPage .OtherVolume {
+    margin-top: dp(8);
+    text-underline-offset: 0.28em;
   }
 }

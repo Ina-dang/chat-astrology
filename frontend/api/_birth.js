@@ -84,7 +84,7 @@ export function parseBirth(body, horoscope = false) {
     !['direct', 'roast'].includes(tone) ||
     !['mean', 'true'].includes(node) ||
     !Number.isInteger(year) ||
-    year < (horoscope ? 1900 : now.year - 1) ||
+    year < now.year - 1 ||
     year > now.year + 5 ||
     (calendarType === 'solar' && leapMonth) ||
     (!timeUnknown && (typeof birthTime !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(birthTime))) ||

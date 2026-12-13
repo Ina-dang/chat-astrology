@@ -16,7 +16,7 @@ function providerOutput(interpretation) {
     ...interpretation,
     timing: [
       { period: year, reading: '시기' },
-      { period: '2099', reading: '근거 없는 시기' },
+      { period: '2300', reading: '근거 없는 시기' },
     ],
   });
 }
@@ -79,7 +79,7 @@ test('sends only calculated chart data and returns structured interpretation', a
   expect(response.statusCode).toBe(200);
   expect(response.body.data).toEqual({ ...interpretation, timing: expect.stringContaining('년 · ') });
   expect(response.body.data.timing).not.toContain('근거 없는 시기');
-  expect(openaiBody.text.format.schema.properties.timing.items.properties.period.enum).toHaveLength(10);
+  expect(openaiBody.text.format.schema.properties.timing.items.properties.period.enum).toHaveLength(101);
   expect(response.body.usage).toEqual({
     model: 'gpt-5.4-mini',
     inputTokens: 300,
@@ -115,6 +115,7 @@ test('sends only calculated chart data and returns structured interpretation', a
   expect(fetchMock).toHaveBeenCalledTimes(4);
   const roast = JSON.parse(fetchMock.mock.calls[2][1].body);
   expect(roast.instructions).toContain('ROAST 10/10');
+  expect(JSON.parse(roast.input).years).toHaveLength(5);
   expect(JSON.parse(roast.input).months).toHaveLength(12);
   expect(roast.input).not.toMatch(/126\.978|37\.5665|Asia\/Seoul|1986-05-29|10:00|female/);
   expect(JSON.parse(JSON.parse(fetchMock.mock.calls[3][1].body).input).months).toBeUndefined();

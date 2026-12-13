@@ -181,6 +181,63 @@
   form h3 {
     margin: dp(20) 0 dp(12);
   }
+  .AnnualYear {
+    color: $jade;
+    text-align: center;
+    font: 600 sp(16) / 1.5 $font-family-display;
+    margin: 0 0 dp(14);
+  }
+  .SettingHeading {
+    display: flex;
+    align-items: center;
+    margin-block: dp(-4) dp(-7);
+    label {
+      margin: 0;
+    }
+    button {
+      display: grid;
+      place-items: center;
+      width: dp(44);
+      height: dp(44);
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--accent);
+      cursor: pointer;
+      border-radius: dp(5);
+      &:focus-visible {
+        outline: 2px solid currentColor;
+      }
+      span {
+        display: grid;
+        place-items: center;
+        width: dp(19);
+        height: dp(19);
+        border-radius: 50%;
+        border: 1.5px solid var(--accent);
+        font:
+          bold dp(15) / 1 Georgia,
+          serif;
+      }
+      &[aria-expanded='true'] span {
+        background: var(--accent);
+        color: #fff9ec;
+      }
+    }
+  }
+  .SettingHelp {
+    margin: dp(3) 0 dp(6);
+    padding: dp(10) 0;
+    border-block: 1px solid $line;
+    font-weight: 400;
+    line-height: 1.65;
+    p {
+      margin: 0;
+    }
+    p + p {
+      margin-top: dp(6);
+    }
+  }
   .FormGuide span {
     white-space: nowrap;
   }
@@ -244,8 +301,16 @@
     min-height: dp(44);
     padding-block: dp(10);
   }
-  .ClockNote + .AiInterpretation {
-    margin-top: dp(16);
+  .ReadingAction {
+    grid-column: 1 / -1;
+    width: min(100%, dp(640));
+    margin-inline: auto;
+    .Button {
+      display: block;
+    }
+    .Hint {
+      text-align: center;
+    }
   }
   .SharePanel .SharedButtons {
     margin: 0;
@@ -281,9 +346,14 @@
   .BirthSummary span {
     white-space: nowrap;
   }
+  .AnnualReading details p strong {
+    color: $jade;
+    margin-right: dp(5);
+  }
+
   .ReadingOptions {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: dp(12);
     margin-top: dp(16);
   }
@@ -336,9 +406,9 @@
     margin-bottom: dp(6);
     line-height: 1.6;
   }
-  @media (min-width: 560px) {
+  @media (min-width: 440px) {
     .ReadingOptions {
-      grid-template-columns: 1fr 0.85fr 1.2fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .ChapterSelect:last-child {
       grid-column: auto;
@@ -365,8 +435,7 @@
     color: inherit;
     white-space: nowrap;
   }
-  .ChartNav,
-  .YearStrip {
+  .ChartNav {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     border: 1px solid $line;
@@ -376,8 +445,7 @@
   .ChartNav {
     margin: dp(20) 0 dp(22);
   }
-  .ChartNav button,
-  .YearStrip button {
+  .ChartNav button {
     font: 600 sp(15) / 1.5 $font-family-display;
     padding: dp(8) dp(3);
     border: none;
@@ -400,14 +468,6 @@
       z-index: 1;
     }
   }
-  .YearStrip {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    margin-top: dp(16);
-  }
-  .YearStrip button {
-    font: 600 sp(15) / 1.5 $font-family-default;
-    font-variant-numeric: tabular-nums;
-  }
   .PeriodHeader {
     display: flex;
     flex-wrap: wrap;
@@ -417,10 +477,6 @@
   }
   .PeriodHeader h3 {
     margin: 0;
-  }
-  .PeriodHeader label {
-    width: dp(146);
-    max-width: 100%;
   }
   .Transits {
     margin: dp(16) 0 0;
@@ -644,14 +700,6 @@
     }
   }
   @media (max-width: 359px) {
-    .PeriodHeader label {
-      width: dp(133);
-    }
-    .PeriodHeader select {
-      padding-left: dp(8);
-      padding-right: dp(26);
-      background-position: right dp(9) center;
-    }
     .ChartKeys strong {
       font-size: sp(16);
     }

@@ -1,7 +1,35 @@
 import type { SajuResult } from './SajuResult.page';
 
-export function SajuEvidence({ result: r }: { result: SajuResult }) {
+type Periods = SajuResult['fortune']['years'];
+function PeriodList({ rows, birth }: { rows: Periods; birth?: number }) {
+  return (
+    <>
+      {rows.map((row) => (
+        <p key={row.label}>
+          <strong>
+            {birth !== undefined && Number(row.label) - birth + '세 · '}
+            {row.label}
+            {!row.label.includes('절입') && '년'} · {row.gan} {row.god}
+          </strong>{' '}
+          {row.cycle}
+          <br />
+          {row.links.join(' / ') || '별도 합충 단서 없음'}
+        </p>
+      ))}
+    </>
+  );
+}
+
+export function SajuEvidence({ result: r, lifetime }: { result: SajuResult; lifetime: boolean }) {
   const { structure: s, fortune: f, calendar: c } = r;
+  const birth = Number(c.solarDate.slice(0, 4));
+  const rows = lifetime ? f.lifetime : f.years;
+  const start = Number(rows[0].label);
+  const end = Number(rows[rows.length - 1].label);
+  const cycles = f.cycles.filter(
+    (d, i) =>
+      Number(d.from.slice(0, 4)) <= end && (!f.cycles[i + 1] || f.cycles[i + 1].from > start + '-01-01'),
+  );
   return (
     <>
       <details>
@@ -38,7 +66,8 @@ export function SajuEvidence({ result: r }: { result: SajuResult }) {
         </p>
       </details>
       <details>
-        <summary>{f.years[0].label}년부터의 대운·세운·월운</summary>
+        <summary>{lifetime ? '평생 운의 흐름 · 0~100세' : `5년의 흐름 · ${start}~${end}년`}</summary>
+        {lifetime && <p>양력 출생 연도를 0세로 두고 해가 바뀔 때마다 한 살씩 더해요.</p>}
         <p>
           입춘부터 다음 입춘까지를 한 해로 봅니다. 십성은 일간 대비 각 운의 천간 기준입니다. 대운과의 관계는
           해당 연도 7월 1일 기준입니다.
@@ -51,31 +80,37 @@ export function SajuEvidence({ result: r }: { result: SajuResult }) {
               간격을 3일당 1년으로 환산합니다.
             </p>
             <ol>
-              {f.cycles.slice(0, 12).map((d) => (
+              {!cycles.length && <li>이 기간에는 첫 대운이 아직 시작되지 않아요.</li>}
+              {cycles.map((d) => (
                 <li key={d.from}>
-                  {d.from}부터 · {d.gan} {d.god}
+                  {d.from < start + '-01-01' ? '기간 시작 시 진행 중' : d.from + '부터'} · {d.gan} {d.god}
                 </li>
               ))}
             </ol>
           </details>
         ) : (
-          <p>출생 시각과 대운 기산용 성별이 모두 있어야 대운을 표시합니다.</p>
+          <p>출생 시각과 성별을 입력하면 대운도 볼 수 있어요.</p>
         )}
-        {[f.years, f.months].map((rows, i) => (
-          <details key={i}>
-            <summary>{i ? '절입월 · 2월부터 이듬해 1월까지' : '세운 · 10년'}</summary>
-            {rows.map((row) => (
-              <p key={row.label}>
-                <strong>
-                  {row.label} · {row.gan} {row.god}
-                </strong>{' '}
-                {row.cycle}
-                <br />
-                {row.links.join(' / ') || '별도 합충 단서 없음'}
-              </p>
-            ))}
-          </details>
-        ))}
+        {lifetime ? (
+          Array.from({ length: 10 }, (_, i) => {
+            const from = i * 10,
+              to = i === 9 ? 100 : from + 9;
+            return (
+              <details key={from}>
+                <summary>
+                  {from}~{to}세 · {birth + from}~{birth + to}년
+                </summary>
+                <PeriodList rows={rows.slice(from, to + 1)} birth={birth} />
+              </details>
+            );
+          })
+        ) : (
+          <PeriodList rows={rows} />
+        )}
+        <details>
+          <summary>{f.years[0].label}년 월운 · 입춘부터 이듬해 1월까지</summary>
+          <PeriodList rows={f.months} />
+        </details>
       </details>
     </>
   );

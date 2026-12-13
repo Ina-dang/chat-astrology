@@ -27,8 +27,8 @@ const readings = {
   business: '사업운. 독립성, 동업의 역할과 책임, 성과를 검증할 작은 실험',
   study: '학업운. 학습과 표현 방식, 시험 압박에서 반복하는 습관과 연습 방법',
   relationships: '인간관계. 친구·가족·직장에서 갈등을 키우는 장면과 먼저 바꿀 습관',
-  newYear: '신년운세. 선택한 해와 원국을 대조하고 절입월 중 서로 다른 세 구간의 흐름과 근거',
-  cycles: '대운과 세운. 10년 범위에서 원국 및 대운과의 관계가 달라지는 시기와 전략',
+  newYear: '연간 운세. 기준 연도와 원국을 대조하고 절입월 중 서로 다른 세 구간의 흐름과 근거',
+  cycles: '대운과 세운. 5년 범위에서 원국 및 대운과의 관계가 달라지는 시기와 전략',
   roast: '가장 매운 독설. 기회를 스스로 깎아먹는 버릇과 관계에서 상대를 피곤하게 만드는 장면',
 };
 
@@ -48,7 +48,10 @@ function readingInstructions(summary) {
     '성격, 미래, 행동 가설은 높음 금지. 신살이나 귀문후보로 성향·재물·사건을 추론하지 말고 학설 비교에만 [낮음]으로 적는다. visibleElements는 겉글자 개수일 뿐이다. 각 기둥 hiddenElements에는 지장간 오행이 순서대로 있다. 오행의 결핍·부재를 단정하거나 겉 개수로 힘을 추론하지 마라. 투간은 화살표 오른쪽의 천간만 세고 같은 도착점을 중복 계산하지 마라. 세운의 links는 원국과의 관계이고 cycle은 대운과의 관계다. 어떤 기둥 또는 대운과의 관계인지 구분하라.',
     'overview는 일간·월령 본기와 월간, 통근·투간·십성·합충으로 주제의 핵심 구조와 가장 유리하고 취약한 조건을 짚는다. 종합 주제에서는 성격·관계·일과 돈을 모두 다룬다. 시주 미상이면 년·월·일 세 기둥에서 확인된 범위만 다룬다. hidden은 지장간과 십성의 쌍.',
     'strengths는 장점 최대 3개, balance는 손해를 만드는 행동 최대 5개를 중요한 순서로. 각각 명리 근거 → 구체적인 행동 예 → 한마디로 줄바꿈. 개수를 채우려고 지어내지 않는다.',
-    'timing은 주어진 period 중 선택한 해와 후속 세운을 포함해 5~10년 사이 변화 후보 세 곳을 골라라. 신년운세면 해당 절입월 세 곳을 추가한다. reading에는 그 시기의 구체적 행동 가설과 점검할 일을 한 문장으로 쓴다. 시기와 명리 근거는 시스템이 붙이므로 reading에서 날짜, 간지, 대운과 합충 명칭을 반복하거나 계산하지 마라.',
+    summary.topic === 'general'
+      ? 'timing은 출생 연도 0세부터 100세까지 초년·중년·후년에 걸쳐 각 구간에서 변화 후보를 고른다. 나이는 연도 차이다.'
+      : 'timing은 주어진 5년 안에서 변화 후보 세 곳을 골라라. 연간 운세면 해당 절입월 세 곳을 추가한다.',
+    'reading에는 그 시기의 구체적 행동 가설과 점검할 일을 한 문장으로 쓴다. 시기와 명리 근거는 시스템이 붙이므로 reading에서 날짜, 간지, 대운과 합충 명칭을 반복하거나 계산하지 마라.',
     'comparison은 전통 구조와 현대적 행동 가설의 차이와 더 일관된 근거. 강약·격국·용신은 억부, 조후, 통관의 조건을 비교하고 유보된 판단을 확정하지 않는다. 신살은 낮은 근거의 보조 단서다. 확인할 수 없는 온라인 속설은 미검증으로 명시하고 판단에서 빼라. 인터넷 속설을 사실처럼 말하지 말고 검색·문헌 원문·인용·전문가 합의를 꾸미지 마라.',
     'guidance는 이번 주 실행할 행동 5가지와 확인 기준을 각 한 줄로. verdict는 가장 경계할 습관 하나를 찌르는 마지막 한 문장.',
     'limitation은 전통 해석의 한계. 시주가 없으면 그 영향, 대운이 없으면 필요한 정보를 명시한다. 모든 항목을 합해 한글 약 1200~1600자로 쓴다.',
@@ -203,7 +206,7 @@ export default async function handler(req, res) {
     year: chart.fortune.years[0].label,
     structure: chart.structure,
     direction: chart.fortune.direction,
-    years: chart.fortune.years,
+    years: topic === 'general' ? chart.fortune.lifetime : chart.fortune.years,
     months: topic === 'newYear' ? chart.fortune.months : undefined,
     timeKnown: Boolean(chart.calendar.birthTime),
     dayMaster: chart.dayMaster,
