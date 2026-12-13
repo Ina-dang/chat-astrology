@@ -2,6 +2,7 @@ import { ClipboardShareButton, KakaoShareButton, TwitterShareButton } from '@/co
 
 interface SharedButtonsProps {
   compact?: boolean;
+  label?: string;
   text?: string;
   title?: string;
   url?: string;
@@ -11,6 +12,7 @@ const SharedButtons: React.FC<SharedButtonsProps> = ({
   text = '나답서에서 나의 운세를 확인해 보세요.',
   title = '나답서 | 사주·타로·포춘쿠키',
   compact = false,
+  label = '행운 나누기',
   url = location.href,
 }) => {
   const buttons = (
@@ -24,7 +26,7 @@ const SharedButtons: React.FC<SharedButtonsProps> = ({
   if (compact) {
     return (
       <div className="InlineShare" role="group" aria-label="결과 공유">
-        <span>행운 나누기</span>
+        <span>{label}</span>
         {buttons}
       </div>
     );

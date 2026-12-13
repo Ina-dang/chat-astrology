@@ -186,4 +186,24 @@
 @media (min-width: dp(840)) {
   html, body { background: #e2d5b8; }
   .Pages { box-shadow: 3px 6px 24px #4b381a38; }
+
+  .Pages:is(.TarotResultPage, .SajuResultPage, .FortunePage) {
+    width: min(calc(100% - dp(64)), dp(1100));
+    box-shadow: 0 5px 28px #47311729, 3px 0 0 #faf1d9, 4px 0 0 #b5a27c;
+    > header {
+      button { left: dp(26); }
+      > a { right: dp(26); }
+      &::before { inset-inline: dp(78); }
+    }
+    > .Sections {
+      max-width: dp(860);
+      padding: dp(32) dp(40) dp(20);
+    }
+    > footer { padding-bottom: dp(10); }
+  }
+}
+@media (min-width: dp(960)) {
+  .Pages:is(.TarotResultPage, .SajuResultPage, .FortunePage) > .Sections {
+    max-width: dp(1056);
+  }
 }

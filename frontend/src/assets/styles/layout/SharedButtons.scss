@@ -1,4 +1,38 @@
 @import '../commonness.scss';
+
+.InlineShare {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: dp(12);
+  font: 600 sp(14) / 1.5 $font-family-display;
+  color: $muted;
+
+  .ShareButtons {
+    display: flex;
+    gap: dp(12);
+  }
+  .ShareButton {
+    width: dp(44);
+    height: dp(44);
+    cursor: pointer;
+    transition: transform 180ms;
+    &:hover { transform: translateY(-2px); }
+  }
+  .TwitterShareButton { background-size: 48%; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: share-arrive 320ms var(--share-delay, 180ms) ease-out backwards;
+    &:focus-within { animation: none; }
+  }
+}
+
+@keyframes share-arrive {
+  from { opacity: 0; transform: translateY(8px); pointer-events: none; }
+  to { opacity: 1; transform: none; pointer-events: auto; }
+}
+
 .SharedButtons {
   width: 100%;
   margin-top: dp(24);

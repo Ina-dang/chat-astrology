@@ -239,46 +239,52 @@ const SajuResultPage = () => {
         )}
         {result && !error && (
           <>
-            {!result.uncertain && (
-              <SajuPortrait
-                stem={result.dayMaster.name}
-                element={result.dayMaster.element}
-                month={pillars.find((p) => p.key === 'month')?.branch.hanja}
-              />
-            )}
-            <h2 className="ChartTitle">{result.uncertain ? '시각 확인이 필요한 예시 명식' : '나의 명식'}</h2>
-            <p className="BirthSummary">
-              {result.calendar.solarDate} 양력 ·{' '}
-              <span>
-                {result.calendar.lunarDate} 음력
-                {result.calendar.lunarLeapMonth ? ' 윤달' : ''}
-              </span>
-              {result.calendar.birthTime ? ` · ${result.calendar.birthTime}` : ' · 출생시간 모름'}
-            </p>
-
-            {result.uncertain &&
-              result.warnings.map((w) => (
-                <p className="ReadingQuestion" key={w}>
-                  {w}
+            <div className="ChartOverview">
+              {!result.uncertain && (
+                <SajuPortrait
+                  stem={result.dayMaster.name}
+                  element={result.dayMaster.element}
+                  month={pillars.find((p) => p.key === 'month')?.branch.hanja}
+                />
+              )}
+              <div className="BirthInfo">
+                <h2 className="ChartTitle">
+                  {result.uncertain ? '시각 확인이 필요한 예시 명식' : '나의 명식'}
+                </h2>
+                <p className="BirthSummary">
+                  {result.calendar.solarDate} 양력 ·{' '}
+                  <span>
+                    {result.calendar.lunarDate} 음력
+                    {result.calendar.lunarLeapMonth ? ' 윤달' : ''}
+                  </span>
+                  {result.calendar.birthTime ? ` · ${result.calendar.birthTime}` : ' · 출생시간 모름'}
                 </p>
-              ))}
-            <div className="MasterKey">
-              <strong>
-                {result.dayMaster.name}({result.dayMaster.hanja})
-              </strong>
-              <span>
-                일간 {result.dayMaster.name} · 월지 본기 {result.pillars[1].tenGodBranches[0]} · 월간{' '}
-                {result.pillars[1].tenGodStem}
-              </span>
+
+                {result.uncertain &&
+                  result.warnings.map((w) => (
+                    <p className="ReadingQuestion" key={w}>
+                      {w}
+                    </p>
+                  ))}
+                <div className="MasterKey">
+                  <strong>
+                    {result.dayMaster.name}({result.dayMaster.hanja})
+                  </strong>
+                  <span>
+                    일간 {result.dayMaster.name} · 월지 본기 {result.pillars[1].tenGodBranches[0]} · 월간{' '}
+                    {result.pillars[1].tenGodStem}
+                  </span>
+                </div>
+                {!result.uncertain && result.warnings.length > 0 && (
+                  <details className="ClockNote">
+                    <summary>출생 시각에 따른 명식 차이</summary>
+                    {result.warnings.map((w) => (
+                      <p key={w}>{w}</p>
+                    ))}
+                  </details>
+                )}
+              </div>
             </div>
-            {!result.uncertain && result.warnings.length > 0 && (
-              <details className="ClockNote">
-                <summary>출생 시각에 따른 명식 차이</summary>
-                {result.warnings.map((w) => (
-                  <p key={w}>{w}</p>
-                ))}
-              </details>
-            )}
             <section className="AiInterpretation" aria-labelledby="ai-interpretation-title">
               <h3 id="ai-interpretation-title">나의 전집 · {topics[topic]}</h3>
               {!result.uncertain && result.fortune.years[0].label === String(year) && (
@@ -405,139 +411,143 @@ const SajuResultPage = () => {
                 </div>
               )}
             </section>
-            <div className="EvidenceList">
-              <h3>명식 자세히 보기</h3>
-              <details>
-                <summary>사주팔자와 오행 구성</summary>
-                <table className="PillarsTable">
-                  <thead>
-                    <tr>
-                      {pillars.map((pillar) => (
-                        <th className={pillar.key} key={pillar.key}>
-                          {pillar.label}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      {pillars.map((pillar) => (
-                        <td className={pillar.key} key={pillar.key}>
-                          <strong data-element={pillar.stem.element}>{pillar.stem.hanja}</strong>
-                          <small>
-                            {pillar.stem.name} · {pillar.stem.element}
-                          </small>
-                        </td>
-                      ))}
-                    </tr>
-                    <tr>
-                      {pillars.map((pillar) => (
-                        <td className={pillar.key} key={pillar.key}>
-                          <strong data-element={pillar.branch.element}>{pillar.branch.hanja}</strong>
-                          <small>
-                            {pillar.branch.name} · {pillar.branch.element}
-                          </small>
-                        </td>
-                      ))}
-                    </tr>
-                  </tbody>
-                </table>
+            <div className="ReadingDetails">
+              <div className="EvidenceList">
+                <h3>명식 자세히 보기</h3>
+                <details>
+                  <summary>사주팔자와 오행 구성</summary>
+                  <table className="PillarsTable">
+                    <thead>
+                      <tr>
+                        {pillars.map((pillar) => (
+                          <th className={pillar.key} key={pillar.key}>
+                            {pillar.label}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        {pillars.map((pillar) => (
+                          <td className={pillar.key} key={pillar.key}>
+                            <strong data-element={pillar.stem.element}>{pillar.stem.hanja}</strong>
+                            <small>
+                              {pillar.stem.name} · {pillar.stem.element}
+                            </small>
+                          </td>
+                        ))}
+                      </tr>
+                      <tr>
+                        {pillars.map((pillar) => (
+                          <td className={pillar.key} key={pillar.key}>
+                            <strong data-element={pillar.branch.element}>{pillar.branch.hanja}</strong>
+                            <small>
+                              {pillar.branch.name} · {pillar.branch.element}
+                            </small>
+                          </td>
+                        ))}
+                      </tr>
+                    </tbody>
+                  </table>
 
-                <div className="ElementBar" aria-hidden="true">
-                  {Object.entries(result.elements).map(
-                    ([element, count]) =>
-                      count > 0 && <span key={element} data-element={element} style={{ flex: count }} />,
-                  )}
-                </div>
-                <ul className="ElementList">
-                  {Object.entries(result.elements).map(([element, count]) => (
-                    <li key={element} data-element={element}>
-                      <span>{element}</span>
-                      <strong>{count}</strong>
-                    </li>
-                  ))}
-                </ul>
-                <p>
-                  표에 보이는 {pillars.length * 2}글자만 셌습니다. 지지 안에 숨은 천간(지장간)은 따로 보므로,
-                  숫자가 0이어도 그 기운이 없다고 단정하지 않습니다.
-                </p>
-              </details>
-
-              <details className="DayMaster">
-                <summary>일간과 태어난 달</summary>
-                <p>
-                  {result.dayMaster.yinYang} · {result.dayMaster.element}
-                </p>
-                <p>
-                  태어난 날의 위 글자인 일간이 풀이의 기준입니다. 다른 글자와 일간의 오행·음양 관계를
-                  십성이라고 부릅니다.
-                </p>
-                <p>{result.monthReading.basis}</p>
-                {!result.calendar.birthTime && (
+                  <div className="ElementBar" aria-hidden="true">
+                    {Object.entries(result.elements).map(
+                      ([element, count]) =>
+                        count > 0 && <span key={element} data-element={element} style={{ flex: count }} />,
+                    )}
+                  </div>
+                  <ul className="ElementList">
+                    {Object.entries(result.elements).map(([element, count]) => (
+                      <li key={element} data-element={element}>
+                        <span>{element}</span>
+                        <strong>{count}</strong>
+                      </li>
+                    ))}
+                  </ul>
                   <p>
-                    출생시간을 몰라 정오 기준으로 계산하고 시주는 제외했습니다. 절기가 바뀌는 날에는 실제
-                    시각에 따라 월주나 연주가 달라질 수 있습니다.
+                    표에 보이는 {pillars.length * 2}글자만 셌습니다. 지지 안에 숨은 천간(지장간)은 따로
+                    보므로, 숫자가 0이어도 그 기운이 없다고 단정하지 않습니다.
                   </p>
-                )}
-                {!result.uncertain && (
-                  <>
-                    <h4>생활에 비춰 보기</h4>
-                    <p>{result.monthReading.reading}</p>
-                    <p className="ReadingQuestion">{result.monthReading.question}</p>
-                  </>
-                )}
-              </details>
+                </details>
 
-              <details>
-                <summary>기둥별 근거와 지장간 보기</summary>
-                <p>
-                  지장간은 계산 엔진의 순서대로 표시합니다. 12운성은 일간과 지지의 관계를 생애 단계에 빗댄
-                  이름입니다.
-                </p>
-                {pillars.map((pillar) => (
-                  <article key={pillar.key}>
-                    <h4>
-                      {pillar.label} · {pillar.name}({pillar.hanja})
-                    </h4>
+                <details className="DayMaster">
+                  <summary>일간과 태어난 달</summary>
+                  <p>
+                    {result.dayMaster.yinYang} · {result.dayMaster.element}
+                  </p>
+                  <p>
+                    태어난 날의 위 글자인 일간이 풀이의 기준입니다. 다른 글자와 일간의 오행·음양 관계를
+                    십성이라고 부릅니다.
+                  </p>
+                  <p>{result.monthReading.basis}</p>
+                  {!result.calendar.birthTime && (
                     <p>
-                      천간 {pillar.stem.hanja} · {pillar.tenGodStem} / 12운성 {pillar.twelveStage}
+                      출생시간을 몰라 정오 기준으로 계산하고 시주는 제외했습니다. 절기가 바뀌는 날에는 실제
+                      시각에 따라 월주나 연주가 달라질 수 있습니다.
                     </p>
-                    <p>
-                      지장간{' '}
-                      {pillar.hiddenStems.map((stem, i) => `${stem} ${pillar.tenGodBranches[i]}`).join(' · ')}
-                    </p>
-                  </article>
-                ))}
-              </details>
+                  )}
+                  {!result.uncertain && (
+                    <>
+                      <h4>생활에 비춰 보기</h4>
+                      <p>{result.monthReading.reading}</p>
+                      <p className="ReadingQuestion">{result.monthReading.question}</p>
+                    </>
+                  )}
+                </details>
 
-              <SajuEvidence result={result} />
-              <details>
-                <summary>계산 기준</summary>
-                <p>
-                  {result.engine.name} {result.engine.version} · {result.engine.basis}
-                </p>
-                <p>
-                  AI 종합 해석은 전통 명리의 상징 체계를 바탕으로 한 참고 정보이며 전문가 상담을 대신하지
-                  않습니다.
-                </p>
+                <details>
+                  <summary>기둥별 근거와 지장간 보기</summary>
+                  <p>
+                    지장간은 계산 엔진의 순서대로 표시합니다. 12운성은 일간과 지지의 관계를 생애 단계에 빗댄
+                    이름입니다.
+                  </p>
+                  {pillars.map((pillar) => (
+                    <article key={pillar.key}>
+                      <h4>
+                        {pillar.label} · {pillar.name}({pillar.hanja})
+                      </h4>
+                      <p>
+                        천간 {pillar.stem.hanja} · {pillar.tenGodStem} / 12운성 {pillar.twelveStage}
+                      </p>
+                      <p>
+                        지장간{' '}
+                        {pillar.hiddenStems
+                          .map((stem, i) => `${stem} ${pillar.tenGodBranches[i]}`)
+                          .join(' · ')}
+                      </p>
+                    </article>
+                  ))}
+                </details>
+
+                <SajuEvidence result={result} />
+                <details>
+                  <summary>계산 기준</summary>
+                  <p>
+                    {result.engine.name} {result.engine.version} · {result.engine.basis}
+                  </p>
+                  <p>
+                    AI 종합 해석은 전통 명리의 상징 체계를 바탕으로 한 참고 정보이며 전문가 상담을 대신하지
+                    않습니다.
+                  </p>
+                </details>
+              </div>
+              <details className="SharePanel">
+                <summary>결과 공유하기</summary>
+                <SharedButtons
+                  title="나답서 사주 요약"
+                  text={[
+                    `일간 ${result.dayMaster.name}(${result.dayMaster.hanja}) · ${result.dayMaster.yinYang} ${result.dayMaster.element}`,
+                    `오행 ${Object.entries(result.elements)
+                      .map(([element, count]) => `${element} ${count}`)
+                      .join(' · ')}`,
+                    interpretation ? `전체 흐름: ${interpretation.overview}` : '',
+                  ]
+                    .filter(Boolean)
+                    .join('\n')}
+                  url={new URL('/saju', window.location.origin).toString()}
+                />
               </details>
             </div>
-            <details className="SharePanel">
-              <summary>결과 공유하기</summary>
-              <SharedButtons
-                title="나답서 사주 요약"
-                text={[
-                  `일간 ${result.dayMaster.name}(${result.dayMaster.hanja}) · ${result.dayMaster.yinYang} ${result.dayMaster.element}`,
-                  `오행 ${Object.entries(result.elements)
-                    .map(([element, count]) => `${element} ${count}`)
-                    .join(' · ')}`,
-                  interpretation ? `전체 흐름: ${interpretation.overview}` : '',
-                ]
-                  .filter(Boolean)
-                  .join('\n')}
-                url={new URL('/saju', window.location.origin).toString()}
-              />
-            </details>
           </>
         )}
         <div className="ReadingLinks">

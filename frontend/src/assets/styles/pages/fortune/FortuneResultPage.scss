@@ -16,46 +16,9 @@
     font-size: clamp(dp(18), 5vw, dp(22));
   }
 
-  .InlineShare,
-  .ShareButtons {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: dp(12);
-  }
-  .InlineShare {
-    flex-wrap: wrap;
-    color: $muted;
-    font-size: dp(14);
-    font-weight: 600;
-    .ShareButton {
-      width: dp(44);
-      height: dp(44);
-      cursor: pointer;
-      transition: transform 180ms;
-      &:hover {
-        transform: translateY(-2px);
-      }
-    }
-    .TwitterShareButton {
-      background-size: 48%;
-    }
-  }
-
-  @keyframes enable-sharing {
-    from { pointer-events: none; }
-    to { pointer-events: auto; }
-  }
-
   @media (prefers-reduced-motion: no-preference) {
     .FortuneMessage {
       animation: fortune-arrive 400ms 120ms ease-out backwards;
-    }
-    .InlineShare {
-      animation: fortune-arrive 320ms 400ms ease-out backwards, enable-sharing 400ms step-end;
-    }
-    .InlineShare:focus-within {
-      animation: none;
     }
   }
 }

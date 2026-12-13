@@ -161,23 +161,134 @@
   .Button { display: block; width: 100%; margin: dp(12) 0; min-height: dp(48); }
   .Button:disabled { opacity: 0.5; }
 
-  article {
-    margin: dp(20) 0;
-    padding: dp(18);
-    border: 1px solid $line;
-    border-radius: dp(12);
-    background: $surface;
+}
+
+.TarotResultPage {
+  .TarotSpread {
+    text-align: center;
+    h2 {
+      margin: 0;
+      font-size: clamp(dp(21), 5vw, dp(26));
+      color: $jade;
+      &::after { margin-inline: auto; }
+    }
+  }
+  .TarotSlots {
+    max-width: dp(462);
+    margin: dp(16) auto dp(20);
+    gap: dp(10);
+
+    figcaption {
+      font-size: sp(14);
+      line-height: 1.5;
+    }
+    img {
+      aspect-ratio: 4 / 7;
+      box-shadow: 0 3px 7px #60411f24;
+    }
+    p {
+      font-weight: 600;
+      color: $jade;
+      line-height: 1.45;
+      text-wrap: balance;
+    }
+    p span {
+      display: block;
+      color: $muted;
+      font-weight: 400;
+    }
   }
 
-  .Keywords { color: $jade; font-weight: 600; }
-  .CardMeaning, .SpreadReading p { color: $paper; line-height: 1.8; }
-  .SpreadReading {
-    padding: dp(4) dp(6) dp(8) dp(18);
-    border-left: 2px solid $gold;
-    h3 { margin: 0; color: $gold; }
+  .TarotReading {
+    h3 { margin: 0; line-height: 1.5; font-size: sp(18); color: $jade; }
+    p { margin: dp(8) 0 0; }
+    section { margin-bottom: dp(16); }
+    .Keywords { color: $gold; font-weight: 600; }
+    .CardMeaning, .SpreadReading p { color: $paper; line-height: 1.75; }
+    .SpreadReading {
+      padding-left: dp(15);
+      border-left: 2px solid $gold;
+      h3 { color: $gold; }
+    }
+    details {
+      border-top: 1px solid $line;
+      &[open] { padding-bottom: dp(16); }
+      &[open] summary::after { transform: rotate(225deg); }
+    }
+    summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: dp(12);
+      cursor: pointer;
+      padding: dp(10) dp(5) dp(10) 0;
+      min-height: dp(48);
+      color: $muted;
+      list-style: none;
+      &::-webkit-details-marker { display: none; }
+      h3 { font: 600 sp(16) / 1.55 $font-family-default; }
+      &::after {
+        content: '';
+        width: dp(8);
+        height: dp(8);
+        flex: none;
+        border: solid $gold;
+        border-width: 0 1.5px 1.5px 0;
+        transform: rotate(45deg);
+      }
+    }
+    .TarotSource {
+      font-size: sp(14);
+      border-bottom: 1px solid $line;
+      a { display: inline-block; padding: dp(12) 0; }
+    }
+    summary:focus-visible { outline: 2px solid $blue; outline-offset: 2px; }
   }
-  details { margin: dp(22) 0; color: $muted; }
-  summary { min-height: dp(44); color: $gold; cursor: pointer; }
+  .InlineShare { margin-bottom: dp(16); }
+  .TarotNote {
+    margin: dp(16) auto 0;
+    max-width: dp(575);
+    font-size: sp(14);
+    text-align: center;
+    text-wrap: pretty;
+  }
+  .ReturnToDeck {
+    display: block;
+    text-align: center;
+    margin: dp(6) auto 0;
+    padding-block: dp(12);
+    font-size: sp(15);
+  }
+  @media (max-width: dp(359)) {
+    > .Sections { padding: dp(18) dp(15); }
+    .TarotSlots { gap: dp(6); }
+    figcaption { letter-spacing: -0.03em; }
+  }
+  @media (min-width: dp(960)) {
+    > .Sections:has(.TarotSpread) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: start;
+      padding-top: clamp(dp(32), calc(50svh - dp(384)), dp(94));
+      align-items: start;
+      column-gap: dp(32);
+    }
+    .TarotReading {
+      padding-left: dp(32);
+      border-left: 1px solid $line;
+    }
+    .TarotSpread:has(.is-three) { padding-top: dp(32); }
+    .TarotSlots {
+      margin-block: dp(26) 0;
+      p { font-size: sp(15); }
+      p span { font-size: sp(14); }
+    }
+    .TarotSlots.is-one img { max-width: dp(160); }
+    .TarotNote, .ReturnToDeck { grid-column: 1 / -1; }
+    .TarotNote { margin-top: dp(26); }
+    .TarotSpread:has(.is-one) + .TarotReading { padding-top: dp(46); }
+    .TarotReading .SpreadReading { padding-left: 0; border-left: 0; }
+  }
 }
 
 @keyframes deck-spread {

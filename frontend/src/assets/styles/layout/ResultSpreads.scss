@@ -1,0 +1,155 @@
+@import '../commonness.scss';
+
+@media (min-width: dp(960)) {
+  .SajuResultPage:not(.Stars) > .Sections:has(.ChartOverview) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+    align-content: start;
+    gap: dp(26) dp(36);
+
+    .ChartOverview,
+    .ReadingLinks {
+      grid-column: 1 / -1;
+    }
+    .ChartOverview {
+      padding-bottom: dp(22);
+      border-bottom: 3px double $line;
+    }
+    .ChartOverview:has(.SajuPortrait) {
+      display: grid;
+      grid-template-columns: inherit;
+      gap: dp(36);
+      align-items: center;
+    }
+    .SajuPortrait {
+      margin: 0;
+      border: 0;
+      padding: 0;
+      grid-template-columns: 36% minmax(0, 1fr);
+      gap: dp(6) dp(18);
+    }
+    .SajuPortrait img {
+      max-height: dp(148);
+    }
+    .ClockNote {
+      border-bottom: 0;
+    }
+    .AiInterpretation,
+    .ReadingLinks {
+      margin: 0;
+    }
+    .AiInterpretation {
+      padding: dp(20);
+    }
+    .ReadingOptions {
+      grid-template-columns: 1fr 1fr;
+    }
+    .ChapterSelect:last-child {
+      grid-column: 1 / -1;
+    }
+    .ReadingDetails {
+      min-width: 0;
+    }
+    .ReadingDetails summary {
+      min-height: dp(50);
+      padding-block: dp(12);
+    }
+  }
+
+  .SajuResultPage.Stars {
+    .Edition {
+      margin: 0 0 dp(16);
+    }
+    .ChartNav {
+      max-width: dp(710);
+      margin-inline: auto;
+    }
+    #sky-page:not(:has(.SkyOverview)) {
+      max-width: dp(760);
+      margin: auto;
+    }
+    #sky-page:has(.SkyOverview) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      column-gap: dp(40);
+      align-content: start;
+      .SkyOverview {
+        display: contents;
+      }
+      .Wheel {
+        grid-column: 1;
+        grid-row: 1 / 6;
+        max-width: dp(434);
+        align-self: start;
+      }
+      .ChartKeys,
+      .NorthNote,
+      > details {
+        grid-column: 2;
+      }
+      .ChartKeys > div {
+        padding-block: dp(9);
+      }
+      .NorthNote {
+        margin: dp(12) 0;
+        padding: dp(14);
+      }
+      summary {
+        min-height: dp(48);
+        padding-block: dp(10);
+      }
+    }
+  }
+
+  .FortuneScene {
+    --diameter: clamp(13rem, 29vw, 17rem);
+    width: min(100%, dp(872));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto minmax(8rem, auto) minmax(3.25rem, auto);
+    padding-block: dp(40);
+    &::before {
+      content: '';
+      position: absolute;
+      height: 100%;
+      width: 1px;
+      background: linear-gradient(transparent, $line 18%, $line 82%, transparent);
+    }
+    .FortuneCookie {
+      grid-column: 1;
+      grid-row: 1 / 5;
+    }
+    .FortuneOpen::before {
+      top: 50%;
+      left: 25%;
+      translate: -50% -50%;
+    }
+    .FortuneChapter,
+    .FortuneOrnament,
+    .FortuneNote,
+    .Button,
+    .InlineShare {
+      grid-column: 2;
+    }
+    .FortuneChapter {
+      margin: 0;
+    }
+    .FortuneOrnament {
+      margin-top: dp(16);
+    }
+    .FortuneNote {
+      padding-inline: dp(28);
+    }
+  }
+}
+
+@media (min-width: dp(1120)) {
+  .SajuResultPage:not(.Stars) > .Sections:has(.ChartOverview) {
+    .ReadingOptions {
+      grid-template-columns: 1fr 0.85fr 1.2fr;
+    }
+    .ChapterSelect:last-child {
+      grid-column: auto;
+    }
+  }
+}
