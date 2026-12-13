@@ -1,6 +1,6 @@
 import { Temporal } from '@js-temporal/polyfill';
 import KoreanCalendar from 'korean-lunar-calendar';
-import * as astro from 'astronomy-engine';
+import astro from './_astronomy.cjs';
 import { Solar } from 'lunar-typescript';
 
 export { astro };

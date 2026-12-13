@@ -1,7 +1,7 @@
 {
   "functions": {
     "api/saju/interpretation.js": { "maxDuration": 55 },
-    "api/**/*.js": { "includeFiles": "{src/data/tarot-cards.json,api/_chiron.json}" }
+    "api/**/*.js": { "includeFiles": "{src/data/tarot-cards.json,api/_chiron.json,node_modules/astronomy-engine/astronomy.js,node_modules/astronomy-engine/package.json}" }
   },
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/$1" },
