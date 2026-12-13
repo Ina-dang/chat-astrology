@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+
 interface HeaderProps {
   title: string;
 }
@@ -15,6 +17,7 @@ const Headers: React.FC<HeaderProps> = ({ title }) => {
         이전
       </button>
       <h1>{title}</h1>
+      <Link to="/" aria-label="나답서 책장으로 돌아가기">책장</Link>
     </header>
   );
 };

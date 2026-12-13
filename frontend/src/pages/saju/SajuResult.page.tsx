@@ -1,3 +1,4 @@
+import { SajuPortrait } from './SajuPortrait';
 import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -157,18 +158,33 @@ const SajuResultPage = () => {
         )}
         {result && (
           <>
+            <SajuPortrait stem={result.dayMaster.name} element={result.dayMaster.element}
+              month={pillars.find((p) => p.key === 'month')?.branch.hanja} />
             <h2>나의 명식</h2>
             <p>{result.calendar.solarDate} 양력 · {result.calendar.lunarDate} 음력
               {result.calendar.lunarLeapMonth ? ' 윤달' : ''}
               {result.calendar.birthTime ? ` · ${result.calendar.birthTime}` : ' · 출생시간 모름'}</p>
 
             <table className="PillarsTable">
-              <thead><tr>{pillars.map((pillar) => <th key={pillar.key}>{pillar.label}</th>)}</tr></thead>
+              <thead><tr>{pillars.map((pillar) => <th className={pillar.key} key={pillar.key}>{pillar.label}</th>)}</tr></thead>
               <tbody>
-                <tr>{pillars.map((pillar) => <td key={pillar.key}><strong>{pillar.stem.name}</strong><small>{pillar.stem.hanja} · {pillar.stem.element}</small></td>)}</tr>
-                <tr>{pillars.map((pillar) => <td key={pillar.key}><strong>{pillar.branch.name}</strong><small>{pillar.branch.hanja} · {pillar.branch.element}</small></td>)}</tr>
+                <tr>{pillars.map((pillar) => <td className={pillar.key} key={pillar.key}><strong data-element={pillar.stem.element}>{pillar.stem.hanja}</strong><small>{pillar.stem.name} · {pillar.stem.element}</small></td>)}</tr>
+                <tr>{pillars.map((pillar) => <td className={pillar.key} key={pillar.key}><strong data-element={pillar.branch.element}>{pillar.branch.hanja}</strong><small>{pillar.branch.name} · {pillar.branch.element}</small></td>)}</tr>
               </tbody>
             </table>
+
+            <section>
+              <h3>오행 구성</h3>
+              <div className="ElementBar" aria-hidden="true">
+                {Object.entries(result.elements).map(([element, count]) => count > 0 && (
+                  <span key={element} data-element={element} style={{ flex: count }} />
+                ))}
+              </div>
+              <ul className="ElementList">
+                {Object.entries(result.elements).map(([element, count]) => <li key={element} data-element={element}><span>{element}</span><strong>{count}</strong></li>)}
+              </ul>
+              <p>표에 보이는 {pillars.length * 2}글자만 셌습니다. 지지 안에 숨은 천간(지장간)은 따로 보므로, 숫자가 0이어도 그 기운이 없다고 단정하지 않습니다.</p>
+            </section>
 
             <section className="DayMaster">
               <h3>일간과 태어난 달</h3>
@@ -179,14 +195,6 @@ const SajuResultPage = () => {
               <h4>생활에 비춰 보기</h4>
               <p>{result.monthReading.reading}</p>
               <p className="ReadingQuestion">{result.monthReading.question}</p>
-            </section>
-
-            <section>
-              <h3>오행 구성</h3>
-              <ul className="ElementList">
-                {Object.entries(result.elements).map(([element, count]) => <li key={element}><span>{element}</span><strong>{count}</strong></li>)}
-              </ul>
-              <p>표에 보이는 {pillars.length * 2}글자만 셌습니다. 지지 안에 숨은 천간(지장간)은 따로 보므로, 숫자가 0이어도 그 기운이 없다고 단정하지 않습니다.</p>
             </section>
 
             <details>
@@ -234,7 +242,7 @@ const SajuResultPage = () => {
               <p>AI 종합 해석은 전통 명리의 상징 체계를 바탕으로 한 참고 정보이며 전문가 상담을 대신하지 않습니다.</p>
             </details>
             <SharedButtons
-              title="월담 사주 요약"
+              title="나답서 사주 요약"
               text={[
                 `일간 ${result.dayMaster.name}(${result.dayMaster.hanja}) · ${result.dayMaster.yinYang} ${result.dayMaster.element}`,
                 `오행 ${Object.entries(result.elements).map(([element, count]) => `${element} ${count}`).join(' · ')}`,

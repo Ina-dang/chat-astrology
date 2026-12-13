@@ -7,8 +7,8 @@ interface SharedButtonsProps {
 }
 
 const SharedButtons: React.FC<SharedButtonsProps> = ({
-  text = '월담에서 나의 운세를 확인해 보세요.',
-  title = '월담 | 사주·타로·포춘쿠키',
+  text = '나답서에서 나의 운세를 확인해 보세요.',
+  title = '나답서 | 사주·타로·포춘쿠키',
   url = location.href,
 }) => {
   return (

@@ -1,68 +1,267 @@
-import React from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LOCALES } from '../../assets';
 import { Footer } from '../../components';
 
-const STR_COM = LOCALES.COMMON;
-const MainPage: React.FC = () => {
+const volumes = [
+  {
+    id: 'saju',
+    number: 'I',
+    title: '사주',
+    spine: 'Saju',
+    english: 'The Four Pillars',
+    chapter: '나의 사주',
+    intro: (
+      <>
+        태어난 날과 시각으로
+        <br />
+        나의 기질을 들여다봅니다.
+      </>
+    ),
+    action: '사주 명식 보기',
+  },
+  {
+    id: 'tarot',
+    number: 'II',
+    title: '타로',
+    spine: 'Tarot',
+    english: 'The Tarot',
+    chapter: '나의 타로',
+    intro: (
+      <>
+        마음에 품고 있던 질문 하나를
+        <br />
+        가만히 떠올려 보세요.
+      </>
+    ),
+    action: '타로 카드 펼치기',
+  },
+  {
+    id: 'fortune',
+    number: 'III',
+    title: '포춘쿠키',
+    spine: 'Fortune',
+    english: 'Fortune Cookie',
+    chapter: '오늘의 포춘쿠키',
+    intro: (
+      <>
+        바삭한 쿠키 안에
+        <br />
+        오늘의 한 문장이 기다립니다.
+      </>
+    ),
+    action: '오늘의 포춘쿠키 열기',
+  },
+];
+
+const Corners = () => (
+  <div className="corners" aria-hidden="true">
+    {[0, 1, 2, 3].map((index) => (
+      <img src="/images/library/corner.svg" alt="" key={index} />
+    ))}
+  </div>
+);
+const flourish = <img className="fillet" src="/images/library/flourish.svg" alt="" />;
+
+function ease(value: number) {
+  const x = Math.min(1, Math.max(0, value));
+  return x * x * (3 - 2 * x);
+}
+
+// The book pivots around the left edge of its 104px spine. Center the
+// projected 323px cover first, then shift the hinge for the two-page spread.
+function pose(stage: HTMLElement, index: number, p: number) {
+  const pull = ease(p / 0.21);
+  const turn = ease((p - 0.18) / 0.345);
+  const open = ease((p - 0.61) / 0.39);
+  const wide = stage.classList.contains('wide');
+  const zoom = 1 + (wide ? 0.055 : 0.015) * open;
+  const radians = (turn * Math.PI) / 2;
+  const dx =
+    52 +
+    (index - 1) * 107 * (1 - turn) -
+    (52 * Math.cos(radians) + 161.5 * Math.sin(radians)) * zoom +
+    (wide ? 161.5 : 0) * open;
+  const { style } = stage;
+  style.setProperty(
+    '--position',
+    `translate3d(${dx}px,${-14 * pull + 19 * turn}px,${136 * pull - 241 * turn}px) scale3d(${zoom},${zoom},${zoom}) rotateY(${-90 * turn}deg)`,
+  );
+  style.setProperty('--swing', `${-178 * open}deg`);
+  style.setProperty('--boards', p > 0.18 ? 'visible' : 'hidden');
+  style.setProperty('--others', String(1 - ease((p - 0.155) / 0.26)));
+  style.setProperty('--mast', `translateY(${-10 * pull}px) scale(${1 - 0.12 * pull})`);
+  style.setProperty('--prompt', String(1 - pull));
+  style.setProperty('--shadow', String(turn));
+  style.setProperty('--spread', String(1 + open * (wide ? 1 : 0.12)));
+  style.setProperty('--light', String(0.56 + 0.44 * ease(open * 1.55)));
+  style.setProperty('--back', String(ease((p - 0.8) / 0.2)));
+}
+
+export const MainPage = () => {
+  const library = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [phase, setPhase] = useState<'idle' | 'opening' | 'open' | 'closing'>('idle');
+  const progress = useRef(0);
+  const lastSpine = useRef<HTMLButtonElement | null>(null);
+  const opened = phase === 'open';
+
+  useLayoutEffect(() => {
+    if (selected === null) document.documentElement.scrollTop = 0;
+    const shelf = library.current!;
+    const scene = stage.current!;
+    const resize = () => {
+      const scale = Math.min((shelf.clientWidth - 12) / 420, (shelf.clientHeight - 10) / 820, 1.27);
+      scene.style.setProperty('--scale', String(scale));
+      scene.classList.toggle('wide', shelf.clientWidth > 780 * scale);
+      if (selected !== null) pose(scene, selected, progress.current);
+    };
+    resize();
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, [selected]);
+
+  useLayoutEffect(() => {
+    const scene = stage.current!;
+    if (selected === null) {
+      lastSpine.current?.focus({ preventScroll: true });
+      return;
+    }
+    if (phase === 'open') {
+      scene.querySelector<HTMLAnchorElement>('.start')?.focus({ preventScroll: true });
+      return;
+    }
+    const closing = phase === 'closing';
+    const duration = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      ? 0
+      : closing
+        ? 950
+        : 1750;
+    const start = performance.now();
+    let frame: number;
+    const animate = (time: number) => {
+      const fraction = duration ? Math.max(0, Math.min(1, (time - start) / duration)) : 1;
+      progress.current = closing ? 1 - fraction : fraction;
+      pose(scene, selected, progress.current);
+      if (fraction < 1) frame = requestAnimationFrame(animate);
+      else if (closing) {
+        setSelected(null);
+        setPhase('idle');
+      } else setPhase('open');
+    };
+    animate(start);
+    return () => cancelAnimationFrame(frame);
+  }, [phase, selected]);
+
+  useEffect(() => {
+    if (!opened) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPhase('closing');
+    };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [opened]);
+
   return (
-    <main className="MainPage">
-      <header className="MainHeader">
-        <div className="MainBrand" aria-label={STR_COM.TITLE}>
-          <span aria-hidden="true">月談</span>
-          <small>GPT 사주·타로</small>
+    <main className="MainPage" id="main-content">
+      <div className="Library" ref={library}>
+        <div className="frame">
+          <Corners />
         </div>
-        <span className="MainHeaderMeta">사주 · 타로 · 포춘쿠키</span>
-      </header>
-
-      <section className="MainContent" id="main-content" aria-labelledby="main-title">
-        <div className="MainHero">
-          <div className="MainMoon" aria-hidden="true"><span /></div>
-          <h1 id="main-title">명식을 확인하고<br />질문의 카드를 펼쳐보세요</h1>
-          <p>생년월일시로 명식을 계산하거나 질문을 정하고 카드를 선택할 수 있습니다.</p>
+        <div className="stage" ref={stage}>
+          <header className="mast">
+            <div className="orn" aria-hidden="true">
+              NADAPSEO
+            </div>
+            <h1 className="brand">나답서</h1>
+            <div className="english" lang="en">
+              The Book of Self
+            </div>
+          </header>
+          <div className="cast" />
+          <div className="shelf" />
+          <nav className="scene" aria-label="나답서 전집">
+            {volumes.map((v, i) => {
+              const active = i === selected;
+              return (
+                <div key={v.id} className={`book ${v.id}${active ? ' active' : ''}`}>
+                  <button
+                    type="button"
+                    className="spine cloth"
+                    aria-label={v.title + ' 펼치기'}
+                    aria-expanded={active}
+                    disabled={selected !== null}
+                    onClick={(event) => {
+                      lastSpine.current = event.currentTarget;
+                      setSelected(i);
+                      setPhase('opening');
+                    }}
+                  >
+                    <span className="trim">
+                      <span className="num">{v.number}</span>
+                      <img className="sig" alt="" src={`/images/library/${v.id}.svg`} />
+                      <span className="vert">
+                        {[...v.title].map((t) => (
+                          <span key={t}>{t}</span>
+                        ))}
+                      </span>
+                      {flourish}
+                      <em>{v.spine}</em>
+                      <img className="imprint" alt="" src="/images/library/imprint.svg" />
+                    </span>
+                  </button>
+                  {active && (
+                    <>
+                      <div className="backboard cloth" />
+                      <div className="face">
+                        <div className="textblock">
+                          <div className="side" />
+                          <section className="paper" aria-hidden={!opened}>
+                            <div className="cap">Chapter {v.number}</div>
+                            <img className="plate" alt="" src={`/images/library/${v.id}.webp`} />
+                            <h2>{v.chapter}</h2>
+                            <p>{v.intro}</p>
+                            {opened && (
+                              <Link className="start" to={'/' + v.id}>
+                                {v.action} →
+                              </Link>
+                            )}
+                          </section>
+                        </div>
+                        <div className="leaf" aria-hidden="true">
+                          <div className="cover cloth">
+                            <Corners />
+                            <div className="vol">VOL. {v.number}</div>
+                            <strong>{v.title}</strong>
+                            <img className="plate" src={`/images/library/${v.id}-cover.webp`} alt="" />
+                            <div className="en">{v.english}</div>
+                            {flourish}
+                            <div className="small">나답서</div>
+                          </div>
+                          <div className="lining">
+                            <div className="paper">
+                              <div className="en">The Book of Self</div>
+                              <img className="bouquet" alt="" src="/images/library/flowers.webp" />
+                              <div className="small">나답서</div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </nav>
+          <div className="prompt" aria-hidden={selected !== null}>
+            오늘은 어떤 책을 펼쳐볼까요?{flourish}
+          </div>
+          <button type="button" className="close" disabled={!opened} onClick={() => setPhase('closing')}>
+            ← 책장으로 돌아가기
+          </button>
         </div>
-
-        <nav className="MainActions" aria-label="운세 메뉴">
-        {routing.map((item) => (
-          <Link
-            to={item.href}
-            key={item.label}
-            className={`MainAction${item.featured ? ' is-featured' : ''}`}
-          >
-            <span className="MainSeal" aria-hidden="true">{item.symbol}</span>
-            <span className="MainActionCopy">
-              <strong>{item.label}</strong>
-              <span>{item.description}</span>
-            </span>
-          </Link>
-        ))}
-        </nav>
-      </section>
+      </div>
       <Footer />
     </main>
   );
 };
-
-const routing = [
-  {
-    label: '오늘의 포춘쿠키 열기',
-    description: '쿠키를 열어 오늘의 한마디 확인',
-    href: '/fortune',
-    symbol: '福',
-    featured: true,
-  },
-  {
-    label: `${STR_COM.SAJU} 명식 보기`,
-    description: '생년월일시로 오행과 흐름 확인',
-    href: '/saju',
-    symbol: '命',
-  },
-  {
-    label: `${STR_COM.TARO} 카드 펼치기`,
-    description: '질문을 정하고 카드 선택',
-    href: '/tarot',
-    symbol: '占',
-  },
-];
-
-export { MainPage };

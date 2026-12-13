@@ -42,6 +42,7 @@ test('submits solar birth data without exposing it in the URL and renders calcul
   await user.click(screen.getByRole('button', { name: '명식 계산하기' }));
 
   expect(await screen.findByRole('heading', { name: '나의 명식' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: '여름에 내리는 비' })).toBeVisible();
   expect(screen.getByLabelText('현재 주소')).toHaveTextContent('/saju/result');
   expect(screen.getByLabelText('현재 주소')).not.toHaveTextContent('1986');
   expect(screen.getByText('병인', { exact: false })).toBeInTheDocument();

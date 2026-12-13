@@ -1,7 +1,6 @@
 import { type CSSProperties, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Footer, Headers, Sections } from '../../components';
-import { IMAGES } from '../../assets';
 import {
   cards,
   CardId,
@@ -94,7 +93,7 @@ const TarotPage = () => {
                 disabled={selected || reading.selected.length === count}
                 onClick={() => selectCard(id)}
               >
-                <img src={IMAGES.BACK} alt="" loading="lazy" decoding="async" height="120" width="80" />
+                <img src="/images/library/card-back.svg" alt="" loading="lazy" decoding="async" height="120" width="80" />
               </button>
             );
           })}

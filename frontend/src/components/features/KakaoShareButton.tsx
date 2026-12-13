@@ -21,8 +21,7 @@ const KakaoShareButton: React.FC<KakaoShareButtonProps> = ({ text, title, url })
         content: {
           title,
           description: text,
-          imageUrl:
-            'https://k.kakaocdn.net/dn/Q2iNx/btqgeRgV54P/VLdBs9cvyn8BJXB3o7N8UK/kakaolink40_original.png',
+          imageUrl: new URL('/images/library/preview.png',window.location.origin).href,
           link: {
             mobileWebUrl: url,
             webUrl: url,

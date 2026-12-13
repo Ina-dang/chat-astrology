@@ -5,9 +5,10 @@
   min-height: dp(48);
   padding: dp(12) dp(16);
   border: 1px solid $gold;
-  border-radius: dp(12);
+  border-radius: dp(2);
+  box-shadow: inset 0 0 0 3px $surface-warm, inset 0 0 0 4px #d8be83;
   background: $surface-warm;
-  color: $paper;
+  color: #fff4d9;
   font-family: $font-family-display;
   font-size: sp(16);
   font-weight: 600;

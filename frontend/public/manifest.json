@@ -1,18 +1,18 @@
 {
-  "background_color": "#080a0d",
+  "background_color": "#f5ecd6",
   "default_locale": "ko",
   "display": "standalone",
   "icons": [
     {
       "sizes": "any",
-      "src": "/images/woldam-mark.svg",
+      "src": "/images/library/mark.svg",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
   ],
-  "name": "월담 | 사주·타로·포춘쿠키",
-  "short_name": "월담",
+  "name": "나답서 | 사주·타로·포춘쿠키",
+  "short_name": "나답서",
   "start_url": "/",
   "scope": "/",
-  "theme_color": "#080a0d"
+  "theme_color": "#f5ecd6"
 }

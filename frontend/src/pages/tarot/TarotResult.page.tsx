@@ -137,7 +137,7 @@ const TarotResultPage = () => {
                   <Link to="/sources">해설 기준과 참고 문헌</Link>
                 </details>
                 <SharedButtons
-                  title="월담 타로 리딩"
+                  title="나답서 타로 리딩"
                   text={result.cards.map((card) => (
                     `${positionNames[card.position]}: ${card.name} · ${card.orientation === 'upright' ? '정방향' : '역방향'} — ${card.theme}`
                   )).join('\n\n')}

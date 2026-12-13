@@ -89,7 +89,7 @@
 
     label:has(input:checked) {
       border-color: transparent;
-      background: linear-gradient(#191711, #191711) padding-box, $nacre border-box;
+      background: linear-gradient(#e1d3b5, #e1d3b5) padding-box, $nacre border-box;
     }
 
     input { accent-color: $gold; }
@@ -107,7 +107,7 @@
       repeating-linear-gradient(-45deg, transparent 0 dp(20), rgba(239, 203, 216, 0.045) dp(20) dp(21));
     scroll-snap-type: x proximity;
     overscroll-behavior-inline: contain;
-    touch-action: pan-x;
+    touch-action: auto;
 
     .card {
       flex: 0 0 dp(80);
@@ -123,7 +123,7 @@
       transform: rotate(var(--card-tilt));
       transition: transform 180ms ease, opacity 180ms ease;
 
-      img { width: 100%; aspect-ratio: 2 / 3; border-radius: dp(6); }
+      img { width: 100%; height: auto; aspect-ratio: 2 / 3; border-radius: dp(6); }
       &[aria-pressed='true'] { border-color: $jade; opacity: 0.45; }
       &:hover:not(:disabled),
       &:focus-visible { z-index: 2; transform: translateY(dp(-10)) rotate(0); }

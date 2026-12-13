@@ -20,22 +20,21 @@
 
 $font-family-default: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo',
   'Roboto', 'Helvetica Neue', sans-serif;
-$font-family-display: 'Hahmlet', 'Batang', serif;
-
-$bg-page: #080a0d;
-$surface: #101518;
-$surface-warm: #18170f;
-$paper: #f4efe5;
-$muted: #b8bbb9;
-$jade: #b9e2ca;
-$shell: #efcbd8;
-$violet: #c8b7dc;
-$gold: #d2b06d;
-$blue: #b7d9df;
-$line: rgba(185, 226, 202, 0.28);
-$nacre: linear-gradient(125deg, #e8e2b8 0%, #b9e2ca 24%, #b7d9df 47%, #efcbd8 71%, #c8b7dc 100%);
-$c-3: #ded8cd;
+$font-family-display: 'Noto Serif KR', Hahmlet, Batang, serif;
+$bg-page: #f6edd8;
+$surface: #f1e6ce;
+$surface-warm: var(--accent, #10493d);
+$paper: #322d24;
+$muted: #63563e;
+$jade: var(--accent, #10493d);
+$shell: #823933;
+$violet: #554672;
+$gold: #745024;
+$blue: #235374;
+$line: #bda985;
+$nacre: linear-gradient(90deg, #a38651, #c6ac75, #a38651);
+$c-3: #51442d;
 $c-2: $paper;
-$c-a: #9da3a0;
+$c-a: #927955;
 $c-b: $gold;
-$c-db: #e2c47f;
+$c-db: #6d542a;

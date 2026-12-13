@@ -1,5 +1,5 @@
-const CACHE = 'woldam-v1';
-const SHELL = ['/', '/manifest.json', '/images/woldam-mark.svg'];
+const CACHE = 'nadapseo-v1';
+const SHELL = ['/', '/manifest.json', '/images/library/mark.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));

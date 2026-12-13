@@ -11,6 +11,8 @@
   background-size: contain;
 
   &.KakaoShareButton {
+    background-color: #fee500;
+    background-size: 100%;
     background-image: url('https://developers.kakao.com/assets/img/about/logos/kakaotalksharing/kakaotalk_sharing_btn_medium.png');
   }
   &.TwitterShareButton {

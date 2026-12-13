@@ -34,12 +34,17 @@
   display: flex;
   flex-direction: column;
   width: min(100%, dp(720));
-  height: 100dvh;
-  min-height: dp(640);
+  min-height: 100dvh;
+  --accent: #10493d;
+  accent-color: var(--accent);
+  word-break: keep-all;
   margin: 0 auto;
-  overflow: hidden;
-  background: $bg-page;
+  background: linear-gradient(90deg, #d8c8a8, transparent 5%, transparent 98%, #d6c39f) $bg-page;
+  border-inline-start: 5px solid var(--accent);
   color: $paper;
+
+  &.TarotPage, &.TarotResultPage { --accent: #172f52; }
+  &.FortunePage, &.FortuneResultPage { --accent: #74232c; }
 
   > header {
     position: relative;
@@ -48,7 +53,7 @@
     align-items: center;
     min-height: dp(64);
     padding: dp(10) dp(16);
-    border-bottom: 1px solid $line;
+    border-bottom: 3px double $line;
     background: $bg-page;
 
     &::before {
@@ -57,7 +62,7 @@
       right: dp(52);
       left: dp(52);
       height: dp(3);
-      background: $nacre;
+      background: var(--accent);
       content: '';
     }
 
@@ -74,9 +79,23 @@
       @include font(600, 14, 20);
     }
 
+    > a {
+      position: absolute;
+      right: dp(12);
+      display: grid;
+      place-items: center;
+      min-width: dp(44);
+      min-height: dp(44);
+      color: var(--accent);
+      font-weight: 600;
+      font-size: sp(14);
+    }
+
     h1 {
+      margin-inline: dp(50);
+      color: var(--accent);
       flex-grow: 1;
-      margin: 0;
+      margin-block: 0;
       font-family: $font-family-display;
       font-size: sp(20);
       font-weight: 600;
@@ -91,7 +110,7 @@
     min-height: 0;
     margin: 0 auto;
     padding: dp(24);
-    overflow-y: auto;
+    flex: 1;
     overflow-wrap: anywhere;
     scrollbar-color: #59605d transparent;
     scrollbar-width: thin;
@@ -110,11 +129,6 @@
 }
 
 @media (min-width: dp(840)) {
-  .Pages {
-    height: calc(100dvh - dp(48));
-    min-height: 0;
-    margin-block: dp(24);
-    border: 1px solid rgba(239, 203, 216, 0.3);
-    border-radius: dp(28);
-  }
+  html, body { background: #e2d5b8; }
+  .Pages { box-shadow: 3px 6px 24px #4b381a38; }
 }

@@ -4,10 +4,10 @@ const PrivacyPage = () => (
   <main className="Pages PrivacyPage">
     <Headers title="개인정보·서비스 안내" />
     <Sections>
-      <p className="PrivacyUpdated">마지막 업데이트: 2026년 9월 29일</p>
+      <p className="PrivacyUpdated">마지막 업데이트: 2026년 12월 13일</p>
 
-      <h2>월담이 다루는 정보</h2>
-      <p>사주 명식 계산을 위해 입력한 생년월일과 출생시간은 월담 API로 전송됩니다. 월담은 이 값을 별도 데이터베이스에 저장하지 않습니다.</p>
+      <h2>나답서가 다루는 정보</h2>
+      <p>사주 명식 계산을 위해 입력한 생년월일과 출생시간은 나답서 API로 전송됩니다. 나답서는 이 값을 별도 데이터베이스에 저장하지 않습니다.</p>
       <p>입력값, 선택한 타로 카드, 생성된 AI 해석은 현재 탭의 세션 저장소에 보관됩니다. 탭을 닫거나 브라우저 저장 데이터를 지우면 삭제할 수 있습니다.</p>
 
       <h2>AI 해석</h2>
@@ -19,7 +19,7 @@ const PrivacyPage = () => (
       <ul>
         <li>Vercel은 서비스 호스팅 과정에서 접속 IP, 기기·사용 정보와 진단 로그를 처리할 수 있습니다.</li>
         <li>카카오 공유 기능과 광고 영역을 사용할 때 카카오 정책에 따른 정보가 처리될 수 있습니다.</li>
-        <li>월담은 현재 별도의 방문자 분석 도구를 사용하지 않습니다.</li>
+        <li>나답서는 현재 별도의 방문자 분석 도구를 사용하지 않습니다.</li>
       </ul>
       <p className="PrivacyLinks">
         <a href="https://vercel.com/legal/privacy-notice" target="_blank" rel="noreferrer">Vercel 개인정보 처리방침</a>
