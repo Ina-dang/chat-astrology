@@ -14,6 +14,7 @@
     "jsx": "react-jsx",
     "moduleDetection": "force",
     "moduleResolution": "bundler",
+    "paths": { "@/*": ["./src/*"] },
     "resolveJsonModule": true,
     "noEmit": true,
 

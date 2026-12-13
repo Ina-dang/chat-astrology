@@ -1,4 +1,4 @@
-import cards from '../../data/tarot-cards.json';
+import cards from '@/data/tarot-cards.json';
 
 export { cards };
 export type CardId = keyof typeof cards;

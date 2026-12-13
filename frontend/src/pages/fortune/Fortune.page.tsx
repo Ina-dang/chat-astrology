@@ -1,9 +1,9 @@
 import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Footer, Headers, Sections } from '../../components';
-import { IMAGES } from '../../assets';
-import { getApiEndpoint } from '../../tools';
+import { Footer, Headers, Sections } from '@/components';
+import { IMAGES } from '@/assets';
+import { getApiEndpoint } from '@/tools';
 
 /**
  * FortunePage 컴포넌트

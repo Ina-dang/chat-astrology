@@ -1,6 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Footer, Headers, Sections } from '../../components';
+import { Footer, Headers, Sections } from '@/components';
 
 const storageKey = 'saju.input.v1';
 

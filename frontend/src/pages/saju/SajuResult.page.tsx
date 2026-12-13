@@ -2,8 +2,8 @@ import { SajuPortrait } from './SajuPortrait';
 import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Footer, Headers, Sections, SharedButtons } from '../../components';
-import { getApiEndpoint } from '../../tools';
+import { Footer, Headers, Sections, SharedButtons } from '@/components';
+import { getApiEndpoint } from '@/tools';
 const sajuStorageKey = 'saju.input.v1';
 const interpretationStoragePrefix = 'saju.interpretation.v2';
 

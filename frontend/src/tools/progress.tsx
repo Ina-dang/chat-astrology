@@ -1,4 +1,4 @@
-import { CircleProgress } from '../components';
+import { CircleProgress } from '@/components';
 import { createRoot, Root } from 'react-dom/client';
 
 const className = 'CircleProgressContainer';

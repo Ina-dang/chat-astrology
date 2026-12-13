@@ -1,4 +1,4 @@
-import { ClipboardShareButton, KakaoShareButton, TwitterShareButton } from '../features';
+import { ClipboardShareButton, KakaoShareButton, TwitterShareButton } from '@/components/features';
 
 interface SharedButtonsProps {
   text?: string;

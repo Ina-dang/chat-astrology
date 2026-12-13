@@ -1,8 +1,8 @@
 import axios from 'axios';
 import { useEffect, useState } from 'react';
-import { Footer, Headers, Sections, SharedButtons } from '../../components';
-import { IMAGES } from '../../assets';
-import { getApiEndpoint } from '../../tools';
+import { Footer, Headers, Sections, SharedButtons } from '@/components';
+import { IMAGES } from '@/assets';
+import { getApiEndpoint } from '@/tools';
 
 const FortuneResultPage = () => {
   const id = new URLSearchParams(window.location.search).get('id');

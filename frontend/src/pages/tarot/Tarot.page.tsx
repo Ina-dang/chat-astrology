@@ -1,6 +1,6 @@
 import { type CSSProperties, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Footer, Headers, Sections } from '../../components';
+import { Footer, Headers, Sections } from '@/components';
 import {
   cards,
   CardId,

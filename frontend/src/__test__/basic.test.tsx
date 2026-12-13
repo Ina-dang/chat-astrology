@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import Link from '../components/Link';
+import Link from '@/components/Link';
 
 test('Link changes the state when hovered', async () => {
   render(<Link page="http://antfu.me">Anthony Fu</Link>);

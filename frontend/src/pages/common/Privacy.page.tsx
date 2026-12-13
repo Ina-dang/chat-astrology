@@ -1,4 +1,4 @@
-import { Footer, Headers, Sections } from '../../components';
+import { Footer, Headers, Sections } from '@/components';
 
 const PrivacyPage = () => (
   <main className="Pages PrivacyPage">
