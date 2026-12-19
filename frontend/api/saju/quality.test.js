@@ -5,6 +5,26 @@ import { selectPeriods, fieldPlan, review, renderReading, koreanPair } from '../
 import { skyFacts } from '../_readingEvidence.js';
 
 const base = { calendarType: 'solar', birth: '2000-01-01', birthTime: '12:00', timeUnknown: false };
+test('allows personal attribution only within an opted-in personal chapter', () => {
+  const sample = { time0: '[입력한 상황] 기준으로는 공부가 맞습니다.' };
+  const summary = { slots: [{ age: 30 }], depth: 'basic' };
+  expect(review(sample, sample, summary).clean).toEqual({});
+  const opted = { ...summary, context: { work: '학습' } };
+  const data = { ...sample, personal: '[입력한 상황]에 근거한 예시입니다.' };
+  expect(review(data, data, opted).clean).toEqual({ personal: data.personal });
+});
+test('excludes a conditional element mislabeled as adverse while keeping correct explanations', () => {
+  const summary = {
+    depth: 'deep', markerNames: [], yearNames: [],
+    structure: { choices: [], synthesis: { items: [{ element: '목', role: '조건부' }] } },
+  };
+  const sample = { balanceReading: '병약은 목을 주의 기운으로 봅니다.', overview: '가'.repeat(4100) };
+  const result = review(sample, sample, summary);
+  expect(result.clean.balanceReading).toBeUndefined();
+  expect(result.issues.balanceReading).toContain('조건부');
+  sample.balanceReading = '목은 조건부, 토와 화는 기신 후보입니다.';
+  expect(review(sample, sample, summary).issues).toEqual({});
+});
 const cases = [
   { birth: '1901-01-01', gender: 'female' },
   { birth: '1945-08-15', timeUnknown: true },

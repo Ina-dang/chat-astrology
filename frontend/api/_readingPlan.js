@@ -80,7 +80,7 @@ export function fieldPlan(summary) {
       '강약과 뿌리, 격국, 합충과 삼형이 있다면 그 의미. 신살은 보조 상징으로만, 아래에 적힌 이름과 적용 한계를 설명. ' +
       summary.markerNames.join('·');
     fields.balanceReading =
-      '억부·조후·통관·병약 각각의 후보 오행을 명시하고 synthesis에 따라 종합 판단의 근거, 상충과 생활 적용 설명';
+      '억부·조후·통관·병약 각각의 후보 오행을 명시한다. element가 없으면 해당 방식은 유보라고 쓴다. 종합 판단은 synthesis.items의 오행별 역할을 그대로 사용한다. 조건부를 주의 기운 또는 기신으로 바꾸지 않는다. 상충과 생활 적용을 설명한다.';
     fields.yearReading =
       '기준 연도의 세운과 7월 기준 대운의 이름을 한글로 명시하고 구체적인 생활 장면으로 풀어 쓴다. ' +
       summary.yearBasis;
@@ -118,6 +118,17 @@ export function review(value, fields, summary) {
       typeof value?.[key] === 'string' ? value[key].trim().replace(/\[\s*높음\s*\]/g, '[보통]') : '';
     const slot = /^time\d+$/.test(key) ? summary.slots[Number(key.slice(4))] : null;
     if (!str) issues[key] = '누락된 항목을 작성';
+    else if ((key !== 'personal' || !summary.context) && /\[\s*입력한\s*상황\s*\]/.test(str))
+      issues[key] = '개인 상황과 그 출처 표시를 제외하고 계산 근거와 가상 사례로만 작성';
+    else if (
+      key === 'balanceReading' &&
+      summary.structure.synthesis.items.some(
+        (item) =>
+          item.role === '조건부' &&
+          new RegExp(item.element + '(?:은|는|을|를|이|가)?\\s*(?:주의 기운|기신)(?!이 아)').test(str),
+      )
+    )
+      issues[key] = '종합 판단에서 조건부인 오행을 주의 기운이나 기신으로 분류하지 말 것';
     else if (used.has(str)) issues[key] = '다른 항목과 겹치지 않게 구체적으로 다시 작성';
     else if (/[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]/.test(str))
       issues[key] = '간지 표기는 서버에서 제공하므로 제외';
