@@ -6,6 +6,20 @@ import { skyFacts } from '../_readingEvidence.js';
 import { skySections, sourceIssue } from '../_readingChecks.js';
 
 const base = { calendarType: 'solar', birth: '2000-01-01', birthTime: '12:00', timeUnknown: false };
+test('accepts correct dates and catches a wrong annual link, year or cycle', () => {
+  const years = [{ label: '2032', gan: '壬子', cycle: '乙卯 대운', links: ['일주 子午 충'] }];
+  const check = (yearReading) => review({ yearReading }, { yearReading: '각 해' }, { years }).issues;
+  expect(check('2032년 임자 세운, 을묘 대운, 일주의 충을 살펴요.')).toEqual({});
+  for (const value of ['2031년', '계축 세운', '임자 대운', '일주의 충·파가 보입니다.', '일주의 충·파까지'])
+    expect(check(value).yearReading).toBeTruthy();
+});
+test('keeps pillars, roots and astrological angles distinct', () => {
+  const summary = { pillars: [{ label: '월주', tenGodStem: '정재', hidden: [['갑', '정관']] }], sky: {} };
+  expect(sourceIssue('cross', '원국의 상승점은', summary)).toBeTruthy();
+  expect(sourceIssue('overview', '월간 갑목에서 동시에 뿌리를 얻어', summary)).toBeTruthy();
+  expect(sourceIssue('balance', '편재 기운이 월주에 섞여', summary)).toBeTruthy();
+  expect(sourceIssue('balance', '정관이 월주에 있어', summary)).toBeUndefined();
+});
 test('guards changed placements, invented dates and ungrounded personal claims', () => {
   const sky = { positions: ['태양 게자리 6하우스', '중천 사수자리'], changed: ['금성'], range: true, turns: [], angles: [] };
   expect(skySections(sky)).toEqual({});

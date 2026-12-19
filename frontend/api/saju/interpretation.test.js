@@ -23,7 +23,7 @@ function sampleFields(options) {
     schema.required.map((k) => [
       k,
       k +
-        (k === 'personal' ? '[입력한 상황]' : k === 'cross' ? '사주와 ' + plan.sky.positions.slice(0, 2).join(' ') : '') +
+        (k === 'personal' ? '[입력한 상황]' : k === 'cross' ? '사주 일간과 ' + plan.sky.positions.slice(0, 2).join(' ') : '') +
         (k === 'structureReading' ? plan.markerNames.join(' ') + ' 삼형 ' : ' ') +
         '검토할 수 있는 사례입니다. '.repeat(k.startsWith('time') ? 6 : 20),
     ]),

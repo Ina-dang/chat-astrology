@@ -79,6 +79,20 @@ export function annualBasis(row) {
   const cycle = row.cycle ? koreanPair(row.cycle) + ' 대운' : '대운 미적용';
   return row.label + '년 · ' + koreanPair(row.gan) + ' 세운 · ' + row.god + ' · ' + cycle;
 }
+function annualIssue(text, row) {
+  if (!row) return;
+  if ([...text.matchAll(/(\d{4})\s*년/g)].some(([, label]) => label !== row.label))
+    return '이 해와 다른 연도를 제외하고 해당 연도만 설명';
+  for (const [, pair, unit] of text.matchAll(/([갑을병정무기경신임계][자축인묘진사오미신유술해])\s*(년|대운|세운)/g)) {
+    const expected = unit === '대운' ? row.cycle : row.gan;
+    if (!expected || koreanPair(expected) !== pair) return '해당 연도의 세운과 대운을 계산표에 맞춰 설명';
+  }
+  for (const [, pillar, relation] of text.matchAll(/([연년월일시]주)(?:의|와|에)?\s*([충형파해](?:·[충형파해])*)(?=[\s이가을를과와도은는.,]|까지|부터|$)/g)) {
+    const matches = row.links.filter((x) => x.startsWith(pillar.replace('연', '년') + ' '));
+    if (relation.split('·').some((term) => !matches.some((link) => link.endsWith(' ' + term))))
+      return '해당 세운과 각 기둥의 관계를 그해 links에서만 확인하고 추측한 합충을 제외';
+  }
+}
 export function fieldPlan(summary) {
   const fields = {
     overview: '전체 흐름과 반례',
@@ -87,7 +101,7 @@ export function fieldPlan(summary) {
     comparison: '관점별 근거와 유보 사유',
     guidance: summary.context
       ? '개인 일정과 의사결정 순서는 personal에서만 제시한다. 여기서는 누구나 할 수 있는 관찰 질문과 확인 방법만 쓴다.'
-      : '이번 주에 할 작은 실험, 계속할 조건과 바꿀 조건. 지원·계약 같은 기회는 실제 조건이 맞을 때 검토한다.',
+      : '이번 주에 할 작은 실험과 계속하거나 바꿀 조건. 실제 기회가 있으면 무엇을 먼저 확인할지 설명한다.',
     verdict: '핵심 한 문장',
     limitation: '불확실성과 검증 한계',
   };
@@ -170,7 +184,9 @@ export function review(value, fields, summary) {
     const str =
       typeof value?.[key] === 'string' ? value[key].trim().replace(/\[\s*높음\s*\]/g, '[보통]') : '';
     const slot = /^time\d+$/.test(key) ? summary.slots[Number(key.slice(4))] : null;
-    const annual = /^(yearReading|annual\d+)$/.test(key);
+    const annual = /^(yearReading|annual\d+)$/.test(key)
+      ? annualIssue(str, summary.years?.[key === 'yearReading' ? 0 : Number(key.slice(6))])
+      : undefined;
     const source = str && sourceIssue(key, str, summary);
     if (!str) issues[key] = '누락된 항목을 작성';
     else if (source) issues[key] = source;
@@ -179,9 +195,7 @@ export function review(value, fields, summary) {
     else if (/(억부|조후|통관|병약)(?:용신)?(?:은|는|이|가|으로|로|에서|\s|[·:：])/.test(str) &&
       summary.structure?.choices?.length)
       issues[key] = '학설별 판단은 계산표에만 표시. 학설 이름을 빼고 생활에서의 의미를 설명';
-    else if (annual && (/\d{4}년|\d+세/.test(str) ||
-      /[갑을병정무기경신임계][자축인묘진사오미신유술해](?:년|\s*(?:대운|세운))/.test(str)))
-      issues[key] = '다른 해와 혼동하지 않도록 연도·나이·간지 이름을 제외하고 해당 해의 의미만 설명';
+    else if (annual) issues[key] = annual;
     else if (
       summary.structure?.synthesis &&
       summary.structure.synthesis.items.some(
@@ -213,9 +227,9 @@ export function review(value, fields, summary) {
     });
     if (
       anchors.length < Math.min(2, summary.sky.positions.length) ||
-      !/(일간|월지|월령|기운|사주|원국|비견|십성)/.test(clean.cross)
+      !/(일간|월지|월령|비견|십성|일주|신강|신약|겁재|[정편][관인재]|식신|상관|오행|통근)/.test(clean.cross)
     )
-      issues.cross = '사주 근거와 제공한 천체 이름·별자리 두 쌍을 함께 명시';
+      issues.cross = '일간이나 월지 등 구체적인 사주 근거와 천체 이름·별자리 두 쌍을 함께 명시';
   }
   if (summary.context && clean.personal && !clean.personal.includes('[입력한 상황]'))
     issues.personal = '[입력한 상황]과 해석을 분리해 표시';
