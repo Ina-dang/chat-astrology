@@ -1,4 +1,5 @@
 import { natal } from './_stars.js';
+import { annualBasis } from './_readingPlan.js';
 
 const signs = '양 황소 쌍둥이 게 사자 처녀 천칭 전갈 사수 염소 물병 물고기'.split(' ');
 const names = {
@@ -99,10 +100,9 @@ export function references(summary) {
       ...s.synthesis.items.map((x) => x.element + ' · ' + x.role + ' · ' + x.reason),
     ],
     yearReading: [
-      summary.year + '년 · ' + yearBasis + ' (7월 기준)',
-      ...years[0].links,
-      years[0].cycle?.trim(),
-    ].filter(Boolean),
+      '각 해의 대운은 7월 1일 기준이에요.',
+      ...years.map((row) => [annualBasis(row), ...row.links, row.cycle?.trim()].filter(Boolean).join(' · ')),
+    ],
     personality: [core, s.strength],
     career: ['월간 ' + pillars[1].tenGodStem, '월지 본기 ' + pillars[1].hidden[0][1], s.pattern],
     money: pillars.map((p) => p.label + ' · ' + [p.tenGodStem, ...p.hidden.map((x) => x[1])].join(' / ')),

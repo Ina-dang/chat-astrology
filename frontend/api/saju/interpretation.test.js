@@ -24,8 +24,7 @@ function sampleFields(options) {
       k,
       k +
         (k === 'personal' ? '[입력한 상황]' : k === 'cross' ? '사주와 태양 달 상승점 금성 화성' : '') +
-        (k === 'structureReading' ? plan.markerNames.join(' ') : k === 'yearReading' ? plan.yearBasis : '') +
-        ' 억부 조후 통관 병약 삼형 ' +
+        (k === 'structureReading' ? plan.markerNames.join(' ') + ' 삼형 ' : ' ') +
         '검토할 수 있는 사례입니다. '.repeat(k.startsWith('time') ? 6 : 20),
     ]),
   );
@@ -269,7 +268,7 @@ test('budgets all chapters on the first call and repairs only missing evidence e
   process.env.OPENAI_API_KEY = 'test-key';
   const mock = vi.fn(async (_, opts) => {
     if (JSON.parse(JSON.parse(opts.body).input).repair) return responseFor(sampleFields(opts));
-    return responseFor({ ...sizedReading(opts, 3300), cross: '별자리 근거 누락', yearReading: '간지 누락' });
+    return responseFor({ ...sizedReading(opts, 3300), cross: '별자리 근거 누락', yearReading: '1950년으로 변경' });
   });
   vi.stubGlobal('fetch', mock);
   const res = await request({
@@ -280,7 +279,7 @@ test('budgets all chapters on the first call and repairs only missing evidence e
   expect(res.body.data.quality).toMatchObject({ attempts: 2, repaired: true, complete: true });
   const [first, retry] = mock.mock.calls.map(([, opts]) => JSON.parse(opts.body));
   const schema = first.text.format.schema;
-  expect(schema.required).toHaveLength(22);
+  expect(schema.required).toEqual(expect.arrayContaining(['cross', 'personal', 'annual1', 'annual4']));
   for (const key of schema.required) expect(schema.properties[key].description).toMatch(/약 \d+자/);
   expect(retry.text.format.schema.required.sort()).toEqual(['cross', 'yearReading']);
   expect(retry.instructions).not.toContain('4000~6000');
@@ -288,14 +287,14 @@ test('budgets all chapters on the first call and repairs only missing evidence e
 test('does not accept a longer revision that fails the same check or retry a third time', async () => {
   process.env.OPENAI_API_KEY = 'test-key';
   const mock = vi.fn(async (_, opts) => {
-    if (JSON.parse(JSON.parse(opts.body).input).repair) return responseFor({ yearReading: '미확인'.repeat(400) });
-    return responseFor({ ...sizedReading(opts, 3000), yearReading: '기존 해설' });
+    if (JSON.parse(JSON.parse(opts.body).input).repair) return responseFor({ structureReading: '미확인'.repeat(400) });
+    return responseFor({ ...sizedReading(opts, 3000), structureReading: '기존 해설' });
   });
   vi.stubGlobal('fetch', mock);
   const input = { ...validInput, depth: 'focus', topic: 'career' };
   const res = await request(input);
   expect(res.body.data.quality).toMatchObject({ complete: false, attempts: 2, repaired: false });
-  expect(res.body.data.yearReading).toBe('기존 해설');
+  expect(res.body.data.structureReading).toBe('기존 해설');
   expect(mock).toHaveBeenCalledTimes(2);
   expect((await request(input)).body.usage.cached).toBe(false);
 });

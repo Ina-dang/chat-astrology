@@ -58,6 +58,7 @@ describe.each(cases)('reading for $birth at $birthTime', (input) => {
     expect(annual.filter((x) => x.stage === '절입월')).toHaveLength(3);
     const summary = {
       depth: 'deep',
+      years: f.years,
       slots,
       topic: 'general',
       structure: s,
@@ -70,13 +71,21 @@ describe.each(cases)('reading for $birth at $birthTime', (input) => {
       Object.keys(fields).map((k) => [
         k,
         k +
-          ' 억부 조후 통관 병약 삼형 ' +
+          ' 삼형 ' +
           '실제로 이 판단이 맞는지 기록해 보세요. '.repeat(k.startsWith('time') ? 4 : 13),
       ]),
     );
     const reviewed = review(sample, fields, summary);
     expect(reviewed.issues).toEqual({});
     const final = renderReading(reviewed, summary);
+    expect(final.yearReading.split('\n\n')).toHaveLength(5);
+    f.years.forEach((row, i) => {
+      expect(final.yearReading.split('\n\n')[i]).toContain(row.label + '년 · ' + koreanPair(row.gan));
+    });
+    for (const c of s.choices) {
+      const section = final.balanceReading.split('\n\n').find((x) => x.startsWith(c.method));
+      expect(section).toContain('→ ' + (c.element ? c.element + ' 후보' : '판단 유보'));
+    }
     for (const row of slots)
       expect(final.timing).toContain(row.label + '년 · ' + row.stage + ' · ' + row.age + '세');
     for (const key of ['love', 'money', 'personality', 'career']) expect(final[key]).toBeTruthy();
@@ -84,6 +93,17 @@ describe.each(cases)('reading for $birth at $birthTime', (input) => {
     if (input.timeUnknown) expect(s.synthesis.primary).toBeNull();
     if (s.strength === '신강 후보') expect(s.synthesis.primary).not.toBe(dayMaster.element);
   });
+});
+test('keeps calculated judgements and annual gaps visible after invalid or missing model output', () => {
+  const { structure, fortune } = calculateSaju(base);
+  const summary = { structure, years: fortune.years, slots: [], markerNames: [], depth: 'deep' };
+  const wrong = { balanceReading: '병약은 유보가 맞습니다.', annual1: '2039년 해설', annual2: '가을에 점검' };
+  const reviewed = review(wrong, wrong, summary);
+  expect(Object.keys(reviewed.issues)).toEqual(['balanceReading', 'annual1']);
+  const final = renderReading(reviewed, summary);
+  expect(final.balanceReading).not.toContain('유보가 맞습니다');
+  expect(final.yearReading.split('\n\n')[1]).toContain('확인이 필요');
+  expect(final.yearReading.split('\n\n')[2]).toContain('가을에 점검');
 });
 test('uses conditional roles when climate and strength disagree and never recommends an excess as support', () => {
   const results = cases.map((input) => calculateSaju({ ...base, ...input }));

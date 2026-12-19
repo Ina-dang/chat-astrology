@@ -11,7 +11,7 @@ import { MasterKey, BalanceGuide, MarkerGuide } from './SajuGuide';
 import { TimeReport, type Comparison } from './TimeReport';
 import { ReadingGuide, Glossed, Term } from '@/components/reading/ReadingGuide';
 const sajuStorageKey = 'saju.input.v1';
-const interpretationStoragePrefix = 'saju.interpretation.v14';
+const interpretationStoragePrefix = 'saju.interpretation.v17';
 
 type SajuInput = Birth;
 
@@ -697,7 +697,7 @@ const SajuResultPage = () => {
                     ['사주와 별자리 함께 읽기', interpretation.cross, 'cross'],
                     ['원국과 신살의 의미', interpretation.structureReading, 'structureReading'],
                     ['나에게 필요한 기운', interpretation.balanceReading, 'balanceReading'],
-                    ['기준 연도와 대운', interpretation.yearReading, 'yearReading'],
+                    ['기준 연도부터 5년의 흐름', interpretation.yearReading, 'yearReading'],
                     ['성격과 반복되는 선택', interpretation.personality, 'personality'],
                     ['일과 직업', interpretation.career, 'career'],
                     ['돈과 자원 관리', interpretation.money, 'money'],

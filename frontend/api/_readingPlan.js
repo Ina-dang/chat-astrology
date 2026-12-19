@@ -54,6 +54,29 @@ export function selectPeriods(f, topic) {
   return [...selected.values()].sort((a, b) => a.label.localeCompare(b.label, 'ko', { numeric: true }));
 }
 export const isLong = (depth) => ['deep', 'focus'].includes(depth);
+
+// Keep calculated labels out of free text. A model can explain a choice but cannot change it.
+const lenses = {
+  억부용신: '내 힘을 덜거나 보태는 관점',
+  조후용신: '계절의 온도와 습도를 맞추는 관점',
+  통관용신: '부딪히는 두 기운을 잇는 관점',
+  병약용신: '한쪽으로 몰린 기운을 줄이는 관점',
+};
+function balanceBasis(structure) {
+  return [
+    ...structure.choices.map(({ method, element, reason }) =>
+      method + ' · ' + lenses[method] + ' → ' + (element ? element + ' 후보' : '판단 유보') + '\n' + reason,
+    ),
+    '종합 판단 · ' + structure.synthesis.items.map((x) => x.element + ' ' + x.role).join(' / '),
+    structure.synthesis.explanation,
+  ].join('\n\n');
+}
+
+const annualKey = (index) => index === 0 ? 'yearReading' : 'annual' + index;
+export function annualBasis(row) {
+  const cycle = row.cycle ? koreanPair(row.cycle) + ' 대운' : '대운 미적용';
+  return row.label + '년 · ' + koreanPair(row.gan) + ' 세운 · ' + row.god + ' · ' + cycle;
+}
 export function fieldPlan(summary) {
   const fields = {
     overview: '전체 흐름과 반례',
@@ -82,10 +105,11 @@ export function fieldPlan(summary) {
       '다음 신살 이름을 모두 쓰고 각각 쉬운 뜻과 적용 한계를 설명. ' +
       summary.markerNames.join('·');
     fields.balanceReading =
-      '억부·조후·통관·병약 각각의 후보 오행을 명시한다. element가 없으면 해당 방식은 유보라고 쓴다. 종합 판단은 synthesis.items의 오행별 역할을 그대로 사용한다. 조건부를 주의 기운 또는 기신으로 바꾸지 않는다. 상충과 생활 적용을 설명한다.';
-    fields.yearReading =
-      '기준 연도의 세운과 7월 기준 대운의 이름을 한글로 명시하고 구체적인 생활 장면으로 풀어 쓴다. ' +
-      summary.yearBasis;
+      '계산표는 서버가 제공한다. 학설 이름·오행 판정을 반복하지 말고 종합 판단을 적용할 장면, 반례, 검증 방법만 일상어로 설명한다.';
+    summary.years?.forEach((row, i) => {
+      fields[annualKey(i)] =
+        annualBasis(row) + ' · years[' + i + ']에만 근거해 전후와 다른 점, 기회와 주의점, 확인할 행동을 쓴다. 연도·간지·나이는 서버 제목으로만 표시.';
+    });
   }
   if (summary.sky)
     fields.cross =
@@ -98,7 +122,8 @@ export function fieldPlan(summary) {
       row.stage + ' · ' + row.scope + ' · 행동 하나와 관찰 기준. 연도·나이·간지는 본문에서 제외';
   });
   if (isLong(summary.depth)) {
-    const budgets = { verdict: 60, limitation: 140, structureReading: 400, balanceReading: 420, yearReading: 340 };
+    const budgets = { verdict: 60, limitation: 140, structureReading: 360, balanceReading: 220 };
+    summary.years?.forEach((_, i) => { budgets[annualKey(i)] = i ? 160 : 230; });
     if (summary.sky) budgets.cross = 360;
     if (summary.context) budgets.personal = 440;
     summary.slots.forEach((_, i) => { budgets['time' + i] = 110; });
@@ -128,11 +153,18 @@ export function review(value, fields, summary) {
     const str =
       typeof value?.[key] === 'string' ? value[key].trim().replace(/\[\s*높음\s*\]/g, '[보통]') : '';
     const slot = /^time\d+$/.test(key) ? summary.slots[Number(key.slice(4))] : null;
+    const annual = /^(yearReading|annual\d+)$/.test(key);
     if (!str) issues[key] = '누락된 항목을 작성';
     else if ((key !== 'personal' || !summary.context) && /\[\s*입력한\s*상황\s*\]/.test(str))
       issues[key] = '개인 상황과 그 출처 표시를 제외하고 계산 근거와 가상 사례로만 작성';
+    else if (/(억부|조후|통관|병약)(?:용신)?(?:은|는|이|가|으로|로|에서|\s|[·:：])/.test(str) &&
+      summary.structure?.choices?.length)
+      issues[key] = '학설별 판단은 계산표에만 표시. 학설 이름을 빼고 생활에서의 의미를 설명';
+    else if (annual && (/\d{4}년|\d+세/.test(str) ||
+      /[갑을병정무기경신임계][자축인묘진사오미신유술해](?:년|\s*(?:대운|세운))/.test(str)))
+      issues[key] = '다른 해와 혼동하지 않도록 연도·나이·간지 이름을 제외하고 해당 해의 의미만 설명';
     else if (
-      key === 'balanceReading' &&
+      summary.structure?.synthesis &&
       summary.structure.synthesis.items.some(
         (item) =>
           item.role === '조건부' &&
@@ -169,11 +201,6 @@ export function review(value, fields, summary) {
     const missing = summary.markerNames.filter((name) => !clean.structureReading?.includes(name));
     if (missing.length)
       issues.structureReading = '보조 상징의 한계를 설명하고 실제 이름 명시 · ' + missing.join(', ');
-    if (clean.yearReading && summary.yearNames.some((x) => !clean.yearReading.includes(x)))
-      issues.yearReading = '다음 이름을 한글로 명시 · ' + summary.yearBasis;
-    const expected = summary.structure.choices;
-    if (clean.balanceReading && expected.some((c) => !clean.balanceReading.includes(c.method.slice(0, 2))))
-      issues.balanceReading = '억부·조후·통관·병약 네 가지를 각각 명시';
     if (
       clean.structureReading &&
       summary.structure.relations.some((x) => x.endsWith('삼형')) &&
@@ -195,6 +222,19 @@ export function qualityNotices(reviewed) {
 }
 export function renderReading(reviewed, summary) {
   const data = { ...reviewed.clean };
+  if (isLong(summary.depth)) {
+    const basis = balanceBasis(summary.structure);
+    data.balanceReading = basis + (data.balanceReading ? '\n\n생활에 적용하기\n' + data.balanceReading : '');
+    if (summary.years?.length) {
+      const rows = summary.years.map((row, i) => {
+        const key = annualKey(i);
+        const reading = data[key];
+        delete data[key];
+        return annualBasis(row) + '\n' + (reading || '이 해의 해석은 확인이 필요합니다.');
+      });
+      data.yearReading = rows.join('\n\n');
+    }
+  }
   const lines = summary.slots.map((r, i) => {
     const key = 'time' + i;
     const reading = data[key];
