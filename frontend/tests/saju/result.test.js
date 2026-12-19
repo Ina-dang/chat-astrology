@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
-import handler from './result.js';
-import { handleSajuRequest } from '../_tools.js';
+import handler from '../../api/saju/result.js';
+import { handleSajuRequest } from '../../api/_tools.js';
 import { handleSajuRequest as developmentHandler } from '../../../backend/tools.js';
 
 async function request(body, method = 'POST') {

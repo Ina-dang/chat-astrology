@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
-import handler from './health.js';
+import handler from '../api/health.js';
 
 function request(method) {
   const response = {

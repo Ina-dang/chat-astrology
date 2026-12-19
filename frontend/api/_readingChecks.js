@@ -34,6 +34,14 @@ const placement = new RegExp(
   '(' + point + ')(?:은|는|이|가|의)?\\s*(?:(양|황소|쌍둥이|게|사자|처녀|천칭|전갈|사수|염소|물병|물고기)자리)?(?:\\s*(\\d+)하우스)?',
   'g',
 );
+export function matchingPositions(text, sky) {
+  const matches = new Set();
+  for (const [, name, sign] of text.matchAll(placement)) {
+    if (sign && sky.positions.some((row) => row.split(' ')[0] === name && row.split(' ')[1] === sign + '자리'))
+      matches.add(name);
+  }
+  return matches.size;
+}
 function skyIssue(text, sky) {
   if (/(?:원국|사주)(?:의|에서의|에서|에 있는)?\s*(?:상승점|중천|북교점|태양|달의 위치|하우스)/.test(text))
     return '상승점 등은 출생 차트의 근거로 표시하고 사주에서는 실제 일간과 십성을 사용';
@@ -59,12 +67,53 @@ function pillarIssue(text, pillars) {
     if (pillar && pillar.tenGodStem !== god && !pillar.hidden.some(([, name]) => name === god))
       return '해당 기둥의 윗글자와 숨은 글자에 없는 십성을 제외';
   }
+  for (const [, label, god] of text.matchAll(/([연년월일시]주)(?:의|에|에는|는|가)?\s*(비견|겁재|식신|상관|정재|편재|정관|편관|정인|편인)(?![가-힣]*없)/g)) {
+    const pillar = pillars?.find((p) => p.label === label.replace('연', '년'));
+    if (pillar && pillar.tenGodStem !== god && !pillar.hidden.some(([, name]) => name === god))
+      return '계산에 없는 기둥과 십성의 조합을 제외';
+  }
+}
+
+const gods = '비견|겁재|식신|상관|정재|편재|정관|편관|정인|편인';
+const godAt = new RegExp('([연년월일시][간지])(?:의|은|는|이|가)?\\s*(?:본기|천간|십성)?(?:은|는|이|가)?\\s*(' + gods + ')', 'g');
+function chartIssue(text, summary) {
+  if (summary.timeKnown === false &&
+      /시[주지](?:의|에|는|가|에는)?\s*(?:[갑을병정무기경신임계][목화토금수]|정관|편관|비견|겁재|식신|상관|정재|편재|정인|편인|통근|충·|형·)/.test(text))
+    return '시각이 없어 시주와 시지의 속성을 판단할 수 없음';
+  for (const [, stem] of text.matchAll(/일간(?:은|이|의)?\s*(갑목|을목|병화|정화|무토|기토|경금|신금|임수|계수)/g)) {
+    if (summary.dayMaster && stem !== summary.dayMaster.name + summary.dayMaster.element)
+      return '일간의 이름과 오행을 계산값에 맞춰 설명';
+  }
+  for (const [, label, god] of text.matchAll(godAt)) {
+    const p = summary.pillars?.find((x) => x.label[0] === label[0].replace('연', '년'));
+    if (!p || label === '일간') continue;
+    if (label[1] === '간' ? p.tenGodStem !== god : !p.hidden.some(([, name]) => name === god))
+      return '천간과 지장간의 십성을 섞지 말고 해당 위치의 계산값만 사용';
+  }
+  for (const [, element, n] of text.matchAll(/(?:겉글자|겉에 드러난|표면의)\s*(?:중\s*)?([목화토금수])(?:은|는|이|가)?\s*(\d+)개/g)) {
+    if (summary.visibleElements && summary.visibleElements[element] !== Number(n))
+      return '겉에 표시된 오행 수는 visibleElements의 값으로만 설명';
+  }
+  if (summary.structure?.strength && /(?:일간|원국|사주)(?:은|는|이|가)?\s*(?:매우\s*)?신[강약](?:한|하다|합니다|입니다|으로)/.test(text)) {
+    const claim = text.match(/신[강약](?=한|하다|합니다|입니다|으로)/)?.[0];
+    if (!summary.structure.strength.includes(claim)) return '강약 판정이나 판단 유보를 계산 결과와 동일하게 유지';
+  }
+}
+
+export function yearClaim(text, row) {
+  const claim = new RegExp('(세운|그해|이 해|올해)(?:의)?\\s*(천간|지지 본기|윗글자|아래 글자)?(?:은|는|이|가)?\\s*(' + gods + ')', 'g');
+  for (const [, , part, name] of text.matchAll(claim)) {
+    const expected = ['지지 본기', '아래 글자'].includes(part) ? row.branchGod : row.god;
+    if (expected && expected !== name) return '세운의 윗글자와 지지 본기의 십성을 구분해 해당 해의 자료만 사용';
+  }
+  if (row.age < 19 && /연봉|이직|대출|창업|취업|부동산|결혼|배우자|재테크/.test(text))
+    return '해당 연도에는 학교·가족·친구와의 경험을 중심으로 작성';
 }
 
 // Only use deterministic checks here. Never put a user's input into a repair reason or log.
 export function sourceIssue(key, text, summary) {
   const { sky, context } = summary;
-  const pillar = pillarIssue(text, summary.pillars);
+  const pillar = pillarIssue(text, summary.pillars) ?? chartIssue(text, summary);
   if (pillar) return pillar;
   const astro = key === 'cross' || key.startsWith('sky');
   if (astro && sky) {

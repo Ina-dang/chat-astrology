@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
-import { transitReading } from './_transitReadings.js';
+import { transitReading } from '../api/_transitReadings.js';
 
 test('each supported transit has its own text, including both returns', () => {
   const seen = new Set();

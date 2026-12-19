@@ -1,4 +1,4 @@
-import { skySections, sourceIssue } from './_readingChecks.js';
+import { matchingPositions, skySections, sourceIssue, yearClaim } from './_readingChecks.js';
 import { distinctSentences, repeatedPassages, yearFocus } from './_readingVariety.js';
 
 const stems = '甲乙丙丁戊己庚辛壬癸',
@@ -83,6 +83,8 @@ export function annualBasis(row) {
 }
 function annualIssue(text, row) {
   if (!row) return;
+  const issue = yearClaim(text, row);
+  if (issue) return issue;
   if ([...text.matchAll(/(\d{4})\s*년/g)].some(([, label]) => label !== row.label))
     return '이 해와 다른 연도를 제외하고 해당 연도만 설명';
   for (const [, pair, unit] of text.matchAll(/([갑을병정무기경신임계][자축인묘진사오미신유술해])\s*(년|대운|세운)/g)) {
@@ -97,21 +99,21 @@ function annualIssue(text, row) {
 }
 export function fieldPlan(summary) {
   const fields = {
-    overview: '전체 흐름과 반례',
-    strengths: '강점과 활용 장면',
-    balance: '약점과 반복되는 패턴',
-    comparison: '관점별 근거와 유보 사유',
+    overview: '두 선택이 맞서는 짧은 장면과 핵심 성향 한 가지',
+    strengths: '남들이 지나치는 문제를 발견하거나 도울 때의 구체적인 행동',
+    balance: '좋은 의도가 역효과를 내는 순간과 미리 알아챌 신호',
+    comparison: '같은 행동을 다르게 해석할 가능성 두 가지와 둘을 가릴 관찰 질문',
     guidance: summary.context
       ? '개인 일정과 의사결정 순서는 personal에서만 제시한다. 여기서는 누구나 할 수 있는 관찰 질문과 확인 방법만 쓴다.'
       : '이번 주에 할 작은 실험과 계속하거나 바꿀 조건. 실제 기회가 있으면 무엇을 먼저 확인할지 설명한다.',
-    verdict: '핵심 한 문장',
+    verdict: '다른 사람에게 그대로 적용하기 어려운 행동의 모순을 한 문장으로. 상투적인 경고나 사주 용어로 시작하지 않는다.',
     limitation: '불확실성과 검증 한계',
   };
   if (isLong(summary.depth)) {
     if (summary.topic === 'general') {
-      fields.personality = '성격 · 결정 방식과 압박을 받을 때의 차이, 반대로 행동할 수 있는 조건';
+      fields.personality = '평소와 예상이 어긋났을 때의 속마음을 대비한다. 일인칭 혼잣말 한 줄을 가상 예시로 포함한다.';
       fields.career = '직업 · 실제 직업을 추측하지 말고 상반된 업무 환경 두 가지와 적성을 확인할 작업 예시를 제시한다. 시기별 취업 가능성은 단정하지 않는다.';
-      fields.money = '재물 · 정당한 보상으로 이어지는 과정과 놓치기 쉬운 시간·비용, 검증할 지표';
+      fields.money = '재물 · 시간을 들여 익힌 것이 어떤 과정을 거쳐 보상으로 이어지는지, 대가를 못 받는 조건과 비교한다. 실제 소득은 추정하지 않는다.';
       fields.love =
         '연애 · 끌림과 편안함, 서로의 경계와 갈등을 조율하는 실제 대화 예시. 관계 상태를 추정하지 마라';
     } else {
@@ -237,12 +239,8 @@ export function review(value, fields, summary) {
   }
   const chars = Object.values(clean).join('').length;
   if (summary.sky && clean.cross) {
-    const anchors = summary.sky.positions.filter((p) => {
-      const [name, sign] = p.split(' ');
-      return clean.cross.includes(name) && clean.cross.includes(sign);
-    });
     if (
-      anchors.length < Math.min(2, summary.sky.positions.length) ||
+      matchingPositions(clean.cross, summary.sky) < Math.min(2, summary.sky.positions.length) ||
       !/(일간|월지|월령|비견|십성|일주|신강|신약|겁재|[정편][관인재]|식신|상관|오행|통근)/.test(clean.cross)
     )
       issues.cross = '일간이나 월지 등 구체적인 사주 근거와 천체 이름·별자리 두 쌍을 함께 명시';

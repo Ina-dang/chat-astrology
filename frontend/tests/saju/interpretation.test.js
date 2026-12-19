@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, expect, test, vi } from 'vitest';
-import handler from './interpretation.js';
+import handler from '../../api/saju/interpretation.js';
 
 const validInput = {
   calendarType: 'solar',

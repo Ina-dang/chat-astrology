@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { expect, test, describe } from 'vitest';
-import { calculateSaju } from '../_tools.js';
-import { selectPeriods, fieldPlan, review, renderReading, koreanPair } from '../_readingPlan.js';
-import { skyFacts } from '../_readingEvidence.js';
-import { skySections, sourceIssue } from '../_readingChecks.js';
+import { calculateSaju } from '../../api/_tools.js';
+import { selectPeriods, fieldPlan, review, renderReading, koreanPair } from '../../api/_readingPlan.js';
+import { skyFacts } from '../../api/_readingEvidence.js';
+import { skySections, sourceIssue } from '../../api/_readingChecks.js';
 
 const base = { calendarType: 'solar', birth: '2000-01-01', birthTime: '12:00', timeUnknown: false };
 test('accepts correct dates and catches a wrong annual link, year or cycle', () => {

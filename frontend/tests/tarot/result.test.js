@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
-import handler from './result.js';
-import { handleTarotRequest } from '../_tools.js';
+import handler from '../../api/tarot/result.js';
+import { handleTarotRequest } from '../../api/_tools.js';
 import { handleTarotRequest as developmentHandler } from '../../../backend/tools.js';
 import { createRequire } from 'node:module';
 

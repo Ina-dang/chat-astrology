@@ -3,6 +3,33 @@ import { expect, test } from 'vitest';
 import { calculateSaju } from '../api/_tools.js';
 import { review, fieldPlan } from '../api/_readingPlan.js';
 import { repeatedPassages, yearFocus } from '../api/_readingVariety.js';
+import { matchingPositions, sourceIssue, yearClaim } from '../api/_readingChecks.js';
+
+test('checks calculated facts both before and after the position word', () => {
+  const summary = {
+    dayMaster: { name: '병', element: '화' }, timeKnown: false,
+    visibleElements: { 토: 2 }, structure: { strength: '신약 후보' },
+    pillars: [{ label: '월주', tenGodStem: '정관', hidden: [['갑', '편인']] }],
+  };
+  for (const text of ['일간은 을목', '월간은 편인', '월지 정관', '시주 편재', '월주에 비견',
+    '상관이 월주에 있어', '겉글자 토가 3개', '사주는 신강합니다'])
+    expect(sourceIssue('overview', text, summary), text).toBeTruthy();
+  expect(sourceIssue('overview', '일간 병화, 월간 정관, 월지 편인, 시주는 알 수 없습니다.', summary)).toBeUndefined();
+});
+
+test('checks annual stem, branch and age independently', () => {
+  const row = { age: 15, god: '식신', branchGod: '정재' };
+  expect(yearClaim('세운의 천간은 식신, 이 해의 지지 본기는 정재', row)).toBeUndefined();
+  for (const text of ['세운 천간은 정재', '이 해의 지지 본기는 식신', '대출 계획'])
+    expect(yearClaim(text, row)).toBeTruthy();
+});
+
+test('requires two paired placements, not two planet and sign names in unrelated phrases', () => {
+  const sky = { positions: ['태양 양자리 4하우스', '달 황소자리 8하우스'] };
+  expect(matchingPositions('태양 양자리와 달은 황소자리', sky)).toBe(2);
+  expect(matchingPositions('태양과 달을 살펴요. 양자리와 황소자리', sky)).toBe(0);
+  expect(matchingPositions('태양 양자리, 태양 양자리', sky)).toBe(1);
+});
 
 test('removes an identical long sentence locally but retains the rest of each chapter', () => {
   const repeated = '작은 오해가 생겼을 때 무엇을 기대했는지 먼저 물어보세요.';
