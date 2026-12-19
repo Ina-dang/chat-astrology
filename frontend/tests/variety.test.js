@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
-import { calculateSaju } from '../_tools.js';
-import { review, fieldPlan } from '../_readingPlan.js';
-import { repeatedPassages, yearFocus } from '../_readingVariety.js';
+import { calculateSaju } from '../api/_tools.js';
+import { review, fieldPlan } from '../api/_readingPlan.js';
+import { repeatedPassages, yearFocus } from '../api/_readingVariety.js';
 
 test('removes an identical long sentence locally but retains the rest of each chapter', () => {
   const repeated = '작은 오해가 생겼을 때 무엇을 기대했는지 먼저 물어보세요.';
