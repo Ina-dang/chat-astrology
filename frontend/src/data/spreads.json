@@ -1,0 +1,48 @@
+{
+  "positions": {
+    "one": ["focus"],
+    "three": ["past", "present", "future"],
+    "choice": ["criterion", "benefitA", "costA", "benefitB", "costB"],
+    "relationship": ["me", "other", "bond", "distance", "talk"],
+    "career": ["work", "skill", "barrier", "resource", "move"],
+    "celtic": [
+      "situation",
+      "challenge",
+      "root",
+      "recent",
+      "goal",
+      "near",
+      "attitude",
+      "surrounding",
+      "hope",
+      "outcome"
+    ]
+  },
+  "labels": {
+    "criterion": "선택의 기준",
+    "benefitA": "A의 가능성",
+    "costA": "A의 부담",
+    "benefitB": "B의 가능성",
+    "costB": "B의 부담",
+    "me": "나의 기대",
+    "other": "확인할 상대의 관점",
+    "bond": "이어 주는 힘",
+    "distance": "거리감의 원인",
+    "talk": "대화의 실마리",
+    "work": "현재 업무",
+    "skill": "나의 강점",
+    "barrier": "걸림돌",
+    "resource": "활용할 자원",
+    "move": "다음 행동",
+    "situation": "현재 상황",
+    "challenge": "가로막는 과제",
+    "root": "뿌리와 배경",
+    "recent": "최근의 영향",
+    "goal": "의식하는 목표",
+    "near": "가까운 변화",
+    "attitude": "나의 태도",
+    "surrounding": "주변 환경",
+    "hope": "기대와 두려움",
+    "outcome": "가능한 결말"
+  }
+}

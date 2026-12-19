@@ -14,7 +14,9 @@ import {
   readReading,
   Reading,
   spreadPositions,
+  spreadTitles,
 } from './tarot';
+import { CardCompanion } from './CardCompanion';
 
 interface ResultCard {
   id: CardId;
@@ -79,7 +81,9 @@ function SpreadGuide({ reading }: { reading: Reading }) {
         <>
           {reading.spread === 'one'
             ? '한 장으로 지금의 핵심을 살펴봐요.'
-            : '왼쪽부터 과거와 현재, 앞으로의 가능성을 읽어요.'}
+            : reading.spread === 'three'
+              ? '왼쪽부터 과거와 현재, 앞으로의 가능성을 읽어요.'
+              : spreadTitles[reading.spread] + ' · 뽑은 순서대로 각 자리의 뜻을 따라가세요.'}
           <br />
           {directions.has('upright') && (
             <>
@@ -96,7 +100,7 @@ function SpreadGuide({ reading }: { reading: Reading }) {
         </>
       ) : (
         <>
-          {reading.spread === 'one' ? '원 카드' : '쓰리 카드'} <Term name="스프레드" /> · Rider–Waite–Smith
+          {spreadTitles[reading.spread]} <Term name="스프레드" /> · Rider–Waite–Smith
         </>
       )}
     </p>
@@ -198,7 +202,11 @@ const TarotResultPage = () => {
                 <>
                   {result.summary && (
                     <section className="SpreadReading">
-                      <h3>세 장을 함께 읽으면</h3>
+                      <h3>
+                        {reading.spread === 'three'
+                          ? '세 장을 함께 읽으면'
+                          : spreadTitles[reading.spread] + ' 함께 읽기'}
+                      </h3>
                       <p>{result.summary}</p>
                     </section>
                   )}
@@ -215,7 +223,8 @@ const TarotResultPage = () => {
                       .join('\n\n')}
                     url={new URL('/tarot', window.location.origin).toString()}
                   />
-                  {result.spread === 'three' &&
+                  <CardCompanion reading={reading} cards={result.cards} />
+                  {result.spread !== 'one' &&
                     result.cards.map((card) => <CardReading key={card.position} card={card} />)}
                   <details className="TarotSource">
                     <summary>카드 데이터 출처</summary>

@@ -12,6 +12,30 @@ beforeEach(() => {
   vi.spyOn(Math, 'random').mockReturnValue(0.9);
 });
 afterEach(() => vi.restoreAllMocks());
+test('keeps a private question off the wire and reads all ten Celtic positions', async () => {
+  const post = vi.spyOn(axios, 'post').mockImplementation(async (_url, body) => {
+    let data;
+    await handler(
+      { method: 'POST', body },
+      {
+        json: (value) => {
+          data = value;
+        },
+      },
+    );
+    return { data };
+  });
+  const user = userEvent.setup();
+  render(flow());
+  await user.click(screen.getByLabelText(/켈틱 크로스/));
+  await user.type(screen.getByLabelText(/내 질문/), 'private question');
+  for (let i = 1; i <= 10; i++) await user.click(screen.getByRole('button', { name: i + '번째 카드 선택' }));
+  await user.click(screen.getByRole('button', { name: '풀이 보기' }));
+  expect(await screen.findByText('private question')).toBeVisible();
+  expect(JSON.stringify(post.mock.calls)).not.toContain('private question');
+  expect(sessionStorage.getItem(readingKey)).not.toContain('private question');
+  expect(screen.getByText(/켈틱 크로스 · 10장 함께 읽기/)).toBeVisible();
+}, 12000);
 
 const flow = (path = '/tarot') => (
   <MemoryRouter initialEntries={[path]}>
@@ -26,9 +50,19 @@ test('three-card selection survives rerenders, retry, back navigation and reload
   saveReading({ deck: cardIds, selected: [], spread: 'three' });
   let fail = true;
   const post = vi.spyOn(axios, 'post').mockImplementation(async (_url, body) => {
-    if (fail) { fail = false; throw new Error('offline'); }
+    if (fail) {
+      fail = false;
+      throw new Error('offline');
+    }
     let data;
-    await handler({ method: 'POST', body }, { json: (value) => { data = value; } });
+    await handler(
+      { method: 'POST', body },
+      {
+        json: (value) => {
+          data = value;
+        },
+      },
+    );
     return { data };
   });
   const user = userEvent.setup();
@@ -55,7 +89,9 @@ test('three-card selection survives rerenders, retry, back navigation and reload
   vi.spyOn(window, 'alert').mockImplementation(() => {});
   await user.click(copy);
   const shared = await navigator.clipboard.readText();
-  expect(shared).toMatch(/과거: 광대 · 역방향[\s\S]*현재: 마법사 · 역방향[\s\S]*앞으로의 흐름: 여사제 · 역방향/);
+  expect(shared).toMatch(
+    /과거: 광대 · 역방향[\s\S]*현재: 마법사 · 역방향[\s\S]*앞으로의 흐름: 여사제 · 역방향/,
+  );
   expect(shared).toContain('/tarot');
   expect(first).not.toBeVisible();
   expect(screen.getByRole('group', { name: '결과 공유' })).toHaveTextContent('풀이 나누기');
@@ -66,7 +102,9 @@ test('three-card selection survives rerenders, retry, back navigation and reload
   expect(screen.getByRole('heading', { name: '현재 · 마법사' }).closest('details').open).toBe(false);
   await user.click(summary);
   expect(first).not.toBeVisible();
-  expect(screen.getByText(/메이저 카드가 여러 장/)).toHaveTextContent(/발밑의 경고.*흩어진 재능.*말하지 않은 전제/);
+  expect(screen.getByText(/메이저 카드가 여러 장/)).toHaveTextContent(
+    /발밑의 경고.*흩어진 재능.*말하지 않은 전제/,
+  );
   const expected = {
     spread: 'three',
     cards: [
@@ -89,7 +127,14 @@ test('one-card spread completes with one stable reversed card', async () => {
   vi.spyOn(Math, 'random').mockReturnValue(0.9);
   vi.spyOn(axios, 'post').mockImplementation(async (_url, body) => {
     let data;
-    await handler({ method: 'POST', body }, { json: (value) => { data = value; } });
+    await handler(
+      { method: 'POST', body },
+      {
+        json: (value) => {
+          data = value;
+        },
+      },
+    );
     return { data };
   });
   const user = userEvent.setup();
@@ -117,10 +162,15 @@ test('missing or mismatched selections never display a reading', async () => {
     spread: 'one',
     selected: [{ id: 'FOOL', orientation: 'upright' }],
   });
-  post.mockResolvedValue({ data: { code: 'OK', data: {
-    spread: 'one',
-    cards: [{ id: 'SUN', orientation: 'upright', position: 'focus', interpretation: 'wrong reading' }],
-  } } });
+  post.mockResolvedValue({
+    data: {
+      code: 'OK',
+      data: {
+        spread: 'one',
+        cards: [{ id: 'SUN', orientation: 'upright', position: 'focus', interpretation: 'wrong reading' }],
+      },
+    },
+  });
   render(flow('/tarot/result'));
   await screen.findByRole('alert');
   expect(screen.queryByText('wrong reading')).not.toBeInTheDocument();
@@ -132,7 +182,10 @@ test('invalid saved data is discarded and every deck card has an image', async (
   saveReading({
     deck: cardIds,
     spread: 'three',
-    selected: [{ id: 'FOOL', orientation: 'upright' }, { id: 'FOOL', orientation: 'reversed' }],
+    selected: [
+      { id: 'FOOL', orientation: 'upright' },
+      { id: 'FOOL', orientation: 'reversed' },
+    ],
   });
   expect(readReading()).toBeNull();
   const reading = createReading();

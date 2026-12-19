@@ -2,6 +2,7 @@ import { balance } from './_balance.js';
 import { symbols, nature, periodSymbols } from './_symbols.js';
 import { fortuneDatas } from './_datas.js';
 import { readCard, readSpread } from './_tarot.js';
+import { positions as positionsBySpread, combinedReading } from './_additionalSpreads.js';
 import { createRequire } from 'node:module';
 import { LunarUtil, Solar } from 'lunar-typescript';
 import { mod, parseBirth, solarAt, solarClock, compareTimes } from './_birth.js';
@@ -481,7 +482,6 @@ async function handleTarotRequest(req, res) {
   }
 
   const body = req.body;
-  const positionsBySpread = { one: ['focus'], three: ['past', 'present', 'future'] };
   const positions = positionsBySpread[body?.spread];
   if (
     !body ||
@@ -528,7 +528,7 @@ async function handleTarotRequest(req, res) {
     data: {
       spread: body.spread,
       cards: data,
-      summary: body.spread === 'three' ? readSpread(data) : null,
+      summary: body.spread === 'three' ? readSpread(data) : combinedReading(body.spread, data),
       source: {
         deck: 'Rider-Waite-Smith 78 cards',
         keywords: 'Fortune Platform (MIT)',

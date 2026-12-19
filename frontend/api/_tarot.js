@@ -1,3 +1,4 @@
+import { labels } from './_additionalSpreads.js';
 // 나답서의 그림 해설과 방향별 주제·질문. 정방향 그림을 기준으로 묘사한다.
 const readings = {
   FOOL: {
@@ -393,6 +394,7 @@ const readings = {
 };
 
 const roles = {
+  ...Object.fromEntries(Object.entries(labels).map(([key,label])=>[key,'‘'+label+'’ 자리에서 살펴볼 주제는'])),
   focus: '지금 주목할 주제는',
   past: '지금까지 영향을 남긴 배경으로 살펴볼 주제는',
   present: '현재 선택의 중심에 놓인 주제는',
