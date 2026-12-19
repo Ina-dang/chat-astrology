@@ -276,7 +276,12 @@ function fortunes(info, eight, pillars) {
     { length: info.timeline ? 10 : 5 },
     (_, i) => lifetime[year + i - birthYear] ?? annualPeriod(year + i),
   );
-  for (const row of years) Object.assign(row, periodSymbols(pillars, row.gan));
+  for (const row of years) {
+    const mainStem = LunarUtil.ZHI_HIDE_GAN[row.gan[1]][0];
+    row.branchGod = tenGods[LunarUtil.SHI_SHEN[pillars[2].hanja[0] + mainStem]];
+    row.age = Number(row.label) - birthYear;
+    Object.assign(row, periodSymbols(pillars, row.gan));
+  }
   const months = Array.from({ length: 12 }, (_, i) => {
     const m = ((i + 1) % 12) + 1;
     return describe(

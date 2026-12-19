@@ -57,7 +57,7 @@ function readingInstructions(summary, repair) {
       '. 기준 연도는 ' +
       summary.year +
       '년.',
-    '빈 칭찬, 위로, 바넘식 양면 묘사, 운명론, 반복은 빼라. 좋은 조건과 불리한 조건을 구체적으로 나누고 반례도 제시한다.',
+    '빈 칭찬, 위로, 바넘식 양면 묘사, 운명론, 반복은 빼라. 같은 결론은 한 장에서만 풀어 쓴다. 문서화·기준 설정·정리 같은 조언을 모든 장에 돌려 쓰지 않는다. 반례는 해석이 달라질 때만 짚는다. 동일한 도입과 맺음말, 항목명 반복을 피한다.',
     summary.tone === 'roast'
       ? 'ROAST 10/10. 냉소적이고 매섭게 핵심을 찌르되 사람의 가치가 아닌 행동의 모순과 대가만 겨냥한다.'
       : summary.tone === 'warm'
@@ -248,7 +248,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 23 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 24 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(

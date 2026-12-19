@@ -1,4 +1,5 @@
 import { skySections, sourceIssue } from './_readingChecks.js';
+import { distinctSentences, repeatedPassages, yearFocus } from './_readingVariety.js';
 
 const stems = '甲乙丙丁戊己庚辛壬癸',
   branches = '子丑寅卯辰巳午未申酉戌亥';
@@ -77,7 +78,8 @@ function balanceBasis(structure) {
 const annualKey = (index) => index === 0 ? 'yearReading' : 'annual' + index;
 export function annualBasis(row) {
   const cycle = row.cycle ? koreanPair(row.cycle) + ' 대운' : '대운 미적용';
-  return row.label + '년 · ' + koreanPair(row.gan) + ' 세운 · ' + row.god + ' · ' + cycle;
+  return row.label + '년 · ' + koreanPair(row.gan) + ' 세운 · ' + row.god +
+    (row.branchGod ? ' / 지지 본기 ' + row.branchGod : '') + ' · ' + cycle;
 }
 function annualIssue(text, row) {
   if (!row) return;
@@ -125,8 +127,14 @@ export function fieldPlan(summary) {
     fields.balanceReading =
       '계산표는 서버가 제공한다. 학설 이름·오행 판정을 반복하지 말고 종합 판단을 적용할 장면, 반례, 검증 방법만 일상어로 설명한다.';
     summary.years?.forEach((row, i) => {
+      const { scene, secondary } = yearFocus(row);
+      const focus = row.age < 19 ? '학교·가족·친구 관계에서만 ' + scene :
+        row.age >= 65 ? '일상·취미·경험 나눔에서 ' + scene : scene;
+      const prior = i ? '앞 해의 ' + yearFocus(summary.years[i - 1]).title + '와 다른 선택을 묘사.' : '';
       fields[annualKey(i)] =
-        annualBasis(row) + ' · years[' + i + ']에만 근거해 전후와 다른 점, 기회와 주의점, 확인할 행동을 쓴다. 연도·간지·나이는 서버 제목으로만 표시.';
+        'years[' + i + '] · ' + row.god + '의 주제는 ' + focus + '. ' +
+        (secondary ? '아래 글자에서 보는 ' + secondary + '와 연결. ' : '') +
+        prior + ' 이 해만의 구체적인 선택과 결과를 두세 문장으로 쓴다. 연도·간지·십성 표는 서버에서 표시한다.';
     });
   }
   if (summary.sky) {
@@ -177,6 +185,8 @@ export function shape(fields) {
 }
 
 export function review(value, fields, summary) {
+  const seen = new Set();
+  const repeated = repeatedPassages();
   const clean = {},
     issues = {},
     used = new Set();
@@ -214,8 +224,14 @@ export function review(value, fields, summary) {
         (slot.age < 19 && /이직|취업|직장|직무|연봉|투자|계약|대출|결혼|배우자|창업|부동산|재테크/.test(str)))
     )
       issues[key] = slot.scope + ' · 연도와 나이를 쓰지 말 것';
+    else if (repeated(str)) issues[key] = '다른 장을 거의 그대로 반복한 본문을 이 장 고유의 장면으로 다시 작성';
     else {
-      clean[key] = str;
+      const distinct = distinctSentences(str, seen);
+      if (!distinct) {
+        issues[key] = '다른 장에 없는 구체적인 장면과 판단을 제시';
+        continue;
+      }
+      clean[key] = distinct;
       used.add(str);
     }
   }
@@ -278,7 +294,8 @@ export function renderReading(reviewed, summary) {
         const key = annualKey(i);
         const reading = data[key];
         delete data[key];
-        return annualBasis(row) + '\n' + (reading || '이 해의 해석은 확인이 필요합니다.');
+        return annualBasis(row) + '\n' + yearFocus(row).title + '\n' +
+          (reading || '이 해의 해석은 확인이 필요합니다.');
       });
       data.yearReading = rows.join('\n\n');
     }
