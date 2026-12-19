@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { afterEach, expect, test, vi } from 'vitest';
 import handler from '../../api/saju/interpretation.js';
+import { calculateSaju } from '../../api/_tools.js';
+import { annualBasis } from '../../api/_readingPlan.js';
 
 const validInput = {
   calendarType: 'solar',
@@ -63,6 +65,69 @@ afterEach(() => {
   delete process.env.OPENAI_MODEL;
   globalThis.__wolDamSajuRateLimits?.clear();
   globalThis.__wolDamSajuInterpretationCache?.clear();
+});
+
+// Only invented cases. Keep the provider mocked even when a local API key is present.
+const seoul = { lat: 37.5665, lon: 126.978, zone: 'Asia/Seoul' };
+const cases = [
+  ...Array.from({ length: 20 }, (_, i) => ({
+    birth: '1996-05-' + String(i + 1).padStart(2, '0'),
+    birthTime: i < 10 ? '01:20' : '21:30',
+    gender: i < 10 ? 'male' : 'female',
+    tone: ['warm', 'direct', 'objective', 'roast'][i % 4],
+  })),
+  { birth: '1988-06-19', birthTime: '14:30', gender: 'male', place: seoul },
+  { birth: '1964-02-29', birthTime: '', timeUnknown: true, gender: 'female' },
+  { birth: '2001-11-15', birthTime: '09:05', calendarType: 'lunar', gender: 'male', includeStars: true,
+    place: { lat: 35.1796, lon: 129.0756, zone: 'Asia/Seoul' } },
+  { birth: '2023-02-03', calendarType: 'lunar', leapMonth: true },
+  { birth: '2000-02-29', gender: 'female', birthTime: '23:35', dayStart: 23 },
+  { birth: '1980-01-01', birthTime: '00:01', solarTime: false },
+  { birth: '1955-11-20', birthTime: '12:20', gender: 'female' },
+  { birth: '2015-09-20', birthTime: '13:30', gender: 'male' },
+  { birth: '1994-06-03', place: { lat: 40.7128, lon: -74.006, zone: 'America/New_York' }, includeStars: true },
+  { birth: '1984-12-23', place: { lat: -33.87, lon: 151.21, zone: 'Australia/Sydney' }, includeStars: true },
+  { birth: '2006-08-25', birthTime: '08:15', gender: 'female', place: seoul, node: 'mean', includeStars: true },
+  { birth: '1974-09-19', birthTime: '12:00', gender: 'male', place: seoul, window: { before: 5, after: 5 }, includeStars: true },
+];
+test.each(cases)('checks the no-context provider contract for $birth, $birthTime', async (fixture) => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  const mock = vi.fn(async (_, opts) => responseFor(sampleFields(opts)));
+  vi.stubGlobal('fetch', mock);
+  const { includeStars = false, ...birth } = { ...validInput, ...fixture };
+  const chart = calculateSaju(birth);
+  const response = await request({ ...birth, includeStars, depth: 'deep' });
+  if (chart.uncertain) {
+    expect(response.body.code).toBe('TIME_REQUIRED');
+    expect(mock).not.toHaveBeenCalled();
+    return;
+  }
+  expect(response.statusCode).toBe(200);
+  expect(mock).toHaveBeenCalledTimes(1);
+  const sent = JSON.parse(mock.mock.calls[0][1].body);
+  const prompt = JSON.parse(sent.input);
+  expect(sent.input).not.toContain(birth.birth);
+  if (birth.birthTime) expect(sent.input).not.toContain(birth.birthTime);
+  expect(sent.input).not.toMatch(/"context"|"consent"|"birth"|"gender"|"place"|"lat"|"lon"|"zone"/);
+  expect(sent.text.format.schema.required).not.toContain('personal');
+  expect(prompt.tone).toBe(fixture.tone ?? 'direct');
+  expect(Boolean(prompt.sky)).toBe(includeStars);
+  if (birth.window) expect(prompt.sky.turns).toEqual([]);
+  expect(prompt.pillars.map((p) => p.hanja)).toEqual(chart.pillars.map((p) => p.hanja));
+  if (birth.timeUnknown) {
+    expect(prompt.pillars).toHaveLength(3);
+    expect(prompt.years.every((y) => !y.cycle)).toBe(true);
+  }
+  const result = response.body.data;
+  expect(result.quality.sources).toEqual({ personal: false, stars: includeStars });
+  expect(result.quality.complete).toBe(true);
+  expect(result.personal).toBeUndefined();
+  expect(result.evidence.personal).toBeUndefined();
+  const sections = result.yearReading.split('\n\n');
+  expect(sections).toHaveLength(5);
+  chart.fortune.years.forEach((row, i) => expect(sections[i]).toContain(annualBasis(row)));
+  for (const item of chart.structure.synthesis.items)
+    expect(result.balanceReading).toContain(item.element + ' ' + item.role);
 });
 
 test('keeps optional context out of both cache and instructions and rejects invalid requests', async () => {
