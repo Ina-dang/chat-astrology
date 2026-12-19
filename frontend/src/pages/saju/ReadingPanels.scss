@@ -1,3 +1,28 @@
+.BookLink {
+  display: block;
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  max-width: 90%;
+  margin: 1rem auto;
+  padding: 12px 16px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  text-align: center;
+  color: #71502c;
+  background: #fff8eb;
+}
+.BookPage .ReadingPanel {
+  width: min(100%, 760px);
+  margin: 1rem auto;
+}
+.BookPage .ReadingPanel article {
+  padding: 1rem 0;
+}
+.BookPage .ReadingPanel a {
+  color: #225748;
+  text-decoration: underline;
+}
 .ReadingPanel {
   grid-column: 1/-1;
   min-width: 0;

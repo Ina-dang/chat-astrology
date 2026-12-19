@@ -218,6 +218,7 @@ export default async function handler(req, res) {
         ))
     )
       throw Error();
+    if (birth.timeline !== undefined) throw Error();
     chart = calculateSaju(birth);
   } catch {
     return res.status(400).json({ code: 'ERROR', message: '출생 정보를 확인해 주세요.' });
@@ -295,7 +296,7 @@ export default async function handler(req, res) {
         // shortcut: the server may ignore identity; remove after the managed runtime is patched.
         'Accept-Encoding': 'identity',
       },
-      signal: AbortSignal.timeout(['focus', 'deep'].includes(depth) ? 90000 : 45000),
+      signal: AbortSignal.timeout(48000),
       body: JSON.stringify({
         model,
         store: false,

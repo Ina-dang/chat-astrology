@@ -312,6 +312,7 @@ export const MainPage = () => {
         </div>
       </div>
       <LibraryDictionary />
+      <Link className="BookLink" to="/book">나의 운명 종합서 · 사주와 별자리 함께 읽기 →</Link>
       <Footer showCoffeeLink />
     </main>
   );

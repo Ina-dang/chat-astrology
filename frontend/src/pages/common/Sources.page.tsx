@@ -10,6 +10,7 @@ const SourcesPage = () => (
 
       <p><a href="https://zh.wikisource.org/wiki/三命通會/卷五">《삼명통회》 권5</a>에서 일간을 기준으로 관계를 읽는 방식을 참고했습니다. 지장간과 십성은 계산 엔진의 배열을 따르며 첫 지장간을 본기로 읽습니다. 생활 예시와 질문은 나답서의 해설입니다.</p>
       <p>월령과 십성의 전통적 해석은 <a href="https://zh.wikisource.org/zh-hant/淵海子平大全">《연해자평대전》</a>과 함께 살펴볼 수 있습니다. 강약의 세 단서와 신살은 간이 비교용입니다. AI는 매번 원전이나 인터넷을 검색하지 않습니다.</p>
+      <p>신살 기준은 <a href="https://doc.8-codes.com/docs/lecture/19/">정해 만세력의 십이신살</a>, <a href="https://www.hongsimdang.kr/blog/사주보는법/saju-guiin-8-guide">홍심당 귀인 조견표</a>, <a href="https://bubudev.com/saju/guide/shinsal/">신살과 공망 표</a> 등을 참고해 선택했습니다. 강약과 용신 후보, 사주와 별자리의 공통점은 서비스 자체 비교 규칙입니다. 예측 정확도를 뜻하지 않습니다.</p>
       <h2>출생지 검색</h2>
       <p>국내 행정구역과 해외 주요 도시의 대표 좌표는 기존 목록에 <a href="https://www.geonames.org/export/">GeoNames</a> 자료를 선별해 더하고 지명을 한글로 정리했습니다. 추가 자료는 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>을 따릅니다. 실제 출생지와 차이가 있다면 좌표와 시간대를 직접 입력할 수 있습니다.</p>
       <h2>별자리 출생 차트</h2>

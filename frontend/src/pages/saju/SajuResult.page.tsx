@@ -59,6 +59,7 @@ export interface SajuResult {
     years: Period[];
     lifetime: Period[];
     months: Period[];
+    calendar?:(Period&{at:number;until:number})[][];
   };
   calendar: {
     apparent: string | null;
@@ -223,7 +224,7 @@ const SajuResultPage = () => {
       const { data: response } = await axios.post(
         getApiEndpoint('saju/interpretation'),
         { ...input, topic, tone: mode, year, depth, ...(personalized ? { context, consent: true } : {}) },
-        { timeout: ['focus', 'deep'].includes(depth) ? 95000 : 50000 },
+        { timeout: 53000 },
       );
       const nextInterpretation = readInterpretation(response?.data);
       if (response?.code !== 'OK' || !nextInterpretation) {
@@ -641,6 +642,7 @@ const SajuResultPage = () => {
           </ReadingGuide>
         )}
         <div className="ReadingLinks">
+          <Link className="OtherVolume" to="/book" state={{input}}>나의 운명 종합서 · 사주와 별자리 비교 →</Link>
           <Link className="OtherVolume" to="/saju" state={{ input: input && { ...input, topic, year } }}>
             출생 정보 수정하기
           </Link>

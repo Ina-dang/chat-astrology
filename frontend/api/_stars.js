@@ -168,7 +168,7 @@ const themes = {
   'North Node': '방향 전환',
 };
 const targets = ['Sun', 'Moon', 'ASC', 'MC', 'North Node', 'Saturn'];
-function transits(values, kind, start, zone, birth) {
+function transits(values, kind, start, zone, birth, extended = false) {
   const hits = [];
   const first = Math.max(+birth + 60000, Date.UTC(start, 0, 1) - 86400000),
     end = Date.UTC(start + 1, 0, 1) + 86400000;
@@ -212,6 +212,7 @@ function transits(values, kind, start, zone, birth) {
             (deg === 0 ? 3 : deg === 180 ? 2 : 1) +
             (moving === 'Jupiter' ? 0 : moving === 'North Node' ? 1 : 3);
           hits.push({
+            at: Math.round((l + r) / 2),
             date,
             moving,
             target,
@@ -230,6 +231,7 @@ function transits(values, kind, start, zone, birth) {
       a = b;
     }
   }
+  if (extended) return hits.sort((a, b) => a.at - b.at);
   // Group repeated passes within this local calendar year.
   const groups = new Map();
   for (const hit of hits) {
@@ -285,6 +287,8 @@ export function natal(body) {
     year,
     calendar,
     aspects: relations(points),
-    turns: Array.from({ length: 5 }, (_, i) => transits(values, node, year + i, zone, instant)).flat(),
+    turns: Array.from({ length: info.timeline ? 11 : 5 }, (_, i) =>
+      transits(values, node, year + i, zone, instant, info.timeline),
+    ).flat(),
   };
 }

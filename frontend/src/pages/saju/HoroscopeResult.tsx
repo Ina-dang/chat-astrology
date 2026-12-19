@@ -27,6 +27,7 @@ export type Chart = {
   year: number;
   calendar: { solarDate: string; birthTime: string; zone: string; offset: string };
   turns: {
+    at:number;
     date: string;
     repeats: string[];
     moving: string;
@@ -763,6 +764,7 @@ export function HoroscopeResult() {
           </ReadingGuide>
         )}
         <div className="ReadingLinks">
+          <Link className="OtherVolume" to="/book" state={{input}}>나의 운명 종합서 · 사주와 별자리 비교 →</Link>
           <Link className="OtherVolume" to="/horoscope" state={{ input: input && { ...input, year } }}>
             출생 정보 수정하기
           </Link>

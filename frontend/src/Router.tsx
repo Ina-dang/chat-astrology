@@ -1,4 +1,5 @@
 import { HoroscopeResult } from '@/pages/saju/HoroscopeResult';
+import {ReadingBook} from '@/pages/saju/ReadingBook';
 import {
   createBrowserRouter,
   createRoutesFromElements,
@@ -22,6 +23,7 @@ const router = createBrowserRouter(
   createRoutesFromElements(
     <Route path="/">
       <Route index element={<MainPage />} />
+      <Route path="book" element={<ReadingBook/>} />
       <Route path="privacy" element={<PrivacyPage />} />
       <Route path="sources" element={<SourcesPage />} />
       <Route path="saju">

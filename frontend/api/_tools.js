@@ -271,7 +271,10 @@ function fortunes(info, eight, pillars) {
   };
   const birthYear = Number(info.date.slice(0, 4));
   const lifetime = Array.from({ length: 101 }, (_, age) => annualPeriod(birthYear + age));
-  const years = Array.from({ length: 5 }, (_, i) => lifetime[year + i - birthYear] ?? annualPeriod(year + i));
+  const years = Array.from(
+    { length: info.timeline ? 10 : 5 },
+    (_, i) => lifetime[year + i - birthYear] ?? annualPeriod(year + i),
+  );
   for (const row of years) Object.assign(row, periodSymbols(pillars, row.gan));
   const months = Array.from({ length: 12 }, (_, i) => {
     const m = ((i + 1) % 12) + 1;
@@ -283,7 +286,30 @@ function fortunes(info, eight, pillars) {
       (m === 1 ? year + 1 : year) + '년 ' + m + '월 절입',
     );
   });
-  return { direction: yun ? (yun.isForward() ? '순행' : '역행') : null, cycles, lifetime, years, months };
+  const calendar = info.timeline
+    ? years.map(({ label }) => {
+        const table = Solar.fromYmd(Number(label), 7, 1).getLunar().getJieQiTable();
+        const boundaries = '立春 惊蛰 清明 立夏 芒种 小暑 立秋 白露 寒露 立冬 大雪 XIAO_HAN LI_CHUN'
+          .split(' ')
+          .map((key) => Date.parse(table[key].toYmdHms().replace(' ', 'T') + '+08:00'));
+        return boundaries.slice(0, 12).map((at, i) => {
+          const gan = seasonal(at + 60000).getMonth();
+          return {
+            ...describe(gan, '입춘 경칩 청명 입하 망종 소서 입추 백로 한로 입동 대설 소한'.split(' ')[i]),
+            at,
+            until: boundaries[i + 1],
+          };
+        });
+      })
+    : undefined;
+  return {
+    direction: yun ? (yun.isForward() ? '순행' : '역행') : null,
+    cycles,
+    lifetime,
+    years,
+    months,
+    calendar,
+  };
 }
 function comparePillars(info) {
   const cache = new Map(),

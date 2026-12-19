@@ -19,6 +19,7 @@ const keys = [
   'tone',
   'node',
   'window',
+  'timeline',
 ];
 const topics = [
   'general',
@@ -77,6 +78,7 @@ export function parseBirth(body, horoscope = false) {
     typeof birth !== 'string' ||
     !/^\d{4}-\d\d-\d\d$/.test(birth) ||
     typeof timeUnknown !== 'boolean' ||
+    (body.timeline !== undefined && typeof body.timeline !== 'boolean') ||
     typeof leapMonth !== 'boolean' ||
     typeof solarTime !== 'boolean' ||
     ![0, 23].includes(dayStart) ||
@@ -148,6 +150,7 @@ export function parseBirth(body, horoscope = false) {
   return {
     instant,
     range,
+    timeline: body.timeline,
     local,
     civil,
     clock,
