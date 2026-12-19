@@ -12,6 +12,24 @@ export function skySections(sky) {
 }
 
 const point = '태양|달|수성|금성|화성|목성|토성|천왕성|해왕성|명왕성|상승점|중천|북교점';
+const chapters = {
+  overview: '전체 흐름', strengths: '강점', balance: '약점', guidance: '생활 조언', verdict: '핵심 한마디',
+  comparison: '관점과 이견', limitation: '해석의 한계', career: '직업', money: '재물', love: '관계',
+  personality: '성격', structureReading: '원국과 신살', balanceReading: '기운의 균형',
+  cross: '사주와 별자리', skyNode: '북교점', skyAngle: '출생 차트의 각도', personal: '개인 질문',
+  scene: '실제 장면', alternative: '다른 선택지', experiment: '한 달 실천',
+};
+
+export function checkHistory(initial, remaining, summary) {
+  return Object.entries(initial).map(([key, reason]) => {
+    let chapter = chapters[key];
+    if (key.startsWith('time')) chapter = summary.slots[Number(key.slice(4))].stage;
+    if (key.startsWith('skyTurn')) chapter = '별자리 변곡일 ' + (Number(key.slice(7)) + 1);
+    if (key === 'yearReading' || key.startsWith('annual'))
+      chapter = summary.years[key === 'yearReading' ? 0 : Number(key.slice(6))].label + '년';
+    return { chapter, reason, resolved: !remaining[key] };
+  });
+}
 const placement = new RegExp(
   '(' + point + ')(?:은|는|이|가|의)?\\s*(?:(양|황소|쌍둥이|게|사자|처녀|천칭|전갈|사수|염소|물병|물고기)자리)?(?:\\s*(\\d+)하우스)?',
   'g',

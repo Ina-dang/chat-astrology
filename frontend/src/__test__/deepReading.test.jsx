@@ -51,7 +51,11 @@ test('renders AI chapters with evidence and keeps optional combined and private 
           career: '업무 장면',
           cross: '두 차트 해석',
           personal: '[입력한 상황]에 맞춘 답변',
-          quality: { complete: true, characters: 4532, repaired: true, issues: [] },
+          quality: {
+            complete: true, characters: 4532, repaired: true, issues: [], attempts: 2,
+            sources: { stars: true, personal: true },
+            checks: [{ chapter: '2030년', reason: '누락된 항목을 작성', resolved: true }],
+          },
           evidence: { cross: ['달의 위치를 확인한 자료'] },
         };
     return { data: { code: 'OK', data } };
@@ -81,6 +85,10 @@ test('renders AI chapters with evidence and keeps optional combined and private 
   await user.click(inside.getByText('이 장에 사용한 자료 보기'));
   expect(inside.getByText('달의 위치를 확인한 자료')).toBeVisible();
   expect(screen.getByText(/검토 후 보완함/)).toBeVisible();
+  await user.click(screen.getByText('작성 과정과 점검 기록'));
+  expect(screen.getByText(/2030년 · 보완 완료/)).toBeVisible();
+  expect(screen.getByText(/사주 · 별자리 · 입력한 상황 포함/)).toBeVisible();
+  expect(screen.getByText(/AI에 2회 요청/)).toBeVisible();
   await user.click(screen.getByText('일과 직업'));
   expect(screen.getByText('업무 장면')).toBeVisible();
   expect(JSON.stringify(sessionStorage)).not.toMatch(/private text|요약문|두 차트 해석/);

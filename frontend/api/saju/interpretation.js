@@ -1,4 +1,5 @@
 import { skyFacts, references } from '../_readingEvidence.js';
+import { checkHistory } from '../_readingChecks.js';
 import {
   koreanPair,
   qualityNotices,
@@ -247,7 +248,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 20 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 22 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -276,6 +277,7 @@ export default async function handler(req, res) {
 
   try {
     const calls = [];
+    let attempts = 0;
     const generate = async (requested, repair) => {
       const long = isLong(depth);
       const useContext = Boolean(requested.personal);
@@ -296,6 +298,7 @@ export default async function handler(req, res) {
         (long
           ? ' 항목별 예상 글자 수를 참고하되 반복으로 채우지 않는다. 용어를 처음 쓸 때 쉬운 말로 풀고 각 장에서 다른 사례를 든다. structureReading은 markerNames 전부와 해당하는 삼형을 담는다. yearReading은 years[0], annual1~4는 같은 번호의 years 항목만 해석한다. 연도·간지 표기는 생략한다.'
           : '');
+      attempts++;
       const openaiResponse = await fetch('https://api.openai.com/v1/responses', {
         method: 'POST',
         headers: {
@@ -354,7 +357,8 @@ export default async function handler(req, res) {
     const initial = await generate(fields);
     if (!initial) return;
     let checked = review(initial, fields, chartSummary);
-    const fix = Object.keys(checked.issues);
+    const initialIssues = checked.issues;
+    const fix = Object.keys(initialIssues);
     let repaired = false;
     if (fix.length && Date.now() - startedAt < 42500) {
       const subset = Object.fromEntries(fix.map((k) => [k, fields[k]]));
@@ -389,10 +393,12 @@ export default async function handler(req, res) {
       repaired,
       characters: checked.chars,
       issues: qualityNotices(checked),
-      attempts: calls.length,
+      attempts,
+      checks: checkHistory(initialIssues, checked.issues, chartSummary),
+      sources: { personal: Boolean(context), stars: includeStars },
     };
     const total = (key) =>
-      calls.every((x) => Number.isInteger(x.usage?.[key]))
+      calls.length === attempts && calls.every((x) => Number.isInteger(x.usage?.[key]))
         ? calls.reduce((sum, x) => sum + x.usage[key], 0)
         : null;
     const payload = {
@@ -411,6 +417,10 @@ export default async function handler(req, res) {
       JSON.stringify({
         event: 'saju_interpretation',
         status: 'ok',
+        attempts,
+        repaired,
+        initialIssueCount: fix.length,
+        remainingIssueCount: Object.keys(checked.issues).length,
         durationMs: Date.now() - startedAt,
         model: payload.usage.model,
         inputTokens: payload.usage.inputTokens,

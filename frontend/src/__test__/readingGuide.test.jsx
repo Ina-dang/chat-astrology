@@ -78,6 +78,20 @@ test('shows each real marker once and identifies the matching pillar without ass
   }
 });
 
+test('mixed chapters open the correct dictionary and keep expert mode plain', async () => {
+  const user = userEvent.setup();
+  render(<ReadingGuide subject="사주">
+    <Glossed extra="별자리" text="축술미 삼형과 북교점은 11하우스에서 읽어요. 통근과 편인, 진 노드." />
+  </ReadingGuide>);
+  for (const [term, subject, key] of [['삼형', '사주', '삼형'], ['북교점', '별자리', '북교점'],
+    ['축술미', '사주', '축미술'], ['하우스', '별자리', '하우스'], ['진 노드', '별자리', '진 노드']]) {
+    await user.click(screen.getByRole('button', { name: term + ' 뜻 보기' }));
+    expect(screen.getByText(terms[subject][key])).toBeVisible();
+    await user.click(screen.getByLabelText('용어 풀이 닫기'));
+  }
+  await user.click(screen.getByText('전문 풀이'));
+  expect(screen.queryByRole('button', { name: /뜻 보기/ })).toBeNull();
+});
 test('every alternate spelling points to a definition within its subject', () => {
   for (const [subject, list] of Object.entries(aliases)) {
     for (const name of Object.values(list)) expect(terms[subject][name]).toBeTruthy();

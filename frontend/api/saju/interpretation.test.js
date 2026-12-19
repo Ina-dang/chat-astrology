@@ -204,6 +204,9 @@ test('runs a context-free chart and sky reading without birth metadata or option
   expect(sent.text.format.schema.required).not.toContain('personal');
   expect(res.body.data.personal).toBeUndefined();
   expect(res.body.data.evidence.personal).toBeUndefined();
+  expect(res.body.data.quality).toMatchObject({
+    checks: [], sources: { personal: false, stars: true }, attempts: 1,
+  });
   expect(res.body.data.cross).toContain(plan.sky.positions.find((x) => x.startsWith('북교점')));
   expect(res.body.data.cross).toContain(plan.sky.angles[0]);
   for (const turn of plan.sky.turns.slice(0, 2)) expect(res.body.data.cross).toContain(turn);
@@ -226,6 +229,8 @@ test('strips optional sources before repairing an unrelated field', async () => 
   expect(retry.input).not.toMatch(/고유직무연습생|"context"|"sky"/);
   expect(retry.text.format.schema.required).toEqual(['career']);
   expect(res.body.data.career).not.toContain('고유직무연습생');
+  expect(JSON.stringify(res.body.data.quality)).not.toContain('고유직무연습생');
+  expect(res.body.data.quality.checks).toMatchObject([{ chapter: '직업', resolved: true }]);
 });
 
 test.each([
@@ -334,6 +339,22 @@ test('does not accept a longer revision that fails the same check or retry a thi
   expect(res.body.data.structureReading).toBe('기존 해설');
   expect(mock).toHaveBeenCalledTimes(2);
   expect((await request(input)).body.usage.cached).toBe(false);
+});
+test('reports failed repair without publishing the response text or guessing token usage', async () => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  const mock = vi.fn(async (_, opts) => {
+    if (JSON.parse(JSON.parse(opts.body).input).repair) throw Error('opaque server detail');
+    return responseFor({ ...sampleFields(opts), annual2: '', annual4: '1980년으로 변경' });
+  });
+  vi.stubGlobal('fetch', mock);
+  const res = await request({ ...validInput, year: 2028, depth: 'deep' });
+  expect(res.body.data.quality).toMatchObject({
+    attempts: 2, complete: false, repaired: false,
+    checks: [{ chapter: '2030년', resolved: false }, { chapter: '2032년', resolved: false }],
+  });
+  expect(res.body.usage.inputTokens).toBeNull();
+  expect(JSON.stringify(res.body)).not.toMatch(/opaque server detail|1980년으로 변경/);
+  expect(mock).toHaveBeenCalledTimes(2);
 });
 test('limits uncached AI calls per server instance', async () => {
   process.env.OPENAI_API_KEY = 'test-key';

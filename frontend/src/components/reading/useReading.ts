@@ -4,7 +4,7 @@ import type { Subject } from './terms';
 export const Guide = createContext<{
   easy: boolean;
   subject: Subject;
-  explain: (term: string) => void;
+  explain: (term: string, subject?: Subject) => void;
 } | null>(null);
 
 export function useReading() {

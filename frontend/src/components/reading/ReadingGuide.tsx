@@ -112,7 +112,8 @@ export function ReadingGuide({ subject, children }: { subject: Subject; children
       return true;
     }
   });
-  const [word, explain] = useState<string | null>(null);
+  const [entry, setEntry] = useState<{ subject: Subject; word: string } | null>(null);
+  const explain = (word: string, category: Subject = subject) => setEntry({ subject: category, word });
 
   function change(next: boolean) {
     setEasy(next);
@@ -150,13 +151,14 @@ export function ReadingGuide({ subject, children }: { subject: Subject; children
         </button>
       </div>
       {children}
-      {word !== null && <Dictionary subject={subject} initial={word} close={() => explain(null)} />}
+      {entry && <Dictionary subject={entry.subject} initial={entry.word} close={() => setEntry(null)} />}
     </Guide.Provider>
   );
 }
 
-export function Term({ name, children }: { name: string; children?: ReactNode }) {
-  const { subject, explain } = useReading();
+export function Term({ name, children, category }: { name: string; children?: ReactNode; category?: Subject }) {
+  const { subject: current, explain } = useReading();
+  const subject = category ?? current;
   const key = aliases[subject][name] ?? name;
   if (!terms[subject][key]) return <>{children ?? name}</>;
   return (
@@ -165,7 +167,7 @@ export function Term({ name, children }: { name: string; children?: ReactNode })
       className="ReadingTerm"
       aria-label={name + ' 뜻 보기'}
       aria-haspopup="dialog"
-      onClick={() => explain(key)}
+      onClick={() => explain(key, subject)}
     >
       {children ?? name}
     </button>
@@ -174,11 +176,13 @@ export function Term({ name, children }: { name: string; children?: ReactNode })
 
 // Link the first occurrence per paragraph, leaving the original text and Korean particles intact.
 // Only link single-character words in explicitly labelled fields (e.g. 해 also means year).
-const patterns = new Map<Subject, RegExp>();
-function termPattern(subject: Subject) {
-  let pattern = patterns.get(subject);
+const patterns = new Map<string, RegExp>();
+function termPattern(subject: Subject, extra?: Subject) {
+  const id = subject + (extra ?? '');
+  let pattern = patterns.get(id);
   if (!pattern) {
-    const words = [...Object.keys(terms[subject]), ...Object.keys(aliases[subject])]
+    const categories = extra ? [subject, extra] : [subject];
+    const words = categories.flatMap((s) => [...Object.keys(terms[s]), ...Object.keys(aliases[s])])
       .filter((word) => word.length > 1)
       .sort((a, b) => b.length - a.length)
       .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, ' +'));
@@ -188,25 +192,26 @@ function termPattern(subject: Subject) {
         ')(?=(?:은|는|을|를|이|가|과|와|도|만|에|에서|의|으로|로|부터|까지|에는|에서는|보다|처럼|이나|인|이라|이에요|입니다|이란|라고|이라고|한|하고|하며|하면|하다|합니다)?(?![가-힣a-zA-Z]))',
       'g',
     );
-    patterns.set(subject, pattern);
+    patterns.set(id, pattern);
   }
   return pattern;
 }
 
-export function Glossed({ text }: { text: string }) {
+export function Glossed({ text, extra }: { text: string; extra?: Subject }) {
   const { subject, easy } = useReading();
   if (!easy) return <>{text}</>;
   const seen = new Set<string>();
   return (
     <>
-      {text.split(termPattern(subject)).map((part, index) => {
+      {text.split(termPattern(subject, extra)).map((part, index) => {
         if (index % 2 === 0) return part;
         const name = part.replace(/ +/g, ' ');
-        const key = aliases[subject][name] ?? name;
-        if (!terms[subject][key] || seen.has(key)) return part;
+        const category = extra && !aliases[subject][name] && !terms[subject][name] ? extra : subject;
+        const key = aliases[category][name] ?? name;
+        if (!terms[category][key] || seen.has(key)) return part;
         seen.add(key);
         return (
-          <Term key={index} name={name}>
+          <Term key={index} name={name} category={category}>
             {part}
           </Term>
         );

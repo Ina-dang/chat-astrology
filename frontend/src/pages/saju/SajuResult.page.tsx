@@ -11,7 +11,7 @@ import { MasterKey, BalanceGuide, MarkerGuide } from './SajuGuide';
 import { TimeReport, type Comparison } from './TimeReport';
 import { ReadingGuide, Glossed, Term } from '@/components/reading/ReadingGuide';
 const sajuStorageKey = 'saju.input.v1';
-const interpretationStoragePrefix = 'saju.interpretation.v20';
+const interpretationStoragePrefix = 'saju.interpretation.v22';
 
 type SajuInput = Birth;
 
@@ -96,7 +96,15 @@ interface SajuInterpretation {
   evidence?: Record<string, string[]>;
   cross?: string;
   personal?: string;
-  quality?: { complete: boolean; repaired: boolean; characters: number; issues: string[] };
+  quality?: {
+    complete: boolean;
+    repaired: boolean;
+    characters: number;
+    issues: string[];
+    sources?: { personal: boolean; stars: boolean };
+    attempts?: number;
+    checks?: { chapter: string; reason: string; resolved: boolean }[];
+  };
   personality?: string;
   career?: string;
   money?: string;
@@ -677,10 +685,29 @@ const SajuResultPage = () => {
                 <div key={key} className="InterpretationResult">
                   {interpretation.quality && (
                     <div className="ReadingPanel">
+                      {interpretation.quality.sources && (
+                        <p>
+                          사주{interpretation.quality.sources.stars && ' · 별자리'} ·{' '}
+                          {interpretation.quality.sources.personal ? '입력한 상황 포함' : '개인 상황 미사용'}
+                        </p>
+                      )}
                       <p>
                         AI 본문 {interpretation.quality.characters.toLocaleString('ko-KR')}자 · 계산표와 시기
                         제목 제외 {interpretation.quality.repaired ? ' · 검토 후 보완함' : ''}
                       </p>
+                      {interpretation.quality.checks && (
+                        <details className="ReadingEvidence">
+                          <summary>작성 과정과 점검 기록</summary>
+                          <p>이 결과를 만들 때 AI에 {interpretation.quality.attempts}회 요청했어요.</p>
+                          {!interpretation.quality.checks.length && <p>첫 답변에서 보완할 항목이 없었어요.</p>}
+                          {interpretation.quality.checks.map((check, i) => (
+                            <p key={i}>
+                              {check.chapter} · {check.resolved ? '보완 완료' : '확인 필요'} · {check.reason}
+                            </p>
+                          ))}
+                          <p>필수 항목과 일부 계산 오류를 점검해요. 해석이나 예측의 정확도를 보증하지 않아요.</p>
+                        </details>
+                      )}
                       {!interpretation.quality.complete && (
                         <details open>
                           <summary>일부 항목이 작성 기준에 미달했어요</summary>
@@ -726,14 +753,16 @@ const SajuResultPage = () => {
                           <summary>{label}</summary>
                           {content.split(/\n\s*\n/).map((part, i) => (
                             <p key={i}>
-                              <Glossed text={part} />
+                              <Glossed text={part} extra={source === 'cross' ? '별자리' : undefined} />
                             </p>
                           ))}
                           {source && interpretation.evidence?.[source]?.length && (
                             <details className="ReadingEvidence">
                               <summary>이 장에 사용한 자료 보기</summary>
                               {interpretation.evidence[source].map((item, i) => (
-                                <p key={i}>{item}</p>
+                                <p key={i}>
+                                  <Glossed text={item} extra={source === 'cross' ? '별자리' : undefined} />
+                                </p>
                               ))}
                             </details>
                           )}
