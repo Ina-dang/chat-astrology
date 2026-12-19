@@ -248,15 +248,56 @@ test('repairs an age-inappropriate time and a missing section only, counting bot
   expect(res.body.data.timing).not.toContain('계약');
   expect(res.body.usage.inputTokens).toBe(60);
 });
-test('marks a persistently short reading incomplete and does not cache it', async () => {
+function sizedReading(opts, size) {
+  const data = Object.fromEntries(Object.entries(sampleFields(opts)).map(([k, v]) => [k, v.slice(0, 90).trim()]));
+  data.overview += '가'.repeat(size - Object.values(data).join('').length);
+  return data;
+}
+test.each([3999, 4000, 6000, 6001])('uses a single call for a complete %i-character reading', async (size) => {
   process.env.OPENAI_API_KEY = 'test-key';
-  const mock = vi.fn(async (_, opts) =>
-    responseFor(Object.fromEntries(Object.entries(sampleFields(opts)).map(([k, v]) => [k, v.slice(0, 70)]))),
-  );
+  const mock = vi.fn(async (_, opts) => responseFor(sizedReading(opts, size)));
   vi.stubGlobal('fetch', mock);
-  for (let i = 0; i < 2; i++)
-    expect((await request({ ...validInput, depth: 'deep' })).body.data.quality.complete).toBe(false);
-  expect(mock).toHaveBeenCalledTimes(4);
+  const input = { ...validInput, depth: 'deep' };
+  const res = await request(input);
+  expect(res.body.data.quality).toMatchObject({
+    complete: true, attempts: 1, repaired: false, characters: size, issues: [],
+  });
+  expect((await request(input)).body.usage.cached).toBe(true);
+  expect(mock).toHaveBeenCalledTimes(1);
+});
+test('budgets all chapters on the first call and repairs only missing evidence even when short', async () => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  const mock = vi.fn(async (_, opts) => {
+    if (JSON.parse(JSON.parse(opts.body).input).repair) return responseFor(sampleFields(opts));
+    return responseFor({ ...sizedReading(opts, 3300), cross: '별자리 근거 누락', yearReading: '간지 누락' });
+  });
+  vi.stubGlobal('fetch', mock);
+  const res = await request({
+    ...validInput, depth: 'deep', includeStars: true, consent: true,
+    context: { question: '일과 공부를 어떻게 나눌까요?' },
+    place: { lat: 37.5665, lon: 126.978, zone: 'Asia/Seoul' },
+  });
+  expect(res.body.data.quality).toMatchObject({ attempts: 2, repaired: true, complete: true });
+  const [first, retry] = mock.mock.calls.map(([, opts]) => JSON.parse(opts.body));
+  const schema = first.text.format.schema;
+  expect(schema.required).toHaveLength(22);
+  for (const key of schema.required) expect(schema.properties[key].description).toMatch(/약 \d+자/);
+  expect(retry.text.format.schema.required.sort()).toEqual(['cross', 'yearReading']);
+  expect(retry.instructions).not.toContain('4000~6000');
+});
+test('does not accept a longer revision that fails the same check or retry a third time', async () => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  const mock = vi.fn(async (_, opts) => {
+    if (JSON.parse(JSON.parse(opts.body).input).repair) return responseFor({ yearReading: '미확인'.repeat(400) });
+    return responseFor({ ...sizedReading(opts, 3000), yearReading: '기존 해설' });
+  });
+  vi.stubGlobal('fetch', mock);
+  const input = { ...validInput, depth: 'focus', topic: 'career' };
+  const res = await request(input);
+  expect(res.body.data.quality).toMatchObject({ complete: false, attempts: 2, repaired: false });
+  expect(res.body.data.yearReading).toBe('기존 해설');
+  expect(mock).toHaveBeenCalledTimes(2);
+  expect((await request(input)).body.usage.cached).toBe(false);
 });
 test('limits uncached AI calls per server instance', async () => {
   process.env.OPENAI_API_KEY = 'test-key';

@@ -49,7 +49,7 @@ const lengths = {
   deep: '4000~6000자로 일, 관계, 학습과 생활 습관의 구체적인 장면까지',
   focus: '4000~6000자로 선택한 주제를 세부 쟁점, 반례, 시기별 대안과 실행 점검표까지',
 };
-function readingInstructions(summary) {
+function readingInstructions(summary, repair) {
   return [
     '한국어로 쓰는 나답서의 명리 분석가다. 주제는 ' +
       readings[summary.topic] +
@@ -76,9 +76,10 @@ function readingInstructions(summary) {
     'slots의 각 시기를 순서대로 time0부터 한 번씩 답한다. 각 나이는 출생 연도와의 차이다. 시기와 간지는 서버가 표시하니 행동 가설과 확인 기준만 쓴다. 미성년 시기에는 학교와 가정의 경험만 다룬다.',
     'comparison은 전통 구조와 현대적 행동 가설의 차이와 더 일관된 근거. 강약·격국·용신은 억부, 조후, 통관의 조건을 비교하고 유보된 판단을 확정하지 않는다. 신살은 낮은 근거의 보조 단서다. 확인할 수 없는 온라인 속설은 미검증으로 명시하고 판단에서 빼라. 인터넷 속설을 사실처럼 말하지 말고 검색·문헌 원문·인용·전문가 합의를 꾸미지 마라.',
     'guidance는 이번 주 실행할 행동 5가지와 확인 기준을 각 한 줄로. verdict는 가장 경계할 습관 하나를 찌르는 마지막 한 문장.',
-    'limitation은 전통 해석의 한계. 시주가 없으면 그 영향, 대운이 없으면 필요한 정보를 명시한다. 모든 항목을 합해 한글 약 ' +
-      lengths[summary.depth] +
-      ' 분량을 목표로 한다.',
+    'limitation은 전통 해석의 한계. 시주가 없으면 그 영향, 대운이 없으면 필요한 정보를 명시한다.',
+    repair
+      ? 'repair에 지정된 항목만 수정한다. 개별 항목의 설명을 따르고 전체 해석을 다시 쓰지 않는다.'
+      : '모든 항목을 합해 한글 약 ' + lengths[summary.depth] + ' 분량을 목표로 한다.',
   ].join(' ');
 }
 
@@ -245,7 +246,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 15 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 16 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -277,7 +278,7 @@ export default async function handler(req, res) {
     const generate = async (requested, repair) => {
       const long = isLong(depth);
       const instructions =
-        readingInstructions(chartSummary) +
+        readingInstructions(chartSummary, repair) +
         (sky
           ? ' cross에서만 sky에 명시된 별자리 배치 두 개 이상과 원국 단서를 직접 대조한다. 같은 방향, 차이나 보완 가능성, 확인할 행동을 구분하고 상징이 겹쳐도 사실로 확정하지 마라. changed에 있는 항목이나 누락된 하우스·날짜는 추측하지 않는다.'
           : '') +
@@ -285,15 +286,7 @@ export default async function handler(req, res) {
           ? ' personal에서만 입력 상황과 질문에 답하고, 사용자 제공 사실과 계산으로 나온 가설을 구분한다. 다른 항목에서 개인 상황을 추측하거나 반복하지 않는다.'
           : '') +
         (long
-          ? ' 각 항목을 서로 다른 사례로 풀고 항목별 분량 지침을 지켜라. time 항목은 각각 110자, verdict는 60자, limitation은 140자, 나머지는 각각 ' +
-            Math.round(
-              (5190 - chartSummary.slots.length * 110) /
-                (Object.keys(fields).length - chartSummary.slots.length - 2),
-            ) +
-            '자 안팎의 밀도 있는 해설로 작성한다. 이 긴 항목은 각각 두 문단으로 쓰고 문단마다 구체적인 4~5문장으로 쓴다. 첫 문단은 명식 해석과 그 한계, 두 번째는 가상의 생활 사례, 반례와 확인 방법으로 구성한다. structureReading에는 markerNames 전부, 해당하는 삼형 이름과 강약 판단을 명시한다. yearReading에 yearBasis의 한글 명칭을 그대로 쓴다. balanceReading에는 특히 종합 판단의 우선, 보조, 조건부, 주의 기운을 한글 오행으로 명시한다. 용어를 처음 쓸 때는 쉬운 말로 풀어라.'
-          : '') +
-        (repair
-          ? ' 이번 응답은 빠지거나 수정할 항목만 다시 작성한다. repair의 목표 분량을 다른 분량 지침보다 우선한다.'
+          ? ' 항목별 예상 글자 수를 참고하되 반복으로 채우지 않는다. 용어를 처음 쓸 때 쉬운 말로 풀고 각 장에서 다른 사례를 든다. 응답 전 요청된 항목의 누락과 중복, 시기별 나이 적합성을 점검한다. structureReading은 markerNames 전부와 해당하는 삼형, yearReading은 yearBasis, balanceReading은 네 관점과 synthesis.items의 오행별 역할이 맞는지 확인한다.'
           : '');
       const openaiResponse = await fetch('https://api.openai.com/v1/responses', {
         method: 'POST',
@@ -364,13 +357,10 @@ export default async function handler(req, res) {
           fields,
           chartSummary,
         );
-        if (
-          Object.keys(updated.clean).length > Object.keys(checked.clean).length ||
-          (Object.keys(updated.clean).length === Object.keys(checked.clean).length &&
-            (Object.keys(updated.issues).length < Object.keys(checked.issues).length ||
-              (Object.keys(updated.issues).length === Object.keys(checked.issues).length &&
-                Math.abs(updated.chars - 4900) < Math.abs(checked.chars - 4900))))
-        ) {
+        const preservesValid = Object.keys(checked.clean).every(
+          (key) => updated.clean[key] && (checked.issues[key] || !updated.issues[key]),
+        );
+        if (preservesValid && Object.keys(updated.issues).length < fix.length) {
           checked = updated;
           repaired = true;
         }
@@ -390,7 +380,7 @@ export default async function handler(req, res) {
       complete,
       repaired,
       characters: checked.chars,
-      issues: qualityNotices(checked, chartSummary),
+      issues: qualityNotices(checked),
       attempts: calls.length,
     };
     const total = (key) =>

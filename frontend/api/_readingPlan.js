@@ -77,7 +77,9 @@ export function fieldPlan(summary) {
       fields.experiment = '선택한 주제에 관한 4주간의 실천과 중단·수정할 기준을 주별로 제안';
     }
     fields.structureReading =
-      '강약과 뿌리, 격국, 합충과 삼형이 있다면 그 의미. 신살은 보조 상징으로만, 아래에 적힌 이름과 적용 한계를 설명. ' +
+      '일간의 강약과 뿌리, 격국, 합충을 설명. ' +
+      (summary.structure?.relations.some((x) => x.endsWith('삼형')) ? '삼형이라는 단어와 의미를 포함. ' : '') +
+      '다음 신살 이름을 모두 쓰고 각각 쉬운 뜻과 적용 한계를 설명. ' +
       summary.markerNames.join('·');
     fields.balanceReading =
       '억부·조후·통관·병약 각각의 후보 오행을 명시한다. element가 없으면 해당 방식은 유보라고 쓴다. 종합 판단은 synthesis.items의 오행별 역할을 그대로 사용한다. 조건부를 주의 기운 또는 기신으로 바꾸지 않는다. 상충과 생활 적용을 설명한다.';
@@ -87,14 +89,23 @@ export function fieldPlan(summary) {
   }
   if (summary.sky)
     fields.cross =
-      '사주와 별자리 교차 해석 · 두 관점의 실제 근거, 겹치는 주제와 달라지는 해석, 적용의 한계. 별자리 이름을 한글로 포함';
+      '원국 근거와 sky.positions의 천체 이름·별자리 두 쌍을 명시한다. 공통점, 차이점, 실제 행동으로 구분할 방법을 제시한다. 변경된 배치는 제외한다.';
   if (summary.context)
     fields.personal =
-      '[입력한 상황]으로 시작해 제공된 상황에 맞는 구체적인 답과 대안, 확인할 한 가지. 입력 원문은 복사하지 마라';
+      '[입력한 상황]으로 시작한다. 질문에 먼저 답하고 입력한 제약과 연결해 우선순위, 대안, 확인할 기준을 제시한다. 입력 원문은 복사하지 마라';
   summary.slots.forEach((row, i) => {
     fields['time' + i] =
-      row.stage + ' · ' + row.label + ' · ' + row.scope + ' · 해당 나이에 가능한 행동 하나와 관찰할 기준';
+      row.stage + ' · ' + row.scope + ' · 행동 하나와 관찰 기준. 연도·나이·간지는 본문에서 제외';
   });
+  if (isLong(summary.depth)) {
+    const budgets = { verdict: 60, limitation: 140, structureReading: 400, balanceReading: 420, yearReading: 340 };
+    if (summary.sky) budgets.cross = 360;
+    if (summary.context) budgets.personal = 440;
+    summary.slots.forEach((_, i) => { budgets['time' + i] = 110; });
+    const remaining = 5100 - Object.values(budgets).reduce((sum, n) => sum + n, 0);
+    const typical = Math.round(remaining / (Object.keys(fields).length - Object.keys(budgets).length));
+    for (const k of Object.keys(fields)) fields[k] += ' · 약 ' + (budgets[k] ?? typical) + '자';
+  }
   return fields;
 }
 
@@ -169,43 +180,13 @@ export function review(value, fields, summary) {
       !clean.structureReading.includes('삼형')
     )
       issues.structureReading = '원국의 삼형 의미와 한계를 설명';
-    if (chars < 4000 || chars > 6000) {
-      const expand = chars < 4000;
-      const keys = Object.keys(clean).filter(
-        (k) => !k.startsWith('time') && !['verdict', 'limitation'].includes(k),
-      );
-      const missingCount = Object.keys(fields).length - Object.keys(clean).length;
-      const target = 4900 - chars - Math.min(3600, missingCount * 320);
-      if (!keys.length || (expand && target <= 0)) return { clean, issues, chars };
-      const chosen = keys
-        .sort(
-          (a, b) =>
-            Number(!!issues[b]) - Number(!!issues[a]) ||
-            (expand ? clean[a].length - clean[b].length : clean[b].length - clean[a].length),
-        )
-        .slice(0, Math.min(keys.length, Math.ceil(Math.abs(target) / 320) + 1));
-      const delta = Math.round(target / chosen.length);
-      for (const k of chosen)
-        issues[k] =
-          (issues[k] ? issues[k] + ' · ' : '') +
-          (expand ? '구체적인 사례와 반례로 확장' : '중복을 줄여 요약') +
-          ' · 목표 ' +
-          Math.max(140, clean[k].length + delta) +
-          '자';
-    }
   }
   return { clean, issues, chars };
 }
 
-export function qualityNotices(reviewed, summary) {
+export function qualityNotices(reviewed) {
   const notices = [];
-  if (isLong(summary.depth) && (reviewed.chars < 4000 || reviewed.chars > 6000))
-    notices.push('심층 본문이 목표 분량인 4,000~6,000자를 벗어났어요.');
-  const keys = Object.keys(reviewed.issues).filter(
-    (k) =>
-      !reviewed.issues[k].startsWith('구체적인 사례와 반례로 확장') &&
-      !reviewed.issues[k].startsWith('중복을 줄여 요약'),
-  );
+  const keys = Object.keys(reviewed.issues);
   if (keys.some((k) => k.startsWith('time')))
     notices.push('일부 시기의 내용이 나이와 맞지 않거나 누락되어 제외했어요.');
   if (keys.some((k) => !k.startsWith('time')))
