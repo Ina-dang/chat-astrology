@@ -65,7 +65,7 @@ export function careerFields(summary) {
   const describe = (i) => {
     const { basis, god, domain, task } = paths[i];
     return domain + ' 분야. ' + basis + ' ' + god + '에서 연상한 작업은 ' + task +
-      '. 실제 직업명 하나로 시작해 그 사람이 내놓을 결과물과 구체적인 행동을 보여 준다. ' +
+      '. 첫 줄에는 다른 분야와 겹치지 않는 구체적인 직업명 하나만 쓴다. 다음 줄부터 그 사람이 내놓을 결과물과 구체적인 행동을 보여 준다. ' +
       (i ? '첫 분야와 반대로 어떤 환경에서 지칠지 적는다.' : '어떤 환경에서 이 작업이 재미있을지 풀어 쓴다.') +
       ' 직업을 이미 안다고 쓰거나 직무 목록을 나열하지 않는다.';
   };

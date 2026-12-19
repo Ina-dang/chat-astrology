@@ -1,5 +1,5 @@
 import { matchingPositions, skySections, sourceIssue, yearClaim } from './_readingChecks.js';
-import { distinctSentences, repeatedPassages, writingFocus, yearFocus } from './_readingVariety.js';
+import { distinctSentences, narrative, repeatedPassages, yearFocus } from './_readingVariety.js';
 import { careerFields, careerScenes } from './_careerScenes.js';
 
 const stems = '甲乙丙丁戊己庚辛壬癸',
@@ -109,27 +109,33 @@ function annualIssue(text, row) {
   }
 }
 export function fieldPlan(summary) {
-  const focus = writingFocus(summary);
+  const voice = narrative(summary);
   const fields = {
-    overview: '두 선택이 맞서는 짧은 장면과 핵심 성향 한 가지',
+    overview: voice.opening,
     strengths: '남들이 지나치는 문제를 발견하거나 도울 때의 구체적인 행동',
     balance: '좋은 의도가 역효과를 내는 순간과 미리 알아챌 신호',
     comparison: '같은 행동을 다르게 해석할 가능성 두 가지와 둘을 가릴 관찰 질문',
     guidance: summary.context
       ? '개인 일정과 의사결정 순서는 personal에서만 제시한다. 여기서는 누구나 할 수 있는 관찰 질문과 확인 방법만 쓴다.'
       : '이번 주에 할 작은 실험과 계속하거나 바꿀 조건. 실제 기회가 있으면 무엇을 먼저 확인할지 설명한다.',
-    verdict: focus.verdict,
+    verdict: voice.ending,
     limitation: '불확실성과 검증 한계',
   };
+  if (summary.topic === 'career') {
+    const work = careerFields(summary);
+    if (!isLong(summary.depth)) {
+      for (const key of Object.keys(work)) work[key] += ' · ' + (summary.depth === 'summary' ? '한 문장' : '두 문장') + '으로 압축';
+    }
+    Object.assign(fields, work);
+  }
   if (isLong(summary.depth)) {
     if (summary.topic === 'general') {
-      fields.personality = '평소와 예상이 어긋났을 때의 속마음을 대비한다. 일인칭 혼잣말 한 줄을 가상 예시로 포함한다.';
-      Object.assign(fields, { career: focus.career }, careerFields(summary));
+      fields.personality = '남들이 보는 표정과 속으로 하는 생각이 어긋나는 장면. 객관 말투이면 관찰 가능한 행동만, 그 외에는 짧은 혼잣말도 넣는다.';
+      Object.assign(fields, { career: '직업을 단정하지 말고 어떤 작업이 잘 맞을지 예시로 설명한다.' }, careerFields(summary));
       fields.money = '재물 · 시간을 들여 익힌 것이 어떤 과정을 거쳐 보상으로 이어지는지, 대가를 못 받는 조건과 비교한다. 실제 소득은 추정하지 않는다.';
       fields.love =
-        '연애 · 끌림과 편안함, 서로의 경계와 갈등을 조율하는 실제 대화 예시. 관계 상태를 추정하지 마라';
+        '연애 · 잘못 전해질 만한 말과 같은 뜻을 다정하게 다시 말한 대사를 한 쌍으로 보여 준다. 관계 상태를 추정하지 않는다.';
     } else {
-      if (summary.topic === 'career') Object.assign(fields, careerFields(summary));
       fields.scene = '선택한 주제에만 집중해서 상반된 두 장면의 조건·반응·대가를 대조';
       fields.alternative = '선택한 주제에서 전통 해석이 빗나갈 반례와 대안의 장단점';
       fields.experiment = '선택한 주제에 관한 4주간의 실천과 중단·수정할 기준을 주별로 제안';
@@ -201,6 +207,11 @@ export function shape(fields) {
   };
 }
 
+function jobTitle(text) {
+  const title = text?.split('\n', 1)[0].replace(/\[(보통|낮음)\]/g, '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+  return title?.length <= 25 ? title : '';
+}
+
 export function review(value, fields, summary) {
   const seen = new Set();
   const repeated = repeatedPassages();
@@ -232,6 +243,8 @@ export function review(value, fields, summary) {
       )
     )
       issues[key] = '종합 판단에서 조건부인 오행을 주의 기운이나 기신으로 분류하지 말 것';
+    else if (key === 'careerOther' && jobTitle(str) && jobTitle(str) === jobTitle(clean.career))
+      issues[key] = '첫 분야와 직업명이 동일함. 두 번째 분야에서 다른 직업과 결과물을 예시로 제시';
     else if (used.has(str)) issues[key] = '다른 항목과 겹치지 않게 구체적으로 다시 작성';
     else if (/[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]/.test(str))
       issues[key] = '간지 표기는 서버에서 제공하므로 제외';

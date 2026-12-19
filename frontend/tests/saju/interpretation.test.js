@@ -123,6 +123,9 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   expect(result.quality.complete).toBe(true);
   expect(result.personal).toBeUndefined();
   expect(result.evidence.personal).toBeUndefined();
+  expect(result.career).toMatch(/첫 번째 길 · [\s\S]+두 번째 길 · [\s\S]+직접 비교해 보기/);
+  expect(result.careerOther).toBeUndefined();
+  expect(result.careerTrial).toBeUndefined();
   const sections = result.yearReading.split('\n\n');
   expect(sections).toHaveLength(5);
   chart.fortune.years.forEach((row, i) => expect(sections[i]).toContain(annualBasis(row)));

@@ -76,7 +76,7 @@ function pillarIssue(text, pillars) {
 }
 
 const gods = '비견|겁재|식신|상관|정재|편재|정관|편관|정인|편인';
-const godAt = new RegExp('([연년월일시][간지])(?:의|은|는|이|가)?\\s*(?:본기|천간|십성)?(?:은|는|이|가)?\\s*(' + gods + ')', 'g');
+const godAt = new RegExp('([연년월일시][간지])(?:의|은|는|이|가)?\\s*(본기|천간|십성)?(?:은|는|이|가)?\\s*(' + gods + ')', 'g');
 function chartIssue(text, summary) {
   if (summary.timeKnown === false &&
       /시[주지](?:의|에|는|가|에는)?\s*(?:[갑을병정무기경신임계][목화토금수]|정관|편관|비견|겁재|식신|상관|정재|편재|정인|편인|통근|충·|형·)/.test(text))
@@ -85,9 +85,13 @@ function chartIssue(text, summary) {
     if (summary.dayMaster && stem !== summary.dayMaster.name + summary.dayMaster.element)
       return '일간의 이름과 오행을 계산값에 맞춰 설명';
   }
-  for (const [, label, god] of text.matchAll(godAt)) {
+  for (const [, label, detail, god] of text.matchAll(godAt)) {
+    if (summary.timeKnown === false && label === '시지')
+      return '시각이 없어 시지의 본기를 판단할 수 없음';
     const p = summary.pillars?.find((x) => x.label[0] === label[0].replace('연', '년'));
     if (!p || label === '일간') continue;
+    if (detail === '본기' && label[1] === '지' && p.hidden[0]?.[1] !== god)
+      return '본기는 해당 지지의 첫 번째 지장간에 표시된 십성만 사용';
     if (label[1] === '간' ? p.tenGodStem !== god : !p.hidden.some(([, name]) => name === god))
       return '천간과 지장간의 십성을 섞지 말고 해당 위치의 계산값만 사용';
   }
@@ -114,6 +118,8 @@ export function yearClaim(text, row) {
 // Only use deterministic checks here. Never put a user's input into a repair reason or log.
 export function sourceIssue(key, text, summary) {
   const { sky, context } = summary;
+  if (key.startsWith('career') && /천직(?:입니다|이다|이에요)|(?:적성|진로)이\s*확정됩니다/.test(text))
+    return '직업 적성을 확정하지 말고 가상의 작업과 체험으로 확인할 조건을 제시';
   const pillar = pillarIssue(text, summary.pillars) ?? chartIssue(text, summary);
   if (pillar) return pillar;
   const astro = key === 'cross' || key.startsWith('sky');

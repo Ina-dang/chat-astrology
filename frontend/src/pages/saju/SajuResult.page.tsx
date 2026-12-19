@@ -11,7 +11,7 @@ import { MasterKey, BalanceGuide, MarkerGuide } from './SajuGuide';
 import { TimeReport, type Comparison } from './TimeReport';
 import { ReadingGuide, Glossed, Term } from '@/components/reading/ReadingGuide';
 const sajuStorageKey = 'saju.input.v1';
-const interpretationStoragePrefix = 'saju.interpretation.v28';
+const interpretationStoragePrefix = 'saju.interpretation.v30';
 
 type SajuInput = Birth;
 
@@ -160,7 +160,7 @@ const chapterQuestions: Record<Topic, string> = {
   newYear: '열두 절입월 가운데 흐름이 달라지는 구간을 짚어 봅니다.',
   money: '수입을 만드는 방식과 정작 손에 남는 몫을 나눠 살핍니다.',
   love: '끌리는 상대와 편안한 상대의 차이에서 반복되는 실수를 찾습니다.',
-  career: '현재 조직에서 바꿀 조건과 이직 전에 확인할 조건을 구분합니다.',
+  career: '서로 다른 직업 두 가지를 살펴보고 20분씩 체험해 적성을 비교해요.',
   business: '독립과 동업 중 어디에서 책임과 보상이 엇갈리는지 봅니다.',
   personality: '칭찬과 지적을 받을 때 드러나는 모순을 살핍니다.',
   relationships: '친한 사이일수록 생략하기 쉬운 대화가 무엇인지 짚습니다.',
@@ -751,11 +751,22 @@ const SajuResultPage = () => {
                       content && (
                         <details key={label}>
                           <summary>{label}</summary>
-                          {content.split(/\n\s*\n/).map((part, i) => (
-                            <p key={i}>
-                              <Glossed text={part} extra={source === 'cross' ? '별자리' : undefined} />
-                            </p>
-                          ))}
+                          {content.split(/\n\s*\n/).map((part, i) => {
+                            const [title, ...body] = part.split('\n');
+                            if (source === 'career' && body.length && /^(첫 번째 길 · |두 번째 길 · |직접 비교해 보기$)/.test(title)) {
+                              return (
+                                <section key={i} className="CareerReading">
+                                  <h4>{title}</h4>
+                                  <p><Glossed text={body.join('\n')} /></p>
+                                </section>
+                              );
+                            }
+                            return (
+                              <p key={i}>
+                                <Glossed text={part} extra={source === 'cross' ? '별자리' : undefined} />
+                              </p>
+                            );
+                          })}
                           {source && interpretation.evidence?.[source]?.length && (
                             <details className="ReadingEvidence">
                               <summary>이 장에 사용한 자료 보기</summary>

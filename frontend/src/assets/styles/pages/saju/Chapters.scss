@@ -370,6 +370,21 @@
     white-space: pre-line;
     line-height: 1.8;
   }
+  .CareerReading {
+    border-top: 1px solid $line;
+    padding-block: dp(14);
+    h4 {
+      margin: 0 0 dp(6);
+      color: $jade;
+      font: 600 sp(17) / 1.45 $font-family-display;
+    }
+    p { margin: 0; }
+    &:last-of-type {
+      padding-inline: dp(14);
+      background: #fff8e980;
+      h4 { color: $gold; }
+    }
+  }
   .Verdict,
   .NorthNote {
     padding: dp(18);

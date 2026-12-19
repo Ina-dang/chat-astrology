@@ -29,10 +29,10 @@ test('uses the day branch as an alternate lens when the two monthly signs agree'
   expect(careerScenes(data)[1]).toMatchObject({ god: '식신', basis: '일지 본기' });
 });
 
-test.each(['general', 'career'])('combines the two readings and a tryout for %s', (topic) => {
+test.each([['general', 'deep'], ['career', 'summary'], ['career', 'basic'], ['career', 'deep'], ['career', 'focus']])('combines the two readings and a tryout for %s %s', (topic, depth) => {
   const chart = calculateSaju({ calendarType: 'solar', birth: '1990-09-17', timeUnknown: true });
   const summary = {
-    topic, depth: 'deep', markerNames: [], slots: [], structure: chart.structure,
+    topic, depth, markerNames: [], slots: [], structure: chart.structure,
     pillars: chart.pillars.map((p) => ({ tenGodStem: p.tenGodStem, hidden: [['', p.tenGodBranches[0]]] })),
   };
   const fields = fieldPlan(summary);

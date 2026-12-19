@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { calculateSaju } from '../api/_tools.js';
 import { review, fieldPlan } from '../api/_readingPlan.js';
-import { repeatedPassages, writingFocus, yearFocus } from '../api/_readingVariety.js';
+import { repeatedPassages, narrative, yearFocus } from '../api/_readingVariety.js';
 import { matchingPositions, sourceIssue, yearClaim } from '../api/_readingChecks.js';
 
 test('checks calculated facts both before and after the position word', () => {
@@ -30,10 +30,29 @@ test('accepts accurate lifetime labels but rejects inaccurate years, ages and ad
   for (const str of ['2011년에는', '18세에는', '2010년 15세에 연봉 협상'])
     expect(check(str).clean.time0).toBeUndefined();
 });
-test('uses the actual monthly pair to tailor the work example and final line', () => {
-  const make = (main, stem) => writingFocus({ pillars: [{}, { hidden: [['갑', main]], tenGodStem: stem }] });
-  expect(make('비견', '비견').verdict).not.toBe(make('식신', '비견').verdict);
-  expect(make('비견', '비견').career).not.toBe(make('비견', '편재').career);
+test('uses different openings and endings for four tones and varies scenes with the monthly sign', () => {
+  const make = (main, tone) => narrative({ topic: 'general', pillars: [{}, { hidden: [['갑', main]] }], tone });
+  const voices = ['warm', 'direct', 'objective', 'roast'].map(tone => make('비견', tone));
+  for (const key of ['opening', 'ending']) {
+    expect(new Set(voices.map(v => v[key])).size).toBe(4);
+    expect(make('비견')[key]).not.toBe(make('식신')[key]);
+  }
+});
+test('distinguishes the primary hidden stem from other hidden stems', () => {
+  const summary = { timeKnown: false, pillars: [{ label: '월주', hidden: [['갑', '식신'], ['병', '편재']] }] };
+  expect(sourceIssue('career', '월지 본기는 식신', summary)).toBeUndefined();
+  expect(sourceIssue('career', '월지 편재', summary)).toBeUndefined();
+  expect(sourceIssue('career', '월지 본기는 편재', summary)).toBeTruthy();
+  expect(sourceIssue('career', '시지 본기는 식신', summary)).toBeTruthy();
+});
+test('flags repeated occupations and deterministic career claims without blocking shared vocabulary', () => {
+  const career = '영상 편집자\n음악에 맞춰 화면을 자릅니다.';
+  const check = (careerOther) => review({ career, careerOther }, { career: '', careerOther: '' }, {});
+  const repeated = check('[보통] 영상편집자\n화면을 다시 배치합니다.');
+  expect(repeated.clean).toEqual({ career });
+  expect(Object.keys(repeated.issues)).toEqual(['careerOther']);
+  expect(check('영상 감독\n이 일이 천직입니다.').issues.careerOther).toBeTruthy();
+  expect(check('영상 감독\n배우의 움직임을 정합니다.').issues).toEqual({});
 });
 
 test('requires two paired placements, not two planet and sign names in unrelated phrases', () => {
