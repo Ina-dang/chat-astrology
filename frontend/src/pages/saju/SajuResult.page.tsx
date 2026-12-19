@@ -7,6 +7,8 @@ import { getApiEndpoint, requestErrorMessage } from '@/tools';
 import { annualFortune, topics, currentYear, type Topic, type Birth } from './chapters';
 import { AnnualReading } from './AnnualReading';
 import { SajuEvidence } from './SajuEvidence';
+import { MasterKey, BalanceGuide, MarkerGuide } from './SajuGuide';
+import { ReadingGuide, Glossed, Term } from '@/components/reading/ReadingGuide';
 const sajuStorageKey = 'saju.input.v1';
 const interpretationStoragePrefix = 'saju.interpretation.v6';
 
@@ -244,7 +246,7 @@ const SajuResultPage = () => {
           </div>
         )}
         {result && !error && (
-          <>
+          <ReadingGuide subject="사주">
             <div className="ChartOverview">
               {!result.uncertain && (
                 <SajuPortrait
@@ -272,15 +274,7 @@ const SajuResultPage = () => {
                       {w}
                     </p>
                   ))}
-                <div className="MasterKey">
-                  <strong>
-                    {result.dayMaster.name}({result.dayMaster.hanja})
-                  </strong>
-                  <span>
-                    일간 {result.dayMaster.name} · 월지 본기 {result.pillars[1].tenGodBranches[0]} · 월간{' '}
-                    {result.pillars[1].tenGodStem}
-                  </span>
-                </div>
+                <MasterKey result={result} />
                 {!result.uncertain && result.warnings.length > 0 && (
                   <details className="ClockNote">
                     <summary>출생 시각에 따른 명식 차이</summary>
@@ -338,6 +332,12 @@ const SajuResultPage = () => {
                 <h3>명식 자세히 보기</h3>
                 <details>
                   <summary>사주팔자와 오행 구성</summary>
+                  <p>년주·월주·일주·시주는 각각 태어난 해·달·날·시간을 가리켜요.</p>
+                  <p>
+                    표의 한 열이 한 기둥이에요. 위 글자는 <Term name="천간" />, 아래 글자는{' '}
+                    <Term name="지지" />
+                    라고 불러요.
+                  </p>
                   <table className="PillarsTable">
                     <thead>
                       <tr>
@@ -387,8 +387,10 @@ const SajuResultPage = () => {
                     ))}
                   </ul>
                   <p>
-                    표에 보이는 {pillars.length * 2}글자만 셌습니다. 지지 안에 숨은 천간(지장간)은 따로
-                    보므로, 숫자가 0이어도 그 기운이 없다고 단정하지 않습니다.
+                    <Term name="오행" />은 표에 보이는 {pillars.length * 2}글자만 셌습니다. 지지 안에 숨은
+                    천간(
+                    <Term name="지장간" />
+                    )은 따로 보므로, 숫자가 0이어도 그 기운이 없다고 단정하지 않습니다.
                   </p>
                 </details>
 
@@ -399,9 +401,12 @@ const SajuResultPage = () => {
                   </p>
                   <p>
                     태어난 날의 위 글자인 일간이 풀이의 기준입니다. 다른 글자와 일간의 오행·음양 관계를
-                    십성이라고 부릅니다.
+                    <Term name="십성" />
+                    이라고 부릅니다.
                   </p>
-                  <p>{result.monthReading.basis}</p>
+                  <p>
+                    <Glossed text={result.monthReading.basis} />
+                  </p>
                   {!result.calendar.birthTime && (
                     <p>
                       출생시간을 몰라 정오 기준으로 계산하고 시주는 제외했습니다. 절기가 바뀌는 날에는 실제
@@ -411,7 +416,9 @@ const SajuResultPage = () => {
                   {!result.uncertain && (
                     <>
                       <h4>생활에 비춰 보기</h4>
-                      <p>{result.monthReading.reading}</p>
+                      <p>
+                        <Glossed text={result.monthReading.reading} />
+                      </p>
                       <p className="ReadingQuestion">{result.monthReading.question}</p>
                     </>
                   )}
@@ -420,8 +427,8 @@ const SajuResultPage = () => {
                 <details>
                   <summary>기둥별 근거와 지장간 보기</summary>
                   <p>
-                    지장간은 계산 엔진의 순서대로 표시합니다. 12운성은 일간과 지지의 관계를 생애 단계에 빗댄
-                    이름입니다.
+                    <Term name="지장간" />은 계산 엔진의 순서대로 표시합니다. <Term name="12운성" />은 일간과
+                    지지의 관계를 생애 단계에 빗댄 이름입니다.
                   </p>
                   {pillars.map((pillar) => (
                     <article key={pillar.key}>
@@ -429,7 +436,8 @@ const SajuResultPage = () => {
                         {pillar.label} · {pillar.name}({pillar.hanja})
                       </h4>
                       <p>
-                        천간 {pillar.stem.hanja} · {pillar.tenGodStem} / 12운성 {pillar.twelveStage}
+                        천간 {pillar.stem.hanja} · <Glossed text={pillar.tenGodStem} /> / 12운성{' '}
+                        <Term name={pillar.twelveStage + ' (12운성)'}>{pillar.twelveStage}</Term>
                       </p>
                       <p>
                         지장간{' '}
@@ -441,6 +449,8 @@ const SajuResultPage = () => {
                   ))}
                 </details>
 
+                <BalanceGuide />
+                <MarkerGuide key={result.structure.markers.join('|')} result={result} />
                 <SajuEvidence key={topic + year} result={result} lifetime={topic === 'general'} />
                 <details>
                   <summary>계산 기준</summary>
@@ -498,7 +508,9 @@ const SajuResultPage = () => {
                 <div key={key} className="InterpretationResult">
                   <div className="Verdict" role="status" tabIndex={-1}>
                     <small>핵심 한마디</small>
-                    <p>{interpretation.verdict || interpretation.overview}</p>
+                    <p>
+                      <Glossed text={interpretation.verdict || interpretation.overview} />
+                    </p>
                   </div>
                   {[
                     ['전체 흐름', interpretation.verdict ? interpretation.overview : null],
@@ -513,7 +525,9 @@ const SajuResultPage = () => {
                         <details key={label}>
                           <summary>{label}</summary>
                           {content.split(/\n\s*\n/).map((part, i) => (
-                            <p key={i}>{part}</p>
+                            <p key={i}>
+                              <Glossed text={part} />
+                            </p>
                           ))}
                         </details>
                       ),
@@ -538,12 +552,14 @@ const SajuResultPage = () => {
                       지장간의 오행 ·{' '}
                       {result.pillars.map((p) => p.label + ' ' + p.hiddenElements.join('·')).join(' / ')}
                     </p>
-                    <p className="InterpretationNotice">{interpretation.limitation}</p>
+                    <p className="InterpretationNotice">
+                      <Glossed text={interpretation.limitation} />
+                    </p>
                   </details>
                 </div>
               )}
             </div>
-          </>
+          </ReadingGuide>
         )}
         <div className="ReadingLinks">
           <Link className="OtherVolume" to="/saju" state={{ input: input && { ...input, topic, year } }}>

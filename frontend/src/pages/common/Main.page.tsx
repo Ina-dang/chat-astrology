@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Footer } from '@/components';
+import { LibraryDictionary } from '@/components/reading/ReadingGuide';
 
 const volumes = [
   {
@@ -310,6 +311,7 @@ export const MainPage = () => {
           </button>
         </div>
       </div>
+      <LibraryDictionary />
       <Footer showCoffeeLink />
     </main>
   );

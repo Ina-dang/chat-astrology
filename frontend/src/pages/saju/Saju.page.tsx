@@ -1,5 +1,6 @@
 import { FormEvent, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { terms } from '@/components/reading/terms';
 import { Footer, Headers, Sections } from '@/components';
 
 import { BirthplaceSearch } from './BirthplaceSearch';
@@ -296,6 +297,11 @@ const SajuPage = ({ stars = false }: { stars?: boolean }) => {
               </div>
               <details>
                 <summary>계산 방식 · 자시와 진태양시</summary>
+                <p className="FormGuide">
+                  자시는 {terms.사주.자시} 날짜를 바꾸는 기준에 따라 태어난 날의 두 글자(일주)가 달라질 수
+                  있어요.
+                </p>
+                <p className="FormGuide">진태양시는 {terms.사주.진태양시}</p>
                 <label className="TimeField">
                   일주가 바뀌는 시각
                   <select value={dayStart} onChange={(e) => setDayStart(Number(e.target.value))}>

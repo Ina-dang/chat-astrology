@@ -1,0 +1,282 @@
+@import '../../assets/styles/commonness.scss';
+
+.GuideBar,
+.ReadingDictionary,
+.MarkerNames {
+  button {
+    min-height: dp(44);
+    padding: dp(6) dp(10);
+    color: $jade;
+    font: 600 sp(15) / 1.5 $font-family-display;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+  }
+}
+
+.GuideBar {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  width: min(100%, dp(480));
+  gap: dp(6) dp(12);
+  margin: 0 auto dp(20);
+
+  .GuideTabs {
+    flex: 1 1 dp(170);
+  }
+  .GuideBook {
+    display: flex;
+    align-items: center;
+    gap: dp(5);
+    padding-inline: dp(2);
+    font-size: sp(14);
+    color: $gold;
+  }
+}
+
+.GuideTabs {
+  display: flex;
+  border: 1px solid $line;
+  border-radius: dp(7);
+  background: #fff9ea;
+  button {
+    flex: 1;
+    padding-inline: dp(4);
+    border-radius: dp(6);
+    &[aria-pressed='true'] {
+      color: #fff6df;
+      background: $jade;
+      box-shadow:
+        inset 0 0 0 2px $jade,
+        inset 0 0 0 3px #d8b877;
+    }
+  }
+}
+
+.Pages .ReadingTerm {
+  display: inline;
+  padding: 0 dp(2);
+  margin: 0;
+  border: 0;
+  border-bottom: 1px dotted currentColor;
+  color: $jade;
+  font: inherit;
+  line-height: 1.55;
+  font-weight: 600;
+  background: transparent;
+  white-space: nowrap;
+  cursor: pointer;
+  &::after {
+    content: 'i';
+    display: inline-grid;
+    place-content: center;
+    vertical-align: 0.1em;
+    margin-left: dp(3);
+    width: dp(14);
+    height: dp(14);
+    color: $gold;
+    border: 1px solid;
+    border-radius: 50%;
+    font:
+      600 12px / 1 Georgia,
+      serif;
+  }
+}
+
+.LibraryDictionary {
+  margin-bottom: dp(10);
+  .GuideBook {
+    border-block: 1px solid $line;
+    padding-inline: dp(14);
+  }
+}
+
+:is(.Pages, .MainPage)
+  :is(
+    .ReadingTerm,
+    .GuideBar button,
+    .MarkerNames button,
+    .ReadingDictionary button,
+    .ReadingDictionary input,
+    .ReadingDictionary summary,
+    .EvidenceList summary
+  ):focus-visible {
+  outline: 3px solid $blue;
+  outline-offset: 2px;
+}
+
+:is(.Pages, .MainPage) .ReadingDictionary {
+  text-align: left;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(dp(460), calc(100% - dp(24)));
+  max-height: 88vh;
+  max-height: 88dvh;
+  padding: 0;
+  color: $paper;
+  border: 1px solid $gold;
+  border-radius: dp(10);
+  background: #fff9eb;
+  box-shadow: 0 1rem 3rem #281f1a40;
+  overscroll-behavior: contain;
+  &::backdrop {
+    background: #19191080;
+  }
+
+  .DictionaryPaper {
+    padding: dp(14) dp(20) dp(20);
+  }
+  .DictionaryTitle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 3px double $line;
+    margin-bottom: dp(16);
+    button {
+      min-width: dp(44);
+      font: 400 sp(28) / 1 $font-family-default;
+    }
+  }
+  h3 {
+    margin: 0;
+    color: $jade;
+    font: 600 sp(21) / 1.5 $font-family-display;
+  }
+  p {
+    margin: 0 0 dp(12);
+    line-height: 1.7;
+    color: $paper;
+    white-space: pre-line;
+  }
+  .BrowseTerms {
+    padding-left: 0;
+    color: $gold;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  input {
+    width: 100%;
+    margin-block: dp(14);
+    padding: dp(12);
+    min-height: dp(44);
+    font: inherit;
+    font-size: sp(16);
+    color: $paper;
+    background: #fffefa;
+    border: 1px solid $line;
+    border-radius: dp(5);
+  }
+  .DictionaryList {
+    height: min(45vh, dp(380));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: dp(5);
+    details {
+      border-top: 1px solid $line;
+      padding: 0;
+    }
+    summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: $jade;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: dp(48);
+      padding: dp(8) dp(3);
+      list-style: none;
+      &::-webkit-details-marker {
+        display: none;
+      }
+      &::after {
+        content: '+';
+        width: auto;
+        height: auto;
+        border: 0;
+        color: $gold;
+        font-size: sp(20);
+        transform: none;
+      }
+    }
+    details[open] summary::after {
+      content: '−';
+    }
+  }
+}
+
+.SajuResultPage {
+  .DayKey {
+    display: flex;
+    align-items: center;
+    margin-top: dp(16);
+    gap: dp(14);
+    strong {
+      color: $gold;
+      border: 3px double $line;
+      padding: dp(6);
+      font: 500 sp(34) / 1.2 $font-family-display;
+    }
+    h3 {
+      margin: 0;
+      font-size: sp(17);
+    }
+    h3 small {
+      display: block;
+      margin-bottom: dp(3);
+      color: $gold;
+      font-size: sp(14);
+    }
+    p {
+      margin: dp(5) 0 0;
+      font-size: sp(15);
+    }
+  }
+  .BalanceMethod {
+    padding-inline: dp(12);
+    small {
+      color: $gold;
+      font: 500 sp(14) / 1.5 $font-family-default;
+    }
+    &[open] {
+      background: #e3e7d5;
+    }
+  }
+  .MarkerNames {
+    display: flex;
+    flex-wrap: wrap;
+    gap: dp(8);
+    margin-block: dp(12);
+    button {
+      border: 1px solid $gold;
+      border-radius: dp(6);
+      min-width: dp(78);
+      &[aria-expanded='true'] {
+        background: $jade;
+        color: #fff9ea;
+      }
+    }
+  }
+  .MarkerMeaning {
+    background: #e3e7d5;
+    border: 1px solid #b3ba9c;
+    padding: dp(14) dp(16) dp(2);
+    border-radius: dp(6);
+    h4 {
+      margin: 0;
+    }
+    p {
+      margin: dp(6) 0 dp(12);
+    }
+  }
+}
+@media (min-width: dp(960)) {
+  .SajuResultPage:not(.Stars) .GuideBar {
+    margin-bottom: 0;
+  }
+}

@@ -3,9 +3,18 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Footer, Headers, Sections } from '@/components';
 import { getApiEndpoint, requestErrorMessage } from '@/tools';
+import { ReadingGuide, Term } from '@/components/reading/ReadingGuide';
+import { useReading } from '@/components/reading/useReading';
+import { aliases } from '@/components/reading/terms';
 import { currentYear, savedBirth, type Birth } from './chapters';
 
-type Point = { name: string; lon: number; speed: number; ratio: number | null; house: number | null };
+type Point = {
+  name: string;
+  lon: number;
+  speed: number;
+  ratio: number | null;
+  house: number | null;
+};
 type Aspect = { a: string; b: string; name: string; orb: number; phase: string };
 type Chart = {
   points: Point[];
@@ -362,6 +371,7 @@ function Wheel({ c, select }: { c: Chart; select: (i: number) => void }) {
 type Turn = Chart['turns'][number];
 
 function SkySummary({ c }: { c: Chart }) {
+  const { easy } = useReading();
   const [guide, choose] = useState<Guide | null>(null);
   const select = (index: number) => choose({ kind: 'house', index });
   const node = c.points[10];
@@ -370,7 +380,15 @@ function SkySummary({ c }: { c: Chart }) {
       <div className="SkyOverview">
         <figure className="Wheel">
           <Wheel c={c} select={select} />
-          <figcaption>숫자나 부채꼴을 눌러 하우스의 뜻을 살펴보세요.</figcaption>
+          <figcaption>
+            {easy && (
+              <>
+                일이나 관계처럼 삶의 영역을 나타내는 열두 구역을 <Term name="하우스" />
+                라고 해요.{' '}
+              </>
+            )}
+            숫자나 부채꼴을 눌러 하우스의 뜻을 살펴보세요.
+          </figcaption>
         </figure>
         {guide && <ChartGuide c={c} guide={guide} choose={choose} close={() => choose(null)} />}
         <dl className="ChartKeys">
@@ -380,6 +398,7 @@ function SkySummary({ c }: { c: Chart }) {
               <div key={p.name}>
                 <dt>
                   {labels[i]}
+                  {!easy && (i === 15 ? ' · ASC' : i === 10 ? ' · ☊' : '')}
                   <button
                     type="button"
                     className="ChartInfo"
@@ -439,8 +458,8 @@ function SkySummary({ c }: { c: Chart }) {
                 {labels[i]} · {areas[p.house! - 1]}
               </h4>
               <p>
-                {i ? '편안함을 느끼는 조건' : '주도적으로 선택하는 방식'}을 {korean[sign(p.lon)]}자리의 ‘
-                {approaches[sign(p.lon)]}’와 연결해 읽습니다. {prompts[p.house! - 1]}
+                {i ? '편안함을 느끼는 조건' : '주도적으로 선택하는 방식'}을 {korean[sign(p.lon)]}
+                자리의 ‘{approaches[sign(p.lon)]}’와 연결해 읽습니다. {prompts[p.house! - 1]}
               </p>
             </article>
           );
@@ -449,14 +468,14 @@ function SkySummary({ c }: { c: Chart }) {
       <details>
         <summary>북교점과 하우스 축</summary>
         <p>
-          {c.node === 'mean' ? '평균' : '진'} 북교점은 {korean[sign(node.lon)]}자리 {node.house}하우스에
-          있습니다. ‘{areas[node.house! - 1]}’에서 새로 시도할 수 있는 일은 무엇인가요?
+          {c.node === 'mean' ? '평균' : '진'} 북교점은 {korean[sign(node.lon)]}자리 {node.house}
+          하우스에 있습니다. ‘{areas[node.house! - 1]}’에서 새로 시도할 수 있는 일은 무엇인가요?
         </p>
         <dl className="AxisList">
           {c.points.slice(15).map((p, i) => (
             <div key={p.name}>
               <dt>
-                {labels[i + 15]} · {p.name}
+                <Term name={labels[i + 15]} /> · {p.name}
               </dt>
               <dd>
                 {korean[sign(p.lon)]}자리 {arc((Math.round(p.lon * 60) % 1800) / 60)}
@@ -470,6 +489,8 @@ function SkySummary({ c }: { c: Chart }) {
 }
 
 function Transit({ t, chart }: { t: Turn; chart: Chart }) {
+  const { easy } = useReading();
+  const name = (point: string) => labels[chart.points.findIndex((p) => p.name === point)] ?? point;
   const target = chart.points.find((p) => p.name === t.target)!;
   const area = target.house ? areas[target.house - 1] : target.name === 'MC' ? '직업과 평판' : '자기표현';
   return (
@@ -481,9 +502,16 @@ function Transit({ t, chart }: { t: Turn; chart: Chart }) {
           <span className="TransitArea">{area}</span>
         </span>
       </summary>
-      <p className="Angle" lang="en">
-        {t.moving} {t.aspect} {t.target}
-      </p>
+      {easy ? (
+        <p>
+          이동 중인 <Term name={name(t.moving)} /> · <Term name={aliases.별자리[t.aspect] ?? t.aspect} /> ·
+          태어날 때의 <Term name={name(t.target)} />
+        </p>
+      ) : (
+        <p className="Angle" lang="en">
+          {t.moving} {t.aspect} {t.target}
+        </p>
+      )}
       <p>{t.reading}</p>
       {t.repeats.length > 0 && (
         <div className="RepeatDates">
@@ -500,6 +528,7 @@ function Transit({ t, chart }: { t: Turn; chart: Chart }) {
 }
 
 function Timeline({ c }: { c: Chart }) {
+  const { easy } = useReading();
   const { year, turns } = c;
   return (
     <div className="Timeline">
@@ -509,6 +538,12 @@ function Timeline({ c }: { c: Chart }) {
         </h3>
       </div>
       <p className="Hint">
+        {easy && (
+          <>
+            움직이는 천체와 출생 차트를 비교하는 <Term name="트랜짓" />
+            으로 살펴본 시기예요.{' '}
+          </>
+        )}
         날짜는 출생지 현지 시간 기준입니다. 천체의 위치로 계산한 시점이며 실제 사건을 예측하지 않습니다.
       </p>
       <div className="Transits" aria-live="polite">
@@ -602,6 +637,7 @@ function ChartRows({ title, rows, showLabels }: { title: string; rows: string[];
   );
 }
 function ChartRecord({ c }: { c: Chart }) {
+  const { easy } = useReading();
   const [notice, setNotice] = useState('');
   const groups = report(c);
   const copy = async () => {
@@ -617,6 +653,12 @@ function ChartRecord({ c }: { c: Chart }) {
   };
   return (
     <div className="ChartRecord">
+      {easy && (
+        <p>
+          원문에서 천체 사이의 각을 <Term name="애스펙트" />, 기준 각도와의 차이를 <Term name="오브" />
+          라고 해요.
+        </p>
+      )}
       {groups.map(([title, rows], i) => (
         <ChartRows key={title} title={title} rows={rows} showLabels={i === 0} />
       ))}
@@ -673,7 +715,7 @@ export function HoroscopeResult() {
           </div>
         )}
         {c && (
-          <>
+          <ReadingGuide subject="별자리">
             <div className="Edition">
               <span>IV · THE NATAL CHART</span>
               <h2>{korean[sign(c.points[0].lon)]}자리의 태양</h2>
@@ -708,14 +750,14 @@ export function HoroscopeResult() {
                   {input?.place?.lon}°
                 </p>
                 <p>
-                  열대황도 · 지구 중심 · 플라시두스 · 북교점({c.node === 'mean' ? '평균 노드' : '진 노드'}) ·
-                  평균 달 원지점 릴리스. 속도는 하루 이동량이며 평균 배율은 참고값입니다. 각도와 시기는 계산
-                  방식에 따라 차이가 납니다.
+                  열대황도 · 지구 중심 · 플라시두스 · 북교점(
+                  {c.node === 'mean' ? '평균 노드' : '진 노드'}) · 평균 달 원지점 릴리스. 속도는 하루
+                  이동량이며 평균 배율은 참고값입니다. 각도와 시기는 계산 방식에 따라 차이가 납니다.
                 </p>
                 <p>포르투나는 {c.day ? '낮 · ASC + 달 − 태양' : '밤 · ASC + 태양 − 달'} 기준입니다.</p>
               </details>
             </div>
-          </>
+          </ReadingGuide>
         )}
         <div className="ReadingLinks">
           <Link className="OtherVolume" to="/horoscope" state={{ input: input && { ...input, year } }}>

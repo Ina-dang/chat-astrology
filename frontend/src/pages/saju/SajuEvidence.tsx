@@ -1,4 +1,6 @@
 import type { SajuResult } from './SajuResult.page';
+import { Glossed, Term } from '@/components/reading/ReadingGuide';
+import { useReading } from '@/components/reading/useReading';
 
 type Periods = SajuResult['fortune']['years'];
 function PeriodList({ rows, birth }: { rows: Periods; birth?: number }) {
@@ -9,7 +11,7 @@ function PeriodList({ rows, birth }: { rows: Periods; birth?: number }) {
           <strong>
             {birth !== undefined && Number(row.label) - birth + '세 · '}
             {row.label}
-            {!row.label.includes('절입') && '년'} · {row.gan} {row.god}
+            {!row.label.includes('절입') && '년'} · {row.gan} <Glossed text={row.god} />
           </strong>{' '}
           {row.cycle}
           <br />
@@ -21,6 +23,7 @@ function PeriodList({ rows, birth }: { rows: Periods; birth?: number }) {
 }
 
 export function SajuEvidence({ result: r, lifetime }: { result: SajuResult; lifetime: boolean }) {
+  const { easy } = useReading();
   const { structure: s, fortune: f, calendar: c } = r;
   const birth = Number(c.solarDate.slice(0, 4));
   const rows = lifetime ? f.lifetime : f.years;
@@ -33,40 +36,67 @@ export function SajuEvidence({ result: r, lifetime }: { result: SajuResult; life
   return (
     <>
       <details>
-        <summary>원국 해부 · 강약, 합충과 학설 차이</summary>
-        <p>{r.engine.basis}</p>
+        <summary>{easy ? '내 기운의 강약과 글자 사이의 관계' : '원국 해부 · 강약, 합충과 학설 차이'}</summary>
+        {easy && (
+          <p>
+            나를 나타내는 기운이 주변의 도움을 받아 강한 쪽을 <Term name="신강" />, 약한 쪽을{' '}
+            <Term name="신약" />
+            이라고 해요. 좋고 나쁨을 가르는 기준은 아니에요.
+          </p>
+        )}
+        {!easy && (
+          <>
+            <p>{r.engine.basis}</p>
+            <p>
+              한국 음양력으로 대조한 현지 날짜의 일진 {c.dayCheck} · 선택 기준 일주 {r.pillars[2].hanja}
+              {c.apparent && ' · 진태양시 ' + c.apparent}
+            </p>
+            <p>
+              절입은 동일한 순간으로, 일주와 시주는 선택한 시계 기준으로 산출합니다. 자시의 시간은 선택한
+              일간을 따릅니다.
+            </p>
+          </>
+        )}
+        <h4>{easy ? '계절과 주변 글자가 주는 도움' : '월령과 강약 단서'}</h4>
         <p>
-          한국 음양력으로 대조한 현지 날짜의 일진 {c.dayCheck} · 선택 기준 일주 {r.pillars[2].hanja}
-          {c.apparent && ' · 진태양시 ' + c.apparent}
+          <Glossed text={s.pattern} />
         </p>
         <p>
-          절입은 동일한 순간으로, 일주와 시주는 선택한 시계 기준으로 산출합니다. 자시의 시간은 선택한 일간을
-          따릅니다.
-        </p>
-        <h4>월령과 강약 단서</h4>
-        <p>{s.pattern}</p>
-        <p>
-          {s.indicators.join(' / ')}. {s.strength}.
+          <Glossed text={s.indicators.join(' / ') + '. ' + s.strength + '.'} />
         </p>
         <p>
-          월령이 돕는지, 같은 오행이 지장간에 있는지, 다른 천간에서 둘 이상이 돕는지 살핍니다. 세 단서가 모두
-          같은 방향일 때만 기울기를 표시하는 나답서의 간이 기준입니다.
+          태어난 계절이 나를 돕는지, 아랫줄에 나와 같은 기운이 있는지, 윗줄에서 나를 돕는 글자가 둘 이상인지
+          봐요. 세 가지가 같은 방향을 가리킬 때만 강한 쪽인지 약한 쪽인지 표시해요.
         </p>
-        <p>통근 후보 · {s.roots.join(', ') || '없음'}</p>
-        <p>투간 · {s.visible.join(' / ') || '없음'}</p>
-        <p>합·충·형·파·해 · {s.relations.join(' / ') || '해당 조합 없음'}</p>
+        <p>
+          <Term name="통근" /> 후보 · {s.roots.join(', ') || '없음'}
+        </p>
+        <p>
+          <Term name="투간" /> · {s.visible.join(' / ') || '없음'}
+        </p>
+        <p>
+          {['합', '충', '형', '파', '해'].map((name) => (
+            <Term key={name} name={name} />
+          ))}{' '}
+          · {s.relations.join(' / ') || '해당 조합 없음'}
+        </p>
         <h4>해석이 갈리는 지점</h4>
         <p>
-          억부는 일간의 힘을, 조후는 계절 조건을, 통관은 대립하는 오행 사이의 흐름을 봅니다. {s.climate}. 이
-          단서만으로 용신·희신·기신이나 격국의 성립을 단정하지 않습니다.
-        </p>
-        <p>
-          보조 신살 · {s.markers.join(' / ') || '해당 조합 없음'}. 도화를 인기, 역마를 이사로 바로 연결하는
-          식의 통설은 근거가 약합니다. 합은 합화와 다르며 형은 글자 쌍만 대조합니다.
+          <Term name="억부" />는 일간의 힘을, <Term name="조후" />는 계절 조건을, <Term name="통관" />은
+          대립하는 오행 사이의 흐름을 봅니다. {s.climate}. 이 단서만으로 용신·희신·기신이나{' '}
+          <Term name="격국" />의 성립을 단정하지 않습니다. 합이 있어도 기운이 바뀐다고 단정하지 않으며 형은
+          글자 쌍만 대조합니다.
         </p>
       </details>
       <details>
         <summary>{lifetime ? '평생 운의 흐름 · 0~100세' : `5년의 흐름 · ${start}~${end}년`}</summary>
+        {easy && (
+          <p>
+            10년씩 보는 큰 흐름을 <Term name="대운" />, 한 해의 흐름을 <Term name="세운" />, 한 달의 흐름을{' '}
+            <Term name="월운" />
+            이라고 해요.
+          </p>
+        )}
         {lifetime && <p>양력 출생 연도를 0세로 두고 해가 바뀔 때마다 한 살씩 더해요.</p>}
         <p>
           입춘부터 다음 입춘까지를 한 해로 봅니다. 십성은 일간 대비 각 운의 천간 기준입니다. 대운과의 관계는

@@ -46,6 +46,10 @@ test('three-card selection survives rerenders, retry, back navigation and reload
   expect(screen.getByAltText('광대 역방향')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: '같은 카드로 다시 시도' }));
   await screen.findByRole('heading', { name: '과거 · 광대' });
+  expect(screen.getByText(/거꾸로 놓인 카드는/)).toBeVisible();
+  await user.click(screen.getByRole('button', { name: '전문 풀이' }));
+  expect(screen.getByRole('button', { name: '스프레드 뜻 보기' })).toBeVisible();
+  expect(post).toHaveBeenCalledTimes(2);
   const first = screen.getByText(/광대가 절벽/);
   const copy = screen.getByRole('button', { name: '결과 요약과 링크 복사' });
   vi.spyOn(window, 'alert').mockImplementation(() => {});

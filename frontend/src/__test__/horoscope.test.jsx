@@ -108,6 +108,10 @@ test('opens a compact chart, uses the current five years, and copies all pages o
   await user.click(screen.getByRole('button', { name: '변곡점' }));
   expect(screen.getByText('역할을 점검해 보세요.')).not.toBeVisible();
   await user.click(screen.getByText('재정비'));
+  expect(screen.getByRole('button', {name: '사각 뜻 보기'})).toBeVisible();
+  await user.click(screen.getByRole('button', {name: '전문 풀이'}));
+  expect(screen.getByText('Saturn Square MC')).toBeVisible();
+  expect(post).toHaveBeenCalledTimes(1);
   expect(screen.getByText(`${year}-09-10`)).toBeVisible();
   expect(screen.queryByRole('combobox', { name: /기준 연도/ })).toBeNull();
   expect(post.mock.calls[0][1]).toMatchObject({ year, node: 'true' });

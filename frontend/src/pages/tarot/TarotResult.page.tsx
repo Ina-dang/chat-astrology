@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Footer, Headers, Sections, SharedButtons } from '@/components';
 import { getApiEndpoint } from '@/tools';
+import { ReadingGuide, Term } from '@/components/reading/ReadingGuide';
+import { useReading } from '@/components/reading/useReading';
 import {
   cards,
   CardId,
@@ -34,6 +36,8 @@ interface Result {
 }
 
 function CardReading({ card }: { card: ResultCard }) {
+  const { easy } = useReading();
+  const arcana = cards[card.id].arcana === 'major' ? '메이저 아르카나' : '마이너 아르카나';
   const title = (
     <h3>
       {positionNames[card.position]} · {card.name}
@@ -42,8 +46,13 @@ function CardReading({ card }: { card: ResultCard }) {
   const description = (
     <>
       <p className="Keywords">
-        {card.orientation === 'upright' ? '정방향' : '역방향'} · {card.keywords.join(' · ')}
+        <Term name={card.orientation === 'upright' ? '정방향' : '역방향'} /> · {card.keywords.join(' · ')}
       </p>
+      {!easy && (
+        <p>
+          {card.nameEn} · <Term name={arcana} />
+        </p>
+      )}
       <p>{card.scene}</p>
       <p className="CardMeaning">{card.interpretation}</p>
     </>
@@ -58,6 +67,39 @@ function CardReading({ card }: { card: ResultCard }) {
       <summary>{title}</summary>
       {description}
     </details>
+  );
+}
+
+function SpreadGuide({ reading }: { reading: Reading }) {
+  const { easy } = useReading();
+  const directions = new Set(reading.selected.map((card) => card.orientation));
+  return (
+    <p className="SpreadGuide">
+      {easy ? (
+        <>
+          {reading.spread === 'one'
+            ? '한 장으로 지금의 핵심을 살펴봐요.'
+            : '왼쪽부터 과거와 현재, 앞으로의 가능성을 읽어요.'}
+          <br />
+          {directions.has('upright') && (
+            <>
+              똑바로 놓인 카드는 <Term name="정방향" />
+            </>
+          )}
+          {directions.size === 2 && ', '}
+          {directions.has('reversed') && (
+            <>
+              거꾸로 놓인 카드는 <Term name="역방향" />
+            </>
+          )}
+          이에요.
+        </>
+      ) : (
+        <>
+          {reading.spread === 'one' ? '원 카드' : '쓰리 카드'} <Term name="스프레드" /> · Rider–Waite–Smith
+        </>
+      )}
+    </p>
   );
 }
 
@@ -115,9 +157,10 @@ const TarotResultPage = () => {
         {!reading ? (
           <p role="alert">선택한 카드가 없습니다. 먼저 리딩 방식을 고르고 카드를 선택해 주세요.</p>
         ) : (
-          <>
+          <ReadingGuide subject="타로">
             <div className="TarotSpread">
               <h2>선택한 카드의 이야기</h2>
+              <SpreadGuide reading={reading} />
               <div className={`TarotSlots is-${reading.spread}`}>
                 {reading.selected.map((selected, index) => {
                   const position = spreadPositions[reading.spread][index];
@@ -134,7 +177,7 @@ const TarotResultPage = () => {
                         width="200"
                       />
                       <p>
-                        {cards[selected.id].name} <span>{direction}</span>
+                        <Term name={cards[selected.id].name} /> <span>{direction}</span>
                       </p>
                     </figure>
                   );
@@ -192,7 +235,7 @@ const TarotResultPage = () => {
               앞으로의 흐름은 지금의 선택에 따라 달라질 수 있습니다. 타로는 자기 성찰을 위한 참고이며
               의료·법률·재정 판단을 대신하지 않습니다.
             </p>
-          </>
+          </ReadingGuide>
         )}
         <Link className="ReturnToDeck" to="/tarot">
           카드 선택으로 돌아가기

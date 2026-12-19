@@ -1,6 +1,14 @@
 import type { SajuResult } from './SajuResult.page';
+import { Glossed, Term } from '@/components/reading/ReadingGuide';
 
-type Reading = { overview: string; money: string; work: string; love: string; people: string; month: string };
+type Reading = {
+  overview: string;
+  money: string;
+  work: string;
+  love: string;
+  people: string;
+  month: string;
+};
 
 const readings: Record<string, Reading> = {
   비견: {
@@ -104,7 +112,7 @@ export function AnnualReading({ result }: { result: SajuResult }) {
     <div className="AnnualReading">
       <p className="ReadingQuestion">
         <strong>
-          {annual.label}년 · {annual.gan} · {annual.god}
+          {annual.label}년 · {annual.gan} · <Glossed text={annual.god} />
         </strong>
         {text.overview}
       </p>
@@ -132,7 +140,7 @@ export function AnnualReading({ result }: { result: SajuResult }) {
         {months.map((month) => (
           <p key={month.label}>
             <strong>
-              {month.label} · {month.god}
+              {month.label} · <Glossed text={month.god} />
             </strong>
             <br />
             {readings[month.god]?.month}
@@ -140,7 +148,8 @@ export function AnnualReading({ result }: { result: SajuResult }) {
         ))}
       </details>
       <p className="Hint">
-        내 일간 {result.dayMaster.name}과 해·달의 천간을 비교한 십성 풀이예요. 실제 사건을 예측하지 않아요.
+        내 일간 {result.dayMaster.name}과 해·달의 <Term name="천간" />을 비교한 <Term name="십성" /> 풀이예요.
+        실제 사건을 예측하지 않아요.
       </p>
     </div>
   );

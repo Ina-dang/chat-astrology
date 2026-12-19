@@ -38,7 +38,7 @@ const TarotPage = () => {
     <main className="Pages TarotPage">
       <Headers title="타로카드" />
       <Sections>
-        <h2>리딩 방식을 고르세요.</h2>
+        <h2>카드를 어떻게 읽을까요?</h2>
         <fieldset className="SpreadPicker">
           <legend>카드 수</legend>
           <label>
@@ -78,7 +78,7 @@ const TarotPage = () => {
           <input type="checkbox" checked={simpleMode} onChange={(event) => setSimpleMode(event.target.checked)} />
           카드를 겹치지 않고 보기
         </label>
-        <p id="deck-help">{simpleMode ? '전체 카드를 격자로 보고 고르세요.' : '펼쳐진 덱을 좌우로 넘겨 카드를 골라 주세요.'} 선택한 카드와 방향은 결과까지 유지됩니다.</p>
+        <p id="deck-help">{simpleMode ? '전체 카드를 격자로 보고 고르세요.' : '펼친 카드를 좌우로 넘겨 골라 주세요.'} 선택한 카드와 방향은 결과까지 유지됩니다.</p>
         <div className={`TarotDeck${simpleMode ? ' is-simple' : ''}`} role="group" aria-label="78장 타로카드 덱" aria-describedby="deck-help">
           {reading.deck.map((id, index) => {
             const selected = reading.selected.some((card) => card.id === id);

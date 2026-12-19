@@ -46,8 +46,12 @@ test('submits solar birth data without exposing it in the URL and renders calcul
   expect(screen.getByLabelText('현재 주소')).toHaveTextContent('/saju/result');
   expect(screen.getByLabelText('현재 주소')).not.toHaveTextContent('1986');
   expect(screen.getByText('병인', { exact: false })).toBeInTheDocument();
-  expect(screen.getByText('계(癸)')).toBeInTheDocument();
+  expect(screen.getByText(/태어난 날을 나타내는 두 글자 중 위 글자/)).toBeVisible();
+  expect(screen.getByRole('heading', {name: /나를 나타내는 글자/})).toHaveTextContent('계(癸)');
+  await user.click(screen.getByRole('button', {name: '전문 풀이'}));
+  expect(screen.getByText('계(癸)')).toBeVisible();
   expect(screen.getByText(/일간 계 · 월지 본기 정재 · 월간 비견/)).toBeVisible();
+  await user.click(screen.getByRole('button', {name: '쉬운 풀이'}));
   expect(document.querySelectorAll('details[open]')).toHaveLength(0);
   await user.click(screen.getByText('사주팔자와 오행 구성'));
   expect(screen.getByRole('columnheader', {name:'시주'})).toBeVisible();
@@ -150,7 +154,7 @@ test('generates one AI interpretation and reuses it from session storage', async
   const post = vi.spyOn(axios, 'post').mockImplementation(async (url, body) => {
     if (url.endsWith('/api/saju/interpretation')) {
       return { data: { code: 'OK', data: {
-        overview: '차분한 전체 흐름', strengths: '정리하는 강점', balance: '수 기운의 균형',
+        overview: '차분한 전체 흐름', strengths: '정리하는 강점', balance: '조후용신을 살펴봐요.',
         guidance: '속도를 조절하세요.', limitation: '전통적 해석에 기반한 참고 정보입니다.',
       } } };
     }
@@ -170,6 +174,10 @@ test('generates one AI interpretation and reuses it from session storage', async
   expect(screen.getByText('정리하는 강점')).not.toBeVisible();
   await user.click(screen.getByText('강점'));
   expect(screen.getByText('정리하는 강점')).toBeVisible();
+  await user.click(screen.getByText('약점과 반복되는 패턴'));
+  expect(screen.getByRole('button', { name: '조후용신 뜻 보기' })).toBeVisible();
+  await user.click(screen.getByRole('button', {name: '전문 풀이'}));
+  expect(screen.getByText('조후용신을 살펴봐요.')).toBeVisible();
   expect(post).toHaveBeenCalledTimes(2);
 
   view.unmount();
