@@ -11,7 +11,7 @@ import { MasterKey, BalanceGuide, MarkerGuide } from './SajuGuide';
 import { TimeReport, type Comparison } from './TimeReport';
 import { ReadingGuide, Glossed, Term } from '@/components/reading/ReadingGuide';
 const sajuStorageKey = 'saju.input.v1';
-const interpretationStoragePrefix = 'saju.interpretation.v6';
+const interpretationStoragePrefix = 'saju.interpretation.v9';
 
 type SajuInput = Birth;
 
@@ -59,7 +59,7 @@ export interface SajuResult {
     years: Period[];
     lifetime: Period[];
     months: Period[];
-    calendar?:(Period&{at:number;until:number})[][];
+    calendar?: (Period & { at: number; until: number })[][];
   };
   calendar: {
     apparent: string | null;
@@ -88,6 +88,10 @@ interface Period {
   cycle: string | null;
 }
 interface SajuInterpretation {
+  quality?: { complete: boolean; repaired: boolean; characters: number; issues: string[] };
+  structureReading?: string;
+  balanceReading?: string;
+  yearReading?: string;
   verdict?: string;
   timing?: string;
   comparison?: string;
@@ -231,7 +235,8 @@ const SajuResultPage = () => {
         throw new Error(response?.message || 'AI 해석을 생성하지 못했습니다.');
       }
       try {
-        if (!personalized) sessionStorage.setItem(key, JSON.stringify(nextInterpretation));
+        if (!personalized && nextInterpretation.quality?.complete !== false)
+          sessionStorage.setItem(key, JSON.stringify(nextInterpretation));
       } catch {
         /* Keep the visible reading. */
       }
@@ -557,7 +562,8 @@ const SajuResultPage = () => {
                   </details>
                   <p>
                     {personalized ? '입력한 상황 포함 · ' : ''}해석을 요청하면 명식, 운의 흐름과 해석 옵션을
-                    OpenAI에 보내요. 출생 일시와 위치 원문은 계산 결과에서 제외해요.
+                    OpenAI에 보내요. 출생 일시와 위치 원문은 계산 결과에서 제외해요. 빠진 내용이나 분량을
+                    점검해 필요한 부분은 한 번 더 요청할 수 있어요.
                   </p>
                 </div>
               )}
@@ -586,6 +592,25 @@ const SajuResultPage = () => {
               {interpretationError && <p role="alert">{interpretationError}</p>}
               {interpretation && (
                 <div key={key} className="InterpretationResult">
+                  {interpretation.quality && (
+                    <div className="ReadingPanel">
+                      <p>
+                        AI 본문 {interpretation.quality.characters.toLocaleString('ko-KR')}자 · 계산표와 시기
+                        제목 제외 {interpretation.quality.repaired ? ' · 검토 후 보완함' : ''}
+                      </p>
+                      {!interpretation.quality.complete && (
+                        <details open>
+                          <summary>일부 항목이 작성 기준에 미달했어요</summary>
+                          {interpretation.quality.issues.map((issue) => (
+                            <p key={issue}>{issue}</p>
+                          ))}
+                          <button disabled={isInterpreting} onClick={handleInterpretation}>
+                            다시 해석 요청
+                          </button>
+                        </details>
+                      )}
+                    </div>
+                  )}
                   <div className="Verdict" role="status" tabIndex={-1}>
                     <small>핵심 한마디</small>
                     <p>
@@ -594,9 +619,12 @@ const SajuResultPage = () => {
                   </div>
                   {[
                     ['전체 흐름', interpretation.verdict ? interpretation.overview : null],
+                    ['원국과 신살의 의미', interpretation.structureReading],
+                    ['나에게 필요한 기운', interpretation.balanceReading],
+                    ['기준 연도와 대운', interpretation.yearReading],
                     ['강점', interpretation.strengths],
                     ['약점과 반복되는 패턴', interpretation.balance],
-                    ['시기별 변곡점', interpretation.timing],
+                    ['시기별 변곡점 · 출생 연도 기준 나이', interpretation.timing],
                     ['생활 조언', interpretation.guidance],
                     ['관점과 이견', interpretation.comparison],
                   ].map(
@@ -642,7 +670,9 @@ const SajuResultPage = () => {
           </ReadingGuide>
         )}
         <div className="ReadingLinks">
-          <Link className="OtherVolume" to="/book" state={{input}}>나의 운명 종합서 · 사주와 별자리 비교 →</Link>
+          <Link className="OtherVolume" to="/book" state={{ input }}>
+            나의 운명 종합서 · 사주와 별자리 비교 →
+          </Link>
           <Link className="OtherVolume" to="/saju" state={{ input: input && { ...input, topic, year } }}>
             출생 정보 수정하기
           </Link>

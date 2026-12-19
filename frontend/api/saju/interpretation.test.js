@@ -11,16 +11,28 @@ const validInput = {
 };
 
 function providerOutput(interpretation) {
-  const year = new Date().toLocaleString('en-US', { timeZone: 'Asia/Seoul', year: 'numeric' });
   return JSON.stringify({
     ...interpretation,
-    timing: [
-      { period: year, reading: '시기' },
-      { period: '2300', reading: '근거 없는 시기' },
-    ],
+    ...Object.fromEntries(Array.from({ length: 6 }, (_, i) => ['time' + i, '과정 점검 ' + i])),
   });
 }
-
+function sampleFields(options) {
+  const schema = JSON.parse(options.body).text.format.schema;
+  return Object.fromEntries(
+    schema.required.map((k) => [
+      k,
+      k + ' 억부 조후 통관 병약 삼형 ' + '검토할 수 있는 사례입니다. '.repeat(k.startsWith('time') ? 6 : 20),
+    ]),
+  );
+}
+function responseFor(value) {
+  return Response.json({
+    status: 'completed',
+    model: 'test',
+    usage: { input_tokens: 30, output_tokens: 10 },
+    output: [{ content: [{ type: 'output_text', text: JSON.stringify(value) }] }],
+  });
+}
 async function request(body = validInput) {
   const response = {
     statusCode: 200,
@@ -54,21 +66,7 @@ test('keeps optional context out of both cache and instructions and rejects inva
   const context = { question: '나의 질문' };
   expect((await request({ ...validInput, context })).statusCode).toBe(400);
   expect((await request({ ...validInput, depth: 'invalid' })).statusCode).toBe(400);
-  const value = Object.fromEntries(
-    ['overview', 'comparison', 'strengths', 'guidance', 'limitation', 'balance', 'verdict'].map((k) => [
-      k,
-      '해설',
-    ]),
-  );
-  const mock = vi
-    .fn()
-    .mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        status: 'completed',
-        output: [{ content: [{ type: 'output_text', text: providerOutput(value) }] }],
-      }),
-    });
+  const mock = vi.fn(async (_, opts) => responseFor(sampleFields(opts)));
   vi.stubGlobal('fetch', mock);
   for (let i = 0; i < 2; i++)
     expect(
@@ -108,9 +106,17 @@ test('sends only calculated chart data and returns structured interpretation', a
   expect(fetchMock.mock.calls[0][1].headers['Accept-Encoding']).toBe('identity');
 
   expect(response.statusCode).toBe(200);
-  expect(response.body.data).toEqual({ ...interpretation, timing: expect.stringContaining('년 · ') });
+  expect(response.body.data).toMatchObject({
+    ...interpretation,
+    timing: expect.stringContaining('년 · '),
+    quality: { complete: true },
+  });
   expect(response.body.data.timing).not.toContain('근거 없는 시기');
-  expect(openaiBody.text.format.schema.properties.timing.items.properties.period.enum).toHaveLength(101);
+  const slots = JSON.parse(openaiBody.input).slots;
+  expect(slots.map((s) => s.stage)).toEqual(
+    expect.arrayContaining(['기준 연도', '가까운 미래', '성장기', '청년기', '중년기', '후년기']),
+  );
+  expect(openaiBody.text.format.schema.required).toContain('time5');
   expect(response.body.usage).toEqual({
     model: 'gpt-5.4-mini',
     inputTokens: 300,
@@ -188,6 +194,38 @@ test.each([
   }
 });
 
+test('repairs an age-inappropriate time and a missing section only, counting both calls', async () => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  const mock = vi.fn(async (_, opts) => {
+    const data = sampleFields(opts);
+    if (!JSON.parse(JSON.parse(opts.body).input).repair) {
+      data.time0 = '직장 계약을 확인하세요.';
+      delete data.overview;
+    }
+    return responseFor(data);
+  });
+  vi.stubGlobal('fetch', mock);
+  const res = await request();
+  expect(res.body.data.quality).toMatchObject({ complete: true, repaired: true });
+  expect(JSON.parse(mock.mock.calls[1][1].body).text.format.schema.required.sort()).toEqual([
+    'overview',
+    'time0',
+  ]);
+  expect(res.body.data.timing).not.toContain('계약');
+  expect(res.body.usage.inputTokens).toBe(60);
+});
+test('marks a persistently short reading incomplete and does not cache it', async () => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  const mock = vi.fn(async (_, opts) =>
+    responseFor(
+      Object.fromEntries(Object.keys(sampleFields(opts)).map((k) => [k, k + ' 억부 조후 통관 병약 삼형'])),
+    ),
+  );
+  vi.stubGlobal('fetch', mock);
+  for (let i = 0; i < 2; i++)
+    expect((await request({ ...validInput, depth: 'deep' })).body.data.quality.complete).toBe(false);
+  expect(mock).toHaveBeenCalledTimes(4);
+});
 test('limits uncached AI calls per server instance', async () => {
   process.env.OPENAI_API_KEY = 'test-key';
   const interpretation = {

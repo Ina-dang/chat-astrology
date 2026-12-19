@@ -1,0 +1,169 @@
+const stems = '甲乙丙丁戊己庚辛壬癸',
+  branches = '子丑寅卯辰巳午未申酉戌亥';
+export function koreanPair(pair) {
+  return (
+    '갑을병정무기경신임계'[stems.indexOf(pair[0])] + '자축인묘진사오미신유술해'[branches.indexOf(pair[1])]
+  );
+}
+const rank = (r) =>
+  r.links.filter((x) => / 충$| 합$|천간합$|육합$/.test(x)).length * 2 +
+  r.links.length +
+  (r.cycle?.trim().endsWith('대운') ? 0 : r.cycle ? 2 : 0);
+const strongest = (rows) => [...rows].sort((a, b) => rank(b) - rank(a))[0];
+
+// Reserve a slot per life stage and a separate one for the near future.
+// Ranks count visible relationships, not likelihood or good/bad fortune.
+export function selectPeriods(f, topic) {
+  const birth = Number(f.lifetime[0].label);
+  const selected = new Map();
+  const add = (r, stage) => {
+    if (!r || Number(r.label) < birth || selected.has(r.label)) return;
+    const age = parseInt(r.label, 10) - birth;
+    selected.set(r.label, {
+      ...r,
+      stage,
+      age,
+      scope:
+        age < 19
+          ? '성장·학습·가족·또래 관계만'
+          : age >= 65
+            ? '일상·관계·경험 활용 중심'
+            : '역할·생활·관계 중심',
+    });
+  };
+  const pick = (rows, stage) =>
+    add(strongest(rows.filter((r) => !selected.has(r.label) && !(Number(r.label) < birth))), stage);
+  add(f.years[0], '기준 연도');
+  if (topic === 'general') {
+    pick(f.years.slice(1), '가까운 미래');
+    for (const [start, end, stage] of [
+      [7, 19, '성장기'],
+      [19, 40, '청년기'],
+      [40, 60, '중년기'],
+      [60, 101, '후년기'],
+    ]) {
+      pick(f.lifetime.slice(start, end), stage);
+    }
+  } else {
+    pick(f.years.slice(1, 3), '가까운 미래');
+    pick(f.years.slice(3), '다음 흐름');
+    if (topic === 'newYear') {
+      for (let i = 0; i < 12; i += 4) pick(f.months.slice(i, i + 4), '절입월');
+    }
+  }
+  return [...selected.values()].sort((a, b) => a.label.localeCompare(b.label, 'ko', { numeric: true }));
+}
+export const isLong = (depth) => ['deep', 'focus'].includes(depth);
+export function fieldPlan(summary) {
+  const fields = {
+    overview: '전체 흐름과 반례',
+    strengths: '강점과 활용 장면',
+    balance: '약점과 반복되는 패턴',
+    comparison: '관점별 근거와 유보 사유',
+    guidance: '이번 주 실천과 확인 기준',
+    verdict: '핵심 한 문장',
+    limitation: '불확실성과 검증 한계',
+  };
+  if (isLong(summary.depth)) {
+    fields.structureReading =
+      '강약과 뿌리, 격국, 합충과 삼형이 있다면 그 의미. 신살은 보조 상징으로만 두 가지 이상 이름과 적용 한계 설명';
+    fields.balanceReading =
+      '억부·조후·통관·병약 각각의 후보 오행을 명시하고 채택·유보 이유와 생활 적용을 설명';
+    fields.yearReading =
+      '기준 연도의 세운, 진행 중인 대운의 작용과 충돌을 구체적인 생활 장면으로 풀어 쓴다. 대운 미상은 유보';
+  }
+  summary.slots.forEach((row, i) => {
+    fields['time' + i] =
+      row.stage + ' · ' + row.label + ' · ' + row.scope + ' · 해당 나이에 가능한 행동 하나와 관찰할 기준';
+  });
+  return fields;
+}
+
+export function shape(fields) {
+  return {
+    type: 'object',
+    properties: Object.fromEntries(
+      Object.entries(fields).map(([key, description]) => [key, { type: 'string', description }]),
+    ),
+    required: Object.keys(fields),
+    additionalProperties: false,
+  };
+}
+
+export function review(value, fields, summary) {
+  const clean = {},
+    issues = {},
+    used = new Set();
+  for (const key of Object.keys(fields)) {
+    const str =
+      typeof value?.[key] === 'string' ? value[key].trim().replace(/\[\s*높음\s*\]/g, '[보통]') : '';
+    const slot = /^time\d+$/.test(key) ? summary.slots[Number(key.slice(4))] : null;
+    if (!str) issues[key] = '누락된 항목을 작성';
+    else if (used.has(str)) issues[key] = '다른 항목과 겹치지 않게 구체적으로 다시 작성';
+    else if (/[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]/.test(str))
+      issues[key] = '간지 표기는 서버에서 제공하므로 제외';
+    else if (
+      slot &&
+      (/\d{4}년|\d+세/.test(str) ||
+        (slot.age < 19 && /이직|취업|직장|직무|연봉|투자|계약|대출|결혼|배우자|창업|부동산|재테크/.test(str)))
+    )
+      issues[key] = slot.scope + ' · 연도와 나이를 쓰지 말 것';
+    else {
+      clean[key] = str;
+      used.add(str);
+    }
+  }
+  const chars = Object.values(clean).join('').length;
+  if (isLong(summary.depth)) {
+    const expected = summary.structure.choices;
+    if (clean.balanceReading && expected.some((c) => !clean.balanceReading.includes(c.method.slice(0, 2))))
+      issues.balanceReading = '억부·조후·통관·병약 네 가지를 각각 명시';
+    if (
+      clean.structureReading &&
+      summary.structure.relations.some((x) => x.endsWith('삼형')) &&
+      !clean.structureReading.includes('삼형')
+    )
+      issues.structureReading = '원국의 삼형 의미와 한계를 설명';
+    if (!Object.keys(issues).length && (chars < 4000 || chars > 6000)) {
+      const expand = chars < 4000;
+      const keys = Object.keys(clean).filter(
+        (k) => !k.startsWith('time') && !['verdict', 'limitation'].includes(k),
+      );
+      const chosen = keys
+        .sort((a, b) => (expand ? clean[a].length - clean[b].length : clean[b].length - clean[a].length))
+        .slice(0, Math.min(keys.length, Math.ceil(Math.abs(4900 - chars) / 320) + 1));
+      const delta = Math.round((4900 - chars) / chosen.length);
+      for (const k of chosen)
+        issues[k] =
+          (expand ? '구체적인 사례와 반례로 확장' : '중복을 줄여 요약') +
+          ' · 목표 ' +
+          Math.max(140, clean[k].length + delta) +
+          '자';
+    }
+  }
+  return { clean, issues, chars };
+}
+
+export function renderReading(reviewed, summary) {
+  const data = { ...reviewed.clean };
+  const lines = summary.slots.map((r, i) => {
+    const key = 'time' + i;
+    const reading = data[key];
+    delete data[key];
+    const when = r.label.includes('절입') ? r.label : r.label + '년';
+    const basis = [
+      when,
+      r.stage,
+      r.age + '세',
+      koreanPair(r.gan) + '(' + r.gan + ')',
+      r.god,
+      ...r.links,
+      r.cycle?.trim(),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    return basis + '\n' + (reading || '이 시기의 해석은 확인이 필요합니다.');
+  });
+  data.timing = lines.join('\n\n');
+  return data;
+}

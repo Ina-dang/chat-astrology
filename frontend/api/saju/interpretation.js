@@ -1,3 +1,4 @@
+import { selectPeriods, shape, review, renderReading, isLong, fieldPlan } from '../_readingPlan.js';
 import { calculateSaju } from '../_tools.js';
 import { createHash } from 'node:crypto';
 
@@ -59,10 +60,7 @@ function readingInstructions(summary) {
     '성격, 미래, 행동 가설은 높음 금지. 신살이나 귀문후보로 성향·재물·사건을 추론하지 말고 학설 비교에만 [낮음]으로 적는다. visibleElements는 겉글자 개수일 뿐이다. 각 기둥 hiddenElements에는 지장간 오행이 순서대로 있다. 오행의 결핍·부재를 단정하거나 겉 개수로 힘을 추론하지 마라. 투간은 화살표 오른쪽의 천간만 세고 같은 도착점을 중복 계산하지 마라. 세운의 links는 원국과의 관계이고 cycle은 대운과의 관계다. 어떤 기둥 또는 대운과의 관계인지 구분하라.',
     'overview는 일간·월령 본기와 월간, 통근·투간·십성·합충으로 주제의 핵심 구조와 가장 유리하고 취약한 조건을 짚는다. 종합 주제에서는 성격·관계·일과 돈을 모두 다룬다. 시주 미상이면 년·월·일 세 기둥에서 확인된 범위만 다룬다. hidden은 지장간과 십성의 쌍.',
     'strengths는 장점 최대 3개, balance는 손해를 만드는 행동 최대 5개를 중요한 순서로. 각각 명리 근거 → 구체적인 행동 예 → 한마디로 줄바꿈. 개수를 채우려고 지어내지 않는다.',
-    summary.topic === 'general'
-      ? 'timing은 출생 연도 0세부터 100세까지 초년·중년·후년에 걸쳐 각 구간에서 변화 후보를 고른다. 나이는 연도 차이다.'
-      : 'timing은 주어진 5년 안에서 변화 후보 세 곳을 골라라. 연간 운세면 해당 절입월 세 곳을 추가한다.',
-    'reading에는 그 시기의 구체적 행동 가설과 점검할 일을 한 문장으로 쓴다. 시기와 명리 근거는 시스템이 붙이므로 reading에서 날짜, 간지, 대운과 합충 명칭을 반복하거나 계산하지 마라.',
+    'slots의 각 시기를 순서대로 time0부터 한 번씩 답한다. 각 나이는 출생 연도와의 차이다. 시기와 간지는 서버가 표시하니 행동 가설과 확인 기준만 쓴다. 미성년 시기에는 학교와 가정의 경험만 다룬다.',
     'comparison은 전통 구조와 현대적 행동 가설의 차이와 더 일관된 근거. 강약·격국·용신은 억부, 조후, 통관의 조건을 비교하고 유보된 판단을 확정하지 않는다. 신살은 낮은 근거의 보조 단서다. 확인할 수 없는 온라인 속설은 미검증으로 명시하고 판단에서 빼라. 인터넷 속설을 사실처럼 말하지 말고 검색·문헌 원문·인용·전문가 합의를 꾸미지 마라.',
     'guidance는 이번 주 실행할 행동 5가지와 확인 기준을 각 한 줄로. verdict는 가장 경계할 습관 하나를 찌르는 마지막 한 문장.',
     'limitation은 전통 해석의 한계. 시주가 없으면 그 영향, 대운이 없으면 필요한 정보를 명시한다. 모든 항목을 합해 한글 약 ' +
@@ -71,70 +69,10 @@ function readingInstructions(summary) {
   ].join(' ');
 }
 
-const schema = {
-  type: 'object',
-  properties: {
-    overview: { type: 'string' },
-    strengths: { type: 'string' },
-    balance: { type: 'string' },
-    guidance: { type: 'string' },
-    timing: { type: 'string' },
-    comparison: { type: 'string' },
-    verdict: { type: 'string' },
-    limitation: { type: 'string' },
-  },
-  required: ['overview', 'strengths', 'balance', 'guidance', 'timing', 'comparison', 'verdict', 'limitation'],
-  additionalProperties: false,
-};
-
-// Only the server supplies the date, stem/branch and interaction for a selected period.
-function timingSchema(periods) {
-  return {
-    ...schema,
-    properties: {
-      ...schema.properties,
-      timing: {
-        type: 'array',
-        minItems: 3,
-        maxItems: 6,
-        items: {
-          type: 'object',
-          additionalProperties: false,
-          required: ['period', 'reading'],
-          properties: { period: { type: 'string', enum: [...periods.keys()] }, reading: { type: 'string' } },
-        },
-      },
-    },
-  };
-}
-function formatTiming(rows, periods) {
-  if (!Array.isArray(rows) || !rows.length) return '';
-  const selected = new Map(rows.map((row) => [row.period, row.reading]));
-  const sorted = [...periods].sort(([a], [b]) => a.localeCompare(b, 'ko', { numeric: true }));
-  return sorted
-    .filter(([label]) => selected.has(label))
-    .map(([label, row]) => {
-      const reading = selected.get(label);
-      if (typeof reading !== 'string' || !reading.trim()) throw Error('INVALID_TIMING');
-      const when = label.includes('절입') ? label : label + '년';
-      const basis = [when, row.gan, row.god, ...row.links, row.cycle].filter(Boolean).join(' · ');
-      return basis + '\n' + reading;
-    })
-    .join('\n\n');
-}
-
 function extractOutputText(response) {
   return response.output
     ?.flatMap((item) => item.content ?? [])
     .find((content) => content.type === 'output_text')?.text;
-}
-
-function isInterpretation(value) {
-  return (
-    value &&
-    typeof value === 'object' &&
-    schema.required.every((key) => typeof value[key] === 'string' && value[key].trim())
-  );
 }
 
 function getClientKey(req) {
@@ -238,7 +176,8 @@ export default async function handler(req, res) {
     year: chart.fortune.years[0].label,
     structure: chart.structure,
     direction: chart.fortune.direction,
-    years: topic === 'general' ? chart.fortune.lifetime : chart.fortune.years,
+    years: chart.fortune.years,
+    slots: selectPeriods(chart.fortune, topic),
     months: topic === 'newYear' ? chart.fortune.months : undefined,
     timeKnown: Boolean(chart.calendar.birthTime),
     dayMaster: chart.dayMaster,
@@ -256,11 +195,9 @@ export default async function handler(req, res) {
       hidden: pillar.hiddenStems.map((stem, i) => [stem, pillar.tenGodBranches[i]]),
     })),
   };
-  const periods = new Map(
-    [...chartSummary.years, ...(chartSummary.months ?? [])].map((row) => [row.label, row]),
-  );
+  const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 9 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -288,87 +225,129 @@ export default async function handler(req, res) {
   }
 
   try {
-    const openaiResponse = await fetch('https://api.openai.com/v1/responses', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-        'Content-Type': 'application/json',
-        // shortcut: the server may ignore identity; remove after the managed runtime is patched.
-        'Accept-Encoding': 'identity',
-      },
-      signal: AbortSignal.timeout(48000),
-      body: JSON.stringify({
-        model,
-        store: false,
-        max_output_tokens: { summary: 2000, basic: 3600, deep: 11000, focus: 11000 }[depth],
-        instructions: readingInstructions(chartSummary),
-        input: JSON.stringify(chartSummary),
-        text: {
-          verbosity: 'low',
-          format: {
-            type: 'json_schema',
-            name: 'saju_interpretation',
-            strict: true,
-            schema: timingSchema(periods),
-          },
+    const calls = [];
+    const generate = async (requested, repair) => {
+      const long = isLong(depth);
+      const instructions =
+        readingInstructions(chartSummary) +
+        (long
+          ? ' 각 항목을 서로 다른 사례로 풀고 항목별 분량 지침을 지켜라. time 항목은 각각 120자, verdict는 60자, limitation은 140자, 나머지는 각각 520자 내외로 작성한다.'
+          : '') +
+        (repair
+          ? ' 이번 응답은 빠지거나 수정할 항목만 다시 작성한다. repair의 목표 분량을 다른 분량 지침보다 우선한다.'
+          : '');
+      const openaiResponse = await fetch('https://api.openai.com/v1/responses', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+          'Content-Type': 'application/json',
+          // shortcut: the server may ignore identity; remove after the managed runtime is patched.
+          'Accept-Encoding': 'identity',
         },
-      }),
-    });
-
-    if (!openaiResponse.ok) {
-      const detail = await openaiResponse.json().catch(() => null);
-      const code = detail?.error?.code;
-      console.error(
-        JSON.stringify({
-          event: 'saju_interpretation',
-          status: 'provider_error',
-          httpStatus: openaiResponse.status,
-          code: typeof code === 'string' && /^[a-z_]{1,64}$/.test(code) ? code : 'unknown',
-          requestId: openaiResponse.headers.get('x-request-id'),
+        signal: AbortSignal.timeout(Math.max(1, 49000 - (Date.now() - startedAt))),
+        body: JSON.stringify({
           model,
+          store: false,
+          max_output_tokens: { summary: 2000, basic: 3600, deep: 11000, focus: 11000 }[depth],
+          instructions,
+          input: JSON.stringify({ ...chartSummary, repair }),
+          text: {
+            verbosity: long ? 'medium' : 'low',
+            format: {
+              type: 'json_schema',
+              name: 'saju_interpretation',
+              strict: true,
+              schema: shape(requested),
+            },
+          },
         }),
-      );
-      const status = openaiResponse.status === 429 ? 429 : 502;
-      const message =
-        status === 429
-          ? 'AI 해석 사용량이 많습니다. 잠시 후 다시 시도해 주세요.'
-          : 'AI 해석을 생성하지 못했습니다.';
-      return res.status(status).json({ code: 'AI_ERROR', message });
-    }
+      });
 
-    const response = await openaiResponse.json();
-    const outputText = extractOutputText(response);
-    const interpretation = outputText ? JSON.parse(outputText) : null;
-    const allowed = new Set(
-      [...chart.pillars.map((p) => p.hanja), ...periods.values()].map((v) =>
-        typeof v === 'string' ? v : v.gan,
-      ),
-    );
-    for (const pair of (outputText ?? '').match(/[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]/g) ?? []) {
-      if (!allowed.has(pair) && !chart.fortune.cycles.some((c) => c.gan === pair))
-        throw Error('UNKNOWN_PILLAR');
-    }
-    if (interpretation) interpretation.timing = formatTiming(interpretation.timing, periods);
-    if (response.status !== 'completed' || !isInterpretation(interpretation)) {
-      throw new Error('INVALID_AI_RESPONSE');
-    }
+      if (!openaiResponse.ok) {
+        if (repair) throw Error('REPAIR_FAILED');
+        const detail = await openaiResponse.json().catch(() => null);
+        const code = detail?.error?.code;
+        console.error(
+          JSON.stringify({
+            event: 'saju_interpretation',
+            status: 'provider_error',
+            httpStatus: openaiResponse.status,
+            code: typeof code === 'string' && /^[a-z_]{1,64}$/.test(code) ? code : 'unknown',
+            requestId: openaiResponse.headers.get('x-request-id'),
+            model,
+          }),
+        );
+        const status = openaiResponse.status === 429 ? 429 : 502;
+        const message =
+          status === 429
+            ? 'AI 해석 사용량이 많습니다. 잠시 후 다시 시도해 주세요.'
+            : 'AI 해석을 생성하지 못했습니다.';
+        res.status(status).json({ code: 'AI_ERROR', message });
+        return null;
+      }
 
-    // A model cannot assign the grade reserved for deterministic chart data.
-    for (const field of schema.required) {
-      interpretation[field] = interpretation[field].replace(/\[\s*높음\s*\]/g, '[보통]');
+      const response = await openaiResponse.json();
+      calls.push(response);
+      if (response.status !== 'completed') throw Error('INVALID_AI_RESPONSE');
+      return JSON.parse(extractOutputText(response) ?? '{}');
+    };
+    const initial = await generate(fields);
+    if (!initial) return;
+    let checked = review(initial, fields, chartSummary);
+    const fix = Object.keys(checked.issues);
+    let repaired = false;
+    if (fix.length && Date.now() - startedAt < 42500) {
+      const subset = Object.fromEntries(fix.map((k) => [k, fields[k]]));
+      try {
+        const revision = await generate(subset, checked.issues);
+        const updated = review(
+          { ...checked.clean, ...Object.fromEntries(fix.map((k) => [k, revision[k]])) },
+          fields,
+          chartSummary,
+        );
+        if (
+          Object.keys(updated.clean).length > Object.keys(checked.clean).length ||
+          (Object.keys(updated.clean).length === Object.keys(checked.clean).length &&
+            (Object.keys(updated.issues).length === 0 ||
+              Math.abs(updated.chars - 4900) < Math.abs(checked.chars - 4900)))
+        ) {
+          checked = updated;
+          repaired = true;
+        }
+      } catch {
+        /* Return only verified sections when recovery times out. */
+      }
     }
+    const interpretation = renderReading(checked, chartSummary);
+    if (
+      !['overview', 'strengths', 'balance', 'guidance', 'limitation', 'verdict', 'comparison'].every(
+        (k) => interpretation[k],
+      )
+    )
+      throw Error('INCOMPLETE_READING');
+    const complete = Object.keys(checked.issues).length === 0;
+    const quality = {
+      complete,
+      repaired,
+      characters: checked.chars,
+      issues: Object.keys(checked.issues).map((key) => fields[key] + ' · ' + checked.issues[key]),
+    };
+    const total = (key) =>
+      calls.every((x) => Number.isInteger(x.usage?.[key]))
+        ? calls.reduce((sum, x) => sum + x.usage[key], 0)
+        : null;
     const payload = {
       code: 'OK',
       message: 'AI 종합 해석을 생성했습니다.',
-      data: interpretation,
+      data: { ...interpretation, quality },
       usage: {
-        model: response.model,
-        inputTokens: response.usage?.input_tokens ?? null,
-        outputTokens: response.usage?.output_tokens ?? null,
+        model: calls[0].model,
+        inputTokens: total('input_tokens'),
+        outputTokens: total('output_tokens'),
         cached: false,
       },
     };
-    if (!context) writeCache(cacheKey, payload);
+    if (complete && !context) writeCache(cacheKey, payload);
     console.info(
       JSON.stringify({
         event: 'saju_interpretation',
