@@ -114,7 +114,7 @@ test('opens a compact chart, uses the current five years, and copies all pages o
   expect(post).toHaveBeenCalledTimes(1);
   expect(screen.getByText(`${year}-09-10`)).toBeVisible();
   expect(screen.queryByRole('combobox', { name: /기준 연도/ })).toBeNull();
-  expect(post.mock.calls[0][1]).toMatchObject({ year, node: 'true' });
+  expect(post.mock.calls[0][1]).toMatchObject({ year, node: 'mean' });
   await user.click(screen.getByText('출생지와 계산 기준'));
   expect(screen.getByText(/북교점\(진 노드\)/)).toBeVisible();
   await user.click(screen.getByText('출생지와 계산 기준'));

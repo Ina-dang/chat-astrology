@@ -17,6 +17,16 @@ const sample = {
 const lichun = { ...sample, birth: '2024-02-04', birthTime: '17:00' };
 const pillars = (r) => r.pillars.map((p) => p.hanja);
 
+test('checks every minute across a term and rejects invalid ranges', () => {
+  const r = calculateSaju({ ...lichun, gender: 'female', window: { before: 0, after: 40 } });
+  expect(r.uncertain).toBe(true);
+  expect(r.comparison.changes.map((x) => x.key)).toContain('년주');
+  expect(r.comparison.dates.length).toBeGreaterThan(1);
+  expect(() => parseBirth({ ...sample, window: { before: -1, after: 2 } })).toThrow();
+  const chart = natal({ ...sample, window: { before: 60, after: 60 } });
+  expect(chart.comparison.changes.some((x) => x.key === '상승점')).toBe(true);
+});
+
 test('defaults to apparent solar time only for saju with known time and place', () => {
   const auto = calculateSaju(lichun);
   expect(auto.calendar.solarTime).toBe(true);

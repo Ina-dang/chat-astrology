@@ -63,6 +63,14 @@ const SajuPage = ({ stars = false }: { stars?: boolean }) => {
   const [calendarType, setCalendarType] = useState<'solar' | 'lunar'>(saved?.calendarType ?? 'solar');
   const [birth, setBirth] = useState({ year: y, month: m, day: d });
   const [birthTime, setBirthTime] = useState(saved?.birthTime ?? '');
+  const [node, setNode] = useState(saved?.node ?? 'true');
+  const [precision, setPrecision] = useState(saved?.window ? String(saved.window.before || 'range') : '0');
+  const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+  const [end, setEnd] = useState(() =>
+    saved?.birthTime && saved.window
+      ? new Date((minutes(saved.birthTime) + saved.window.after) * 60000).toISOString().slice(11, 16)
+      : '',
+  );
   const [timeUnknown, setTimeUnknown] = useState(!stars && !!saved?.timeUnknown);
   const [leapMonth, setLeapMonth] = useState(!!saved?.leapMonth);
 
@@ -80,12 +88,18 @@ const SajuPage = ({ stars = false }: { stars?: boolean }) => {
     if (city)
       input.place =
         city === 'custom' ? { lat: Number(lat), lon: Number(lon), zone: zone.trim() } : cities[city];
-    if (stars) input.node = 'true';
-    else {
+    if (!timeUnknown && precision !== '0') {
+      input.window =
+        precision === 'range'
+          ? { before: 0, after: (minutes(end) - minutes(birthTime) + 1440) % 1440 }
+          : { before: Number(precision), after: Number(precision) };
+    }
+    if (stars || node === 'mean') input.node = node;
+    if (!stars || saved) {
       if (dayStart) input.dayStart = dayStart;
       if (!timeUnknown && city) input.solarTime = solarTime;
       if (gender !== 'unknown') input.gender = gender;
-      if (topic !== 'general') input.topic = topic;
+      if (!stars && topic !== 'general') input.topic = topic;
     }
     if (automatic) input.year = annual.year;
     try {
@@ -228,6 +242,47 @@ const SajuPage = ({ stars = false }: { stars?: boolean }) => {
               출생시간을 모릅니다
             </label>
           )}
+          {!timeUnknown && (
+            <>
+              <label className="TimeField">
+                출생시간 정확도
+                <select value={precision} onChange={(e) => setPrecision(e.target.value)}>
+                  <option value="0">정확한 시각</option>
+                  {[5, 15, 30, 60].map((n) => (
+                    <option key={n} value={n}>
+                      앞뒤 {n}분 비교
+                    </option>
+                  ))}
+                  <option value="range">시간 범위 직접 지정</option>
+                </select>
+              </label>
+              {precision === 'range' && (
+                <>
+                  <label className="TimeField">
+                    범위 끝 시각
+                    <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} required />
+                  </label>
+                  <p className="FormGuide">
+                    출생시간을 시작점으로 비교해요.{' '}
+                    {end === birthTime
+                      ? '서로 다른 시각을 입력해 주세요.'
+                      : end < birthTime
+                        ? '다음 날까지 비교해요.'
+                        : ''}
+                  </p>
+                </>
+              )}
+              {stars && (
+                <label className="TimeField">
+                  달 궤도의 교차점 계산
+                  <select value={node} onChange={(e) => setNode(e.target.value)}>
+                    <option value="true">진 노드 · 순간 변화 반영</option>
+                    <option value="mean">평균 노드 · 짧은 흔들림 제외</option>
+                  </select>
+                </label>
+              )}
+            </>
+          )}
           <BirthplaceSearch city={city} onSelect={setCity} required={stars} />
           {city === 'custom' ? (
             <fieldset>
@@ -327,7 +382,11 @@ const SajuPage = ({ stars = false }: { stars?: boolean }) => {
             태어난 곳의 현지 시간을 입력하세요. 당시 시간대와 서머타임은 자동으로 반영돼요. 음력은 한국 달력을
             기준으로 해요.
           </p>
-          <button className="Button" type="submit">
+          <button
+            className="Button"
+            type="submit"
+            disabled={!timeUnknown && precision === 'range' && end === birthTime}
+          >
             {stars ? '출생 차트 펼치기' : '명식 계산하기'}
           </button>
           <Link className="OtherVolume" to={stars ? '/saju' : '/horoscope'}>

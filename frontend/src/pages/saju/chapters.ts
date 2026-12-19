@@ -28,6 +28,7 @@ export type Birth = {
   topic?: Topic;
   tone?: string;
   node?: string;
+  window?: { before: number; after: number };
 };
 export function annualFortune(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-US', {

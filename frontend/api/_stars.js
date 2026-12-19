@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { astro as A, mod, wrap, parseBirth } from './_birth.js';
+import { astro as A, mod, wrap, parseBirth, compareTimes } from './_birth.js';
 import { transitReading } from './_transitReadings.js';
 const vectors = createRequire(import.meta.url)('./_chiron.json');
 const rad = Math.PI / 180;
@@ -245,7 +245,22 @@ function transits(values, kind, start, zone, birth) {
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 export function natal(body) {
-  const { instant, place, node, year, zone, calendar } = parseBirth(body, true);
+  const info = parseBirth(body, true);
+  const { instant, place, node, year, zone, calendar } = info;
+  const comparison = compareTimes(info, (local) => {
+    const { values, cusps } = positions(A.MakeTime(new Date(local.epochMilliseconds)), place, node);
+    const signs = '양 황소 쌍둥이 게 사자 처녀 천칭 전갈 사수 염소 물병 물고기'.split(' ');
+    const names =
+      '태양 달 수성 금성 화성 목성 토성 천왕성 해왕성 명왕성 북교점 릴리스 키론 포르투나 버텍스 상승점 하강점 중천 천저'.split(
+        ' ',
+      );
+    return Object.fromEntries(
+      Object.values(values).map((v, i) => [
+        names[i],
+        signs[Math.floor(mod(v) / 30)] + '자리' + (i < 15 ? ' · ' + houseOf(v, cusps) + '하우스' : ''),
+      ]),
+    );
+  });
   const t = A.MakeTime(instant),
     step = 1 / 1440;
   const { values, cusps, day } = positions(t, place, node);
@@ -263,6 +278,7 @@ export function natal(body) {
   });
   return {
     points,
+    comparison,
     cusps,
     day,
     node,

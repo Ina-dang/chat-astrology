@@ -2,7 +2,7 @@ import { fortuneDatas } from './_datas.js';
 import { readCard, readSpread } from './_tarot.js';
 import { createRequire } from 'node:module';
 import { LunarUtil, Solar } from 'lunar-typescript';
-import { mod, parseBirth, solarAt } from './_birth.js';
+import { mod, parseBirth, solarAt, solarClock, compareTimes } from './_birth.js';
 
 const tarotCards = createRequire(import.meta.url)('../src/data/tarot-cards.json');
 
@@ -309,6 +309,45 @@ function fortunes(info, eight, pillars) {
   });
   return { direction: yun ? (yun.isForward() ? '순행' : '역행') : null, cycles, lifetime, years, months };
 }
+function comparePillars(info) {
+  const cache = new Map(),
+    dates = [];
+  let nextTerm = -Infinity,
+    season;
+  const result = compareTimes(info, (local, civil, offset) => {
+    const ms = local.epochMilliseconds;
+    if (ms >= nextTerm) {
+      season = seasonal(ms);
+      nextTerm = Date.parse(
+        season.getLunar().getNextJie().getSolar().toYmdHms().replace(' ', 'T') + '+08:00',
+      );
+    }
+    const clock = info.calendar.solarTime ? solarClock(new Date(ms), civil, info.place) : civil;
+    const key = clock.toPlainDate().toString() + clock.hour;
+    if (!cache.has(key)) cache.set(key, localPillars(clock, info.dayStart));
+    const [day, time] = cache.get(key);
+    const row = { 년주: season.getYear(), 월주: season.getMonth(), 일주: day, 시주: time };
+    if (
+      info.gender !== 'unknown' &&
+      (offset === -info.range.before || offset === info.range.after || ms + 60000 >= nextTerm)
+    ) {
+      const yun = seasonal(ms).getYun(info.gender === 'male' ? 1 : 0, 2);
+      dates.push(
+        local
+          .add({
+            years: yun.getStartYear(),
+            months: yun.getStartMonth(),
+            days: yun.getStartDay(),
+            hours: yun.getStartHour(),
+          })
+          .toPlainDate()
+          .toString(),
+      );
+    }
+    return row;
+  });
+  return result && { ...result, dates: [...new Set(dates)] };
+}
 function calculateSaju(body) {
   const info = parseBirth(body);
   const { instant, clock, civil, calendar, local, dayStart, timeUnknown, corrected } = info;
@@ -370,7 +409,14 @@ function calculateSaju(body) {
   const elements = { 목: 0, 화: 0, 토: 0, 금: 0, 수: 0 };
   pillars.flatMap((p) => p.elements).forEach((el) => elements[el]++);
   const [name, element, yinYang] = stems[day[0]];
-  const uncertain = (boundary && timeUnknown) || termMinute || (timeUnknown && dayStart === 23);
+  const comparison = comparePillars(info);
+  const uncertain =
+    !!comparison?.changes.length ||
+    (boundary && timeUnknown) ||
+    termMinute ||
+    (timeUnknown && dayStart === 23);
+  if (comparison?.changes.length)
+    warnings.push('입력 범위 안에서 명식이 바뀌어요. 아래는 입력 시각 기준의 한 가지 예시예요.');
   if (timeUnknown && dayStart === 23)
     warnings.push('23시 교체 기준에서는 출생 시간이 없으면 일주를 확정할 수 없습니다. 정오 기준 예시입니다.');
   return {
@@ -380,6 +426,7 @@ function calculateSaju(body) {
     pillars,
     warnings,
     uncertain,
+    comparison,
     monthReading: readMonth(pillars),
     structure: structure(pillars),
     fortune: fortunes(info, eight, pillars),

@@ -8,6 +8,7 @@ import { annualFortune, topics, currentYear, type Topic, type Birth } from './ch
 import { AnnualReading } from './AnnualReading';
 import { SajuEvidence } from './SajuEvidence';
 import { MasterKey, BalanceGuide, MarkerGuide } from './SajuGuide';
+import { TimeReport, type Comparison } from './TimeReport';
 import { ReadingGuide, Glossed, Term } from '@/components/reading/ReadingGuide';
 const sajuStorageKey = 'saju.input.v1';
 const interpretationStoragePrefix = 'saju.interpretation.v6';
@@ -29,6 +30,7 @@ interface Pillar {
 }
 
 export interface SajuResult {
+  comparison?: Comparison;
   uncertain: boolean;
   warnings: string[];
   structure: {
@@ -247,6 +249,7 @@ const SajuResultPage = () => {
         )}
         {result && !error && (
           <ReadingGuide subject="사주">
+            <TimeReport data={result.comparison} />
             <div className="ChartOverview">
               {!result.uncertain && (
                 <SajuPortrait

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { TimeReport, type Comparison } from './TimeReport';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Footer, Headers, Sections } from '@/components';
@@ -16,7 +17,8 @@ type Point = {
   house: number | null;
 };
 type Aspect = { a: string; b: string; name: string; orb: number; phase: string };
-type Chart = {
+export type Chart = {
+  comparison?: Comparison;
   points: Point[];
   cusps: number[];
   aspects: Aspect[];
@@ -687,7 +689,7 @@ export function HoroscopeResult() {
     axios
       .post(
         getApiEndpoint('horoscope'),
-        { ...input, year, node: 'true' },
+        { ...input, year, node: input.node ?? 'true' },
         { signal: controller.signal, timeout: 20000 },
       )
       .then(({ data }) => {
@@ -716,6 +718,7 @@ export function HoroscopeResult() {
         )}
         {c && (
           <ReadingGuide subject="별자리">
+            <TimeReport data={c.comparison} stars />
             <div className="Edition">
               <span>IV · THE NATAL CHART</span>
               <h2>{korean[sign(c.points[0].lon)]}자리의 태양</h2>
