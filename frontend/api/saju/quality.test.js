@@ -1,0 +1,105 @@
+// @vitest-environment node
+import { expect, test, describe } from 'vitest';
+import { calculateSaju } from '../_tools.js';
+import { selectPeriods, fieldPlan, review, renderReading, koreanPair } from '../_readingPlan.js';
+import { skyFacts } from '../_readingEvidence.js';
+
+const base = { calendarType: 'solar', birth: '2000-01-01', birthTime: '12:00', timeUnknown: false };
+const cases = [
+  { birth: '1901-01-01', gender: 'female' },
+  { birth: '1945-08-15', timeUnknown: true },
+  { birth: '1964-02-29', gender: 'male' },
+  { birth: '1988-06-12', place: { zone: 'Asia/Seoul', lat: 37.55, lon: 127 }, gender: 'female' },
+  { birth: '2004-04-13', birthTime: '23:35', dayStart: 23 },
+  { calendarType: 'lunar', birth: '2023-02-03', leapMonth: true },
+  { birth: '2024-02-04', birthTime: '17:28', gender: 'male' },
+  { birth: '2024-02-04', birthTime: '17:26', gender: 'female' },
+  ...Array.from({ length: 12 }, (_, i) => ({
+    birth: 1980 + i + '-' + String(i + 1).padStart(2, '0') + '-15',
+    birthTime: i % 2 ? '01:00' : '22:59',
+    gender: i % 2 ? 'male' : 'female',
+  })),
+];
+describe.each(cases)('reading for $birth at $birthTime', (input) => {
+  test('keeps past, current and future slots distinct and age-matched', () => {
+    const { fortune: f, structure: s, calendar, dayMaster } = calculateSaju({ ...base, ...input });
+    const slots = selectPeriods(f, 'general');
+    expect(slots.map((x) => x.stage).sort()).toEqual(
+      ['성장기', '청년기', '중년기', '후년기', '기준 연도', '가까운 미래'].sort(),
+    );
+    expect(new Set(slots.map((x) => x.label)).size).toBe(6);
+    expect(slots.find((x) => x.stage === '가까운 미래').label > f.years[0].label).toBe(true);
+    for (const x of slots) {
+      expect(x.age).toBe(Number(x.label) - Number(calendar.solarDate.slice(0, 4)));
+      expect(koreanPair(x.gan)).toMatch(/^[가-힣]{2}$/);
+      if (x.age < 19) expect(x.scope).toContain('학습');
+    }
+    const annual = selectPeriods(f, 'newYear');
+    expect(annual.filter((x) => x.stage === '절입월')).toHaveLength(3);
+    const summary = {
+      depth: 'deep',
+      slots,
+      topic: 'general',
+      structure: s,
+      markerNames: [],
+      yearNames: [],
+      yearBasis: '',
+    };
+    const fields = fieldPlan(summary);
+    const sample = Object.fromEntries(
+      Object.keys(fields).map((k) => [
+        k,
+        k +
+          ' 억부 조후 통관 병약 삼형 ' +
+          '실제로 이 판단이 맞는지 기록해 보세요. '.repeat(k.startsWith('time') ? 4 : 13),
+      ]),
+    );
+    const reviewed = review(sample, fields, summary);
+    expect(reviewed.issues).toEqual({});
+    const final = renderReading(reviewed, summary);
+    for (const row of slots)
+      expect(final.timing).toContain(row.label + '년 · ' + row.stage + ' · ' + row.age + '세');
+    for (const key of ['love', 'money', 'personality', 'career']) expect(final[key]).toBeTruthy();
+    expect(s.synthesis.items.map((x) => x.element).sort()).toEqual([...'목화토금수'].sort());
+    if (input.timeUnknown) expect(s.synthesis.primary).toBeNull();
+    if (s.strength === '신강 후보') expect(s.synthesis.primary).not.toBe(dayMaster.element);
+  });
+});
+test('uses conditional roles when climate and strength disagree and never recommends an excess as support', () => {
+  const results = cases.map((input) => calculateSaju({ ...base, ...input }));
+  expect(results.some((x) => x.structure.synthesis.items.some((i) => i.role === '상충'))).toBe(true);
+  for (const r of results)
+    for (const item of r.structure.synthesis.items) {
+      if (r.elements[item.element] >= 4) expect(['희신 후보', '용신 후보']).not.toContain(item.role);
+    }
+});
+test('rejects fabricated pairs, duplicate answers, adult advice to a child and missing fields together', () => {
+  const summary = { slots: [{ age: 11 }], depth: 'basic' };
+  const fields = { time0: '시기', balance: '주의', strengths: '강점', overview: '요약', guidance: '실천' };
+  const r = review(
+    { time0: '계약 조건을 확인하세요.', overview: '일주 甲子', balance: '같은 내용', strengths: '같은 내용' },
+    fields,
+    summary,
+  );
+  expect(Object.keys(r.issues).sort()).toEqual(['time0', 'overview', 'strengths', 'guidance'].sort());
+  expect(r.clean).toEqual({ balance: '같은 내용' });
+});
+test('keeps the four focused deep topics separate from the general reading', () => {
+  for (const topic of ['career', 'love', 'personality', 'money']) {
+    const fields = fieldPlan({ topic, slots: [], depth: 'focus', markerNames: [] });
+    expect(fields.scene && fields.alternative && fields.experiment).toBeTruthy();
+    expect(fields.personality).toBeUndefined();
+  }
+});
+test('excludes changed houses and exact positions from the AI comparison', () => {
+  const place = { lat: 37.5, lon: 127, zone: 'Asia/Seoul' };
+  expect(() => skyFacts({ ...base, place, window: { before: 60, after: 60 } })).toThrow('NO_STABLE_POINTS');
+  const sky = skyFacts({ ...base, place, window: { before: 15, after: 15 } });
+  expect(sky.changed.length).toBeGreaterThan(0);
+  for (const changed of sky.changed)
+    expect(sky.positions.some((p) => p.startsWith(changed + ' '))).toBe(false);
+  expect(sky.turns).toEqual([]);
+  const exact = skyFacts({ ...base, place });
+  expect(exact.positions.length).toBeGreaterThan(sky.positions.length);
+  expect(JSON.stringify(exact)).not.toMatch(/undefined|Asia|2000-01-01|37\.5/);
+});

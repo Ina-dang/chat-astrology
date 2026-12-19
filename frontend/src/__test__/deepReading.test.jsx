@@ -1,0 +1,68 @@
+import { afterEach, expect, test, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import axios from 'axios';
+import { SajuResultPage } from '../pages/saju';
+import { calculateSaju } from '../../api/_tools.js';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  sessionStorage.clear();
+});
+test('renders AI chapters with evidence and keeps optional combined and private readings out of storage', async () => {
+  const input = {
+    birth: '2003-03-14',
+    birthTime: '11:02',
+    calendarType: 'solar',
+    timeUnknown: false,
+    leapMonth: false,
+    place: { lat: 37.5, lon: 127, zone: 'Asia/Seoul' },
+  };
+  const mock = vi.spyOn(axios, 'post').mockImplementation(async (url, body) => {
+    const data = url.endsWith('/result')
+      ? calculateSaju(body)
+      : {
+          overview: '요약문',
+          verdict: '결론',
+          strengths: '강점 본문',
+          balance: '약점',
+          guidance: '생활',
+          limitation: '제약',
+          career: '업무 장면',
+          cross: '두 차트 해석',
+          personal: '[입력한 상황]에 맞춘 답변',
+          quality: { complete: true, characters: 4532, repaired: true, issues: [] },
+          evidence: { cross: ['달의 위치를 확인한 자료'] },
+        };
+    return { data: { code: 'OK', data } };
+  });
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={[{ pathname: '/saju/result', state: { input, fromBook: true } }]}>
+      <SajuResultPage />
+    </MemoryRouter>,
+  );
+  const stars = await screen.findByRole('checkbox', { name: /별자리 함께 읽기/ });
+  expect(stars).not.toBeChecked();
+  await user.click(stars);
+  await user.click(screen.getByText(/내 상황과 질문 더하기/));
+  await user.type(screen.getByLabelText('궁금한 점'), 'private text');
+  await user.click(screen.getByRole('checkbox', { name: /전송하는 데 동의/ }));
+  await user.click(screen.getByRole('button', { name: 'AI 종합 해석 보기' }));
+  expect(mock.mock.calls.at(-1)[1]).toMatchObject({
+    depth: 'deep',
+    includeStars: true,
+    consent: true,
+    context: { question: 'private text' },
+  });
+  const section = await screen.findByText('사주와 별자리 함께 읽기');
+  await user.click(section);
+  const inside = within(section.parentElement);
+  await user.click(inside.getByText('이 장에 사용한 자료 보기'));
+  expect(inside.getByText('달의 위치를 확인한 자료')).toBeVisible();
+  expect(screen.getByText(/검토 후 보완함/)).toBeVisible();
+  await user.click(screen.getByText('일과 직업'));
+  expect(screen.getByText('업무 장면')).toBeVisible();
+  expect(JSON.stringify(sessionStorage)).not.toMatch(/private text|요약문|두 차트 해석/);
+}, 12000);

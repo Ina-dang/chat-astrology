@@ -17,7 +17,7 @@ export function selectPeriods(f, topic) {
   const birth = Number(f.lifetime[0].label);
   const selected = new Map();
   const add = (r, stage) => {
-    if (!r || Number(r.label) < birth || selected.has(r.label)) return;
+    if (!r || parseInt(r.label, 10) < birth || selected.has(r.label)) return;
     const age = parseInt(r.label, 10) - birth;
     selected.set(r.label, {
       ...r,
@@ -32,7 +32,7 @@ export function selectPeriods(f, topic) {
     });
   };
   const pick = (rows, stage) =>
-    add(strongest(rows.filter((r) => !selected.has(r.label) && !(Number(r.label) < birth))), stage);
+    add(strongest(rows.filter((r) => !selected.has(r.label) && parseInt(r.label, 10) >= birth)), stage);
   add(f.years[0], '기준 연도');
   if (topic === 'general') {
     pick(f.years.slice(1), '가까운 미래');
@@ -158,17 +158,25 @@ export function review(value, fields, summary) {
       !clean.structureReading.includes('삼형')
     )
       issues.structureReading = '원국의 삼형 의미와 한계를 설명';
-    if (!Object.keys(issues).length && (chars < 4000 || chars > 6000)) {
+    if (chars < 4000 || chars > 6000) {
       const expand = chars < 4000;
       const keys = Object.keys(clean).filter(
         (k) => !k.startsWith('time') && !['verdict', 'limitation'].includes(k),
       );
+      const missingCount = Object.keys(fields).length - Object.keys(clean).length;
+      const target = 4900 - chars - Math.min(3600, missingCount * 320);
+      if (!keys.length || (expand && target <= 0)) return { clean, issues, chars };
       const chosen = keys
-        .sort((a, b) => (expand ? clean[a].length - clean[b].length : clean[b].length - clean[a].length))
-        .slice(0, Math.min(keys.length, Math.ceil(Math.abs(4900 - chars) / 320) + 1));
-      const delta = Math.round((4900 - chars) / chosen.length);
+        .sort(
+          (a, b) =>
+            Number(!!issues[b]) - Number(!!issues[a]) ||
+            (expand ? clean[a].length - clean[b].length : clean[b].length - clean[a].length),
+        )
+        .slice(0, Math.min(keys.length, Math.ceil(Math.abs(target) / 320) + 1));
+      const delta = Math.round(target / chosen.length);
       for (const k of chosen)
         issues[k] =
+          (issues[k] ? issues[k] + ' · ' : '') +
           (expand ? '구체적인 사례와 반례로 확장' : '중복을 줄여 요약') +
           ' · 목표 ' +
           Math.max(140, clean[k].length + delta) +
@@ -178,6 +186,21 @@ export function review(value, fields, summary) {
   return { clean, issues, chars };
 }
 
+export function qualityNotices(reviewed, summary) {
+  const notices = [];
+  if (isLong(summary.depth) && (reviewed.chars < 4000 || reviewed.chars > 6000))
+    notices.push('심층 본문이 목표 분량인 4,000~6,000자를 벗어났어요.');
+  const keys = Object.keys(reviewed.issues).filter(
+    (k) =>
+      !reviewed.issues[k].startsWith('구체적인 사례와 반례로 확장') &&
+      !reviewed.issues[k].startsWith('중복을 줄여 요약'),
+  );
+  if (keys.some((k) => k.startsWith('time')))
+    notices.push('일부 시기의 내용이 나이와 맞지 않거나 누락되어 제외했어요.');
+  if (keys.some((k) => !k.startsWith('time')))
+    notices.push('일부 주제의 해설이나 계산 근거가 부족해요. 아래의 계산 자료와 함께 확인해 주세요.');
+  return notices;
+}
 export function renderReading(reviewed, summary) {
   const data = { ...reviewed.clean };
   const lines = summary.slots.map((r, i) => {
