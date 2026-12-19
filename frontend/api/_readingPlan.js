@@ -124,14 +124,17 @@ export function fieldPlan(summary) {
   if (summary.topic === 'career') {
     const work = careerFields(summary);
     if (!isLong(summary.depth)) {
-      for (const key of Object.keys(work)) work[key] += ' · ' + (summary.depth === 'summary' ? '한 문장' : '두 문장') + '으로 압축';
+      for (const key of ['career', 'careerOther', 'careerTrial']) {
+        if (work[key]) work[key] += ' · ' + (summary.depth === 'summary' ? '한 문장' : '두 문장') + '으로 압축';
+      }
     }
     Object.assign(fields, work);
   }
   if (isLong(summary.depth)) {
     if (summary.topic === 'general') {
       fields.personality = '남들이 보는 표정과 속으로 하는 생각이 어긋나는 장면. 객관 말투이면 관찰 가능한 행동만, 그 외에는 짧은 혼잣말도 넣는다.';
-      Object.assign(fields, { career: '직업을 단정하지 말고 어떤 작업이 잘 맞을지 예시로 설명한다.' }, careerFields(summary));
+      Object.assign(fields, careerFields(summary));
+      fields.career ??= '직업을 단정하지 말고 어떤 작업이 잘 맞을지 예시로 설명한다.';
       fields.money = '재물 · 시간을 들여 익힌 것이 어떤 과정을 거쳐 보상으로 이어지는지, 대가를 못 받는 조건과 비교한다. 실제 소득은 추정하지 않는다.';
       fields.love =
         '연애 · 잘못 전해질 만한 말과 같은 뜻을 다정하게 다시 말한 대사를 한 쌍으로 보여 준다. 관계 상태를 추정하지 않는다.';
@@ -181,7 +184,7 @@ export function fieldPlan(summary) {
   });
   if (isLong(summary.depth)) {
     const budgets = { verdict: 60, limitation: 140, structureReading: 360, balanceReading: 220 };
-    if (fields.careerOther) Object.assign(budgets, { career: 180, careerOther: 180, careerTrial: 170 });
+    if (fields.careerOther) Object.assign(budgets, { careerTitle: 10, careerOtherTitle: 10, career: 180, careerOther: 180, careerTrial: 170 });
     summary.years?.forEach((_, i) => { budgets[annualKey(i)] = i ? 160 : 230; });
     if (summary.sky) {
       budgets.cross = 290;
@@ -207,10 +210,7 @@ export function shape(fields) {
   };
 }
 
-function jobTitle(text) {
-  const title = text?.split('\n', 1)[0].replace(/\[(보통|낮음)\]/g, '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
-  return title?.length <= 25 ? title : '';
-}
+const jobTitle = (text) => text?.replace(/\[(보통|낮음)\]/g, '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
 
 export function review(value, fields, summary) {
   const seen = new Set();
@@ -243,7 +243,9 @@ export function review(value, fields, summary) {
       )
     )
       issues[key] = '종합 판단에서 조건부인 오행을 주의 기운이나 기신으로 분류하지 말 것';
-    else if (key === 'careerOther' && jobTitle(str) && jobTitle(str) === jobTitle(clean.career))
+    else if ((key === 'careerTitle' || key === 'careerOtherTitle') && (!jobTitle(str) || /[\n,·/]|등$/.test(str)))
+      issues[key] = '직업 목록을 빼고 실제 직업명 한 개를 제시';
+    else if (key === 'careerOtherTitle' && jobTitle(str) === jobTitle(clean.careerTitle))
       issues[key] = '첫 분야와 직업명이 동일함. 두 번째 분야에서 다른 직업과 결과물을 예시로 제시';
     else if (used.has(str)) issues[key] = '다른 항목과 겹치지 않게 구체적으로 다시 작성';
     else if (/[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]/.test(str))
@@ -296,20 +298,23 @@ export function qualityNotices(reviewed) {
 }
 export function renderReading(reviewed, summary) {
   const data = { ...reviewed.clean };
-  if (data.careerOther || data.careerTrial || data.career) {
+  if (data.careerOther || data.careerTrial || data.career || data.careerTitle || data.careerOtherTitle) {
     const paths = careerScenes(summary);
     if (paths.length) {
       data.career = [
         '두 분야는 적성을 직접 확인하기 위한 예시예요. 실제 직업이나 채용 가능성을 뜻하지 않아요.',
         ...paths.map(({ domain }, i) => {
           const part = i ? data.careerOther : data.career;
-          return (i ? '두 번째 길 · ' : '첫 번째 길 · ') + domain + '\n' +
+          const title = i ? data.careerOtherTitle : data.careerTitle;
+          return (i ? '두 번째 길 · ' : '첫 번째 길 · ') + domain + (title ? ' · ' + title : '') + '\n' +
             (part || '이 분야의 해설은 확인이 필요합니다.');
         }),
-        data.careerTrial && '직접 비교해 보기\n' + data.careerTrial,
+        data.careerTrial && '직접 비교해 보기\n각각 20분씩 시간을 내 보세요.\n' + data.careerTrial,
       ].filter(Boolean).join('\n\n');
     }
     delete data.careerOther;
+    delete data.careerTitle;
+    delete data.careerOtherTitle;
     delete data.careerTrial;
   }
   if (summary.sky) {

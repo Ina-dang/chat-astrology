@@ -46,13 +46,15 @@ test('distinguishes the primary hidden stem from other hidden stems', () => {
   expect(sourceIssue('career', '시지 본기는 식신', summary)).toBeTruthy();
 });
 test('flags repeated occupations and deterministic career claims without blocking shared vocabulary', () => {
-  const career = '영상 편집자\n음악에 맞춰 화면을 자릅니다.';
-  const check = (careerOther) => review({ career, careerOther }, { career: '', careerOther: '' }, {});
-  const repeated = check('[보통] 영상편집자\n화면을 다시 배치합니다.');
-  expect(repeated.clean).toEqual({ career });
-  expect(Object.keys(repeated.issues)).toEqual(['careerOther']);
-  expect(check('영상 감독\n이 일이 천직입니다.').issues.careerOther).toBeTruthy();
-  expect(check('영상 감독\n배우의 움직임을 정합니다.').issues).toEqual({});
+  const careerTitle = '영상 편집자';
+  const check = (careerOtherTitle, careerOther = '배우의 움직임을 정합니다.') =>
+    review({ careerTitle, careerOtherTitle, careerOther }, { careerTitle: '', careerOtherTitle: '', careerOther: '' }, {});
+  const repeated = check('[보통] 영상편집자');
+  expect(repeated.clean.careerTitle).toBe(careerTitle);
+  expect(Object.keys(repeated.issues)).toEqual(['careerOtherTitle']);
+  expect(check('운영 보조, 지원 담당').issues.careerOtherTitle).toBeTruthy();
+  expect(check('영상 감독', '이 일이 천직입니다.').issues.careerOther).toBeTruthy();
+  expect(check('영상 감독').issues).toEqual({});
 });
 
 test('requires two paired placements, not two planet and sign names in unrelated phrases', () => {

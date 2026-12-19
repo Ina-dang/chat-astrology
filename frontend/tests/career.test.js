@@ -37,9 +37,12 @@ test.each([['general', 'deep'], ['career', 'summary'], ['career', 'basic'], ['ca
   };
   const fields = fieldPlan(summary);
   expect(fields.careerOther).toContain(careerScenes(summary)[1].domain);
-  const clean = { career: '직업 예시 A', careerOther: '직업 예시 B', careerTrial: '연습 과제' };
+  const clean = { careerTitle: '무대 감독', careerOtherTitle: '의상 디자이너', career: '직업 예시 A', careerOther: '직업 예시 B', careerTrial: '연습 과제' };
   const result = renderReading({ clean }, summary);
   for (const part of Object.values(clean)) expect(result.career).toContain(part);
   expect(result.careerOther).toBeUndefined();
   expect(result.careerTrial).toBeUndefined();
+  expect(result.careerTitle).toBeUndefined();
+  expect(result.careerOtherTitle).toBeUndefined();
+  expect(result.career).toContain('각각 20분');
 });

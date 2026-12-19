@@ -24,7 +24,7 @@ function sampleFields(options) {
   return Object.fromEntries(
     schema.required.map((k) => [
       k,
-      k +
+      k === 'careerTitle' ? '도예가' : k === 'careerOtherTitle' ? '공간 디자이너' : k +
         (k === 'personal' ? '[입력한 상황]' : k === 'cross' ? '사주 일간과 ' + plan.sky.positions.slice(0, 2).join(' ') : '') +
         (k === 'structureReading' ? plan.markerNames.join(' ') + ' 삼형 ' : ' ') +
         '검토할 수 있는 사례입니다. '.repeat(k.startsWith('time') ? 6 : 20),
@@ -124,6 +124,11 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   expect(result.personal).toBeUndefined();
   expect(result.evidence.personal).toBeUndefined();
   expect(result.career).toMatch(/첫 번째 길 · [\s\S]+두 번째 길 · [\s\S]+직접 비교해 보기/);
+  expect(result.career).toContain(' · 도예가\n');
+  expect(result.career).toContain(' · 공간 디자이너\n');
+  for (const key of ['overview', 'verdict', 'career', 'careerOther', 'careerTrial']) {
+    expect(sent.instructions).toContain(sent.text.format.schema.properties[key].description);
+  }
   expect(result.careerOther).toBeUndefined();
   expect(result.careerTrial).toBeUndefined();
   const sections = result.yearReading.split('\n\n');

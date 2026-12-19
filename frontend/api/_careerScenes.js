@@ -65,12 +65,14 @@ export function careerFields(summary) {
   const describe = (i) => {
     const { basis, god, domain, task } = paths[i];
     return domain + ' 분야. ' + basis + ' ' + god + '에서 연상한 작업은 ' + task +
-      '. 첫 줄에는 다른 분야와 겹치지 않는 구체적인 직업명 하나만 쓴다. 다음 줄부터 그 사람이 내놓을 결과물과 구체적인 행동을 보여 준다. ' +
+      '. 선택한 한 사람이 내놓을 결과물과 구체적인 행동을 보여 준다. ' +
       (i ? '첫 분야와 반대로 어떤 환경에서 지칠지 적는다.' : '어떤 환경에서 이 작업이 재미있을지 풀어 쓴다.') +
       ' 직업을 이미 안다고 쓰거나 직무 목록을 나열하지 않는다.';
   };
   return {
+    careerTitle: paths[0].domain + ' 분야의 실제 직업명 한 개만',
     career: describe(0),
+    careerOtherTitle: paths[1].domain + ' 분야에서 앞과 다른 실제 직업명 한 개만',
     careerOther: describe(1),
     careerTrial: paths.map((x) => x.domain + '에서 ' + x.task).join(' / ') +
       '. 돈이나 자격 없이 두 작업을 각각 20분 동안 흉내 내 볼 과제와, 어느 쪽이 더 끌리는지 가를 질문 한 가지. 결과를 단정하지 않는다.',

@@ -248,7 +248,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 30 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 31 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -297,6 +297,13 @@ export default async function handler(req, res) {
           : '') +
         (long
           ? ' 항목별 예상 글자 수를 참고하되 반복으로 채우지 않는다. 용어를 처음 쓸 때 쉬운 말로 풀고 각 장에서 다른 사례를 든다. structureReading은 markerNames 전부와 해당하는 삼형을 담는다. yearReading은 years[0], annual1~4는 같은 번호의 years 항목만 해석한다. 연도·간지 표기는 생략한다.'
+          : '') +
+        ' 다음은 이번 원고의 필수 장면과 작성 지시다. 그대로 인용하지 말고 각 항목에 반영하라. ' +
+        Object.entries(requested)
+          .filter(([k]) => ['overview', 'verdict', 'personality', 'love'].includes(k) || k.startsWith('career'))
+          .map(([k, brief]) => k + ' → ' + brief).join(' / ') +
+        (requested.careerTrial
+          ? ' 직업명 두 칸에는 구체적인 직업명만 적는다. 각 본문은 그 직업 하나에 집중한다. careerTrial은 두 직업의 결과물을 집에서 하나씩 만들어 비교하는 과제다. 시간은 화면에서 표시한다. 기획·관리·운영·문서 정리 같은 범용 업무 나열을 피한다.'
           : '');
       attempts++;
       const openaiResponse = await fetch('https://api.openai.com/v1/responses', {
