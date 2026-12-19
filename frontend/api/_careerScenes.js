@@ -43,6 +43,30 @@ const scenes = {
   ],
 };
 
+// Job names are examples for the writing exercise, not aptitude scores or a hiring taxonomy.
+const occupations = {
+  '독립 제작': ['북디자이너', '일러스트레이터', '광고 사진가'],
+  '협동 프로젝트': ['무대 미술가', '안무가', '공연 연출가'],
+  '협상과 유통': ['유통 바이어', '무역 중개인', '구매 담당자'],
+  '지역과 공동체': ['지역 사회복지사', '도시재생 코디네이터', '갈등 조정 전문가'],
+  '제작과 실험': ['시제품 제작자', '도예가', '제과사'],
+  '실습과 코칭': ['수영 강사', '목공 강사', '요리 강사'],
+  '공연과 미디어': ['영상 편집자', '라디오 작가', '음향 디자이너'],
+  '사용자 경험': ['사용자 경험 연구원', '제품 디자이너', '웹 접근성 컨설턴트'],
+  '시장 개척': ['해외 영업 담당자', '농산물 유통 전문가', '수출 상담사'],
+  '전시와 문화': ['전시기획자', '축제 기획자', '독립영화 프로그래머'],
+  '원가와 가격': ['원가 회계 담당자', '견적 담당자', '상품 기획자'],
+  '공간과 자재': ['공간 디자이너', '가구 설계자', '인테리어 시공 기술자'],
+  '현장 대응': ['무대 감독', '공연 음향 기사', '무대 조명 기사'],
+  '분석과 복구': ['서비스 신뢰성 엔지니어', '소프트웨어 테스트 엔지니어', '네트워크 엔지니어'],
+  '공공 서비스': ['민원 상담사', '복지 상담사', '고용 상담사'],
+  '환경과 인증': ['환경 조사원', '환경 영향 평가사', '환경 인증 심사원'],
+  '탐사와 취재': ['탐사 기자', '다큐멘터리 감독', '팩트체크 기자'],
+  '연구와 관찰': ['생태 연구원', '인지심리 연구원', '식품 연구원'],
+  '교육과 학습': ['초등 교사', '교재 편집자', '교육 콘텐츠 개발자'],
+  '기록과 보존': ['기록물 관리사', '문화재 보존 과학자', '디지털 아키비스트'],
+};
+
 export function careerScenes(summary) {
   const month = summary.pillars?.[1];
   const first = month?.hidden?.[0]?.[1];
@@ -55,7 +79,7 @@ export function careerScenes(summary) {
   const other = candidates.find(([, god]) => god !== first && scenes[god]);
   return [['월지 본기', first], other ?? ['월지 본기', first]].map(([basis, god], i) => {
     const [domain, task] = scenes[god][i];
-    return { basis, god, domain, task };
+    return { basis, god, domain, task, titles: occupations[domain] };
   });
 }
 
@@ -65,7 +89,7 @@ export function careerFields(summary) {
   const describe = (i) => {
     const { basis, god, domain, task } = paths[i];
     return domain + ' 분야. ' + basis + ' ' + god + '에서 연상한 작업은 ' + task +
-      '. 선택한 한 사람이 내놓을 결과물과 구체적인 행동을 보여 준다. ' +
+      '. 직업명을 주어로 삼아 결과물을 만드는 구체적인 행동을 보여 준다. ' +
       (i ? '첫 분야와 반대로 어떤 환경에서 지칠지 적는다.' : '어떤 환경에서 이 작업이 재미있을지 풀어 쓴다.') +
       ' 직업을 이미 안다고 쓰거나 직무 목록을 나열하지 않는다.';
   };

@@ -199,11 +199,15 @@ export function fieldPlan(summary) {
   return fields;
 }
 
-export function shape(fields) {
+export function shape(fields, summary) {
+  const [first, second] = summary ? careerScenes(summary) : [];
+  const titles = { careerTitle: first?.titles, careerOtherTitle: second?.titles };
   return {
     type: 'object',
     properties: Object.fromEntries(
-      Object.entries(fields).map(([key, description]) => [key, { type: 'string', description }]),
+      Object.entries(fields).map(([key, description]) => [
+        key, { type: 'string', description, ...(titles[key] ? { enum: titles[key] } : {}) },
+      ]),
     ),
     required: Object.keys(fields),
     additionalProperties: false,
@@ -212,6 +216,13 @@ export function shape(fields) {
 
 const jobTitle = (text) => text?.replace(/\[(보통|낮음)\]/g, '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
 
+// Only expand unambiguous short forms in the chapter about calculated markers.
+function expandMarkers(text, names) {
+  const particles = { 는: '은', 가: '이', 를: '을', 와: '과', 로: '으로' };
+  return text.replace(/(?<![가-힣])(역마|홍염|화개)(은|는|이|가|을|를|와|과|로|의|도)?(?![가-힣])/g,
+    (match, term, suffix = '') => names.includes(term + '살') ? term + '살' + (particles[suffix] ?? suffix) : match);
+}
+
 export function review(value, fields, summary) {
   const seen = new Set();
   const repeated = repeatedPassages();
@@ -219,8 +230,9 @@ export function review(value, fields, summary) {
     issues = {},
     used = new Set();
   for (const key of Object.keys(fields)) {
-    const str =
+    const raw =
       typeof value?.[key] === 'string' ? value[key].trim().replace(/\[\s*높음\s*\]/g, '[보통]') : '';
+    const str = key === 'structureReading' ? expandMarkers(raw, summary.markerNames ?? []) : raw;
     const slot = /^time\d+$/.test(key) ? summary.slots[Number(key.slice(4))] : null;
     const annual = /^(yearReading|annual\d+)$/.test(key)
       ? annualIssue(str, summary.years?.[key === 'yearReading' ? 0 : Number(key.slice(6))])
@@ -309,7 +321,8 @@ export function renderReading(reviewed, summary) {
           return (i ? '두 번째 길 · ' : '첫 번째 길 · ') + domain + (title ? ' · ' + title : '') + '\n' +
             (part || '이 분야의 해설은 확인이 필요합니다.');
         }),
-        data.careerTrial && '직접 비교해 보기\n각각 20분씩 시간을 내 보세요.\n' + data.careerTrial,
+        data.careerTrial && '직접 비교해 보기\n' +
+          (/(?:20|이십)\s*분/.test(data.careerTrial) ? '' : '각각 20분씩 시간을 내 보세요.\n') + data.careerTrial,
       ].filter(Boolean).join('\n\n');
     }
     delete data.careerOther;

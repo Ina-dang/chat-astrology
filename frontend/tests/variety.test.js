@@ -17,6 +17,16 @@ test('checks calculated facts both before and after the position word', () => {
   expect(sourceIssue('overview', '일간 병화, 월간 정관, 월지 편인, 시주는 알 수 없습니다.', summary)).toBeUndefined();
 });
 
+test('expands known shorthand with correct particles and keeps genuinely missing markers flagged', () => {
+  const summary = { markerNames: ['역마살', '화개살', '홍염살', '태극귀인'], depth: 'deep', structure: { relations: [] } };
+  const check = (structureReading) => review({ structureReading }, { structureReading: '' }, summary);
+  const result = check('역마는 이동, 화개가 보이면 관찰, 홍염과 태극귀인은 보조 단서입니다.');
+  expect(result.issues).toEqual({});
+  expect(result.clean.structureReading).toBe('역마살은 이동, 화개살이 보이면 관찰, 홍염살과 태극귀인은 보조 단서입니다.');
+  expect(check('역마차와 화개장터, 홍염살과 태극귀인').issues.structureReading).toContain('역마살, 화개살');
+  expect(check(result.clean.structureReading).clean).toEqual(result.clean);
+});
+
 test('checks annual stem, branch and age independently', () => {
   const row = { age: 15, god: '식신', branchGod: '정재' };
   expect(yearClaim('세운의 천간은 식신, 이 해의 지지 본기는 정재', row)).toBeUndefined();
