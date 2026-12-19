@@ -149,6 +149,10 @@ const SajuResultPage = () => {
     input?.topic && Object.hasOwnProperty.call(topics, input.topic) ? input.topic : 'general',
   );
   const [tone, setTone] = useState('direct');
+  const [depth, setDepth] = useState('basic');
+  const [context, setContext] = useState<Record<string, string>>({});
+  const [consent, setConsent] = useState(false);
+  const personalized = consent && Object.values(context).some((v) => v.trim());
   const annual = annualFortune();
   const automatic = topic === 'newYear';
   const year = automatic ? annual.year : currentYear();
@@ -165,6 +169,8 @@ const SajuResultPage = () => {
     year,
     topic,
     mode,
+    depth,
+    personalized ? context : null,
   ]);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -200,13 +206,13 @@ const SajuResultPage = () => {
   useEffect(() => {
     setInterpretationError('');
     setInterpretation(null);
-    if (!result || result.uncertain || result.fortune.years[0].label !== String(year)) return;
+    if (personalized || !result || result.uncertain || result.fortune.years[0].label !== String(year)) return;
     try {
       setInterpretation(readInterpretation(JSON.parse(sessionStorage.getItem(key) || 'null')));
     } catch {
       setInterpretation(null);
     }
-  }, [result, key, year]);
+  }, [result, key, year, personalized]);
 
   const handleInterpretation = async () => {
     if (!input || !result || isInterpreting) return;
@@ -216,15 +222,15 @@ const SajuResultPage = () => {
     try {
       const { data: response } = await axios.post(
         getApiEndpoint('saju/interpretation'),
-        { ...input, topic, tone: mode, year },
-        { timeout: 50000 },
+        { ...input, topic, tone: mode, year, depth, ...(personalized ? { context, consent: true } : {}) },
+        { timeout: ['focus', 'deep'].includes(depth) ? 95000 : 50000 },
       );
       const nextInterpretation = readInterpretation(response?.data);
       if (response?.code !== 'OK' || !nextInterpretation) {
         throw new Error(response?.message || 'AI 해석을 생성하지 못했습니다.');
       }
       try {
-        sessionStorage.setItem(key, JSON.stringify(nextInterpretation));
+        if (!personalized) sessionStorage.setItem(key, JSON.stringify(nextInterpretation));
       } catch {
         /* Keep the visible reading. */
       }
@@ -337,6 +343,8 @@ const SajuResultPage = () => {
                     onChange={(e) => setTone(e.target.value)}
                   >
                     <option value="direct">직설적인 해설</option>
+                    <option value="warm">따뜻한 대화</option>
+                    <option value="objective">객관적인 보고서</option>
                     <option value="roast">매운 독설 · 10/10</option>
                   </select>
                 </label>
@@ -487,7 +495,7 @@ const SajuResultPage = () => {
                     `오행 ${Object.entries(result.elements)
                       .map(([element, count]) => `${element} ${count}`)
                       .join(' · ')}`,
-                    interpretation ? `전체 흐름: ${interpretation.overview}` : '',
+                    !personalized && interpretation ? `전체 흐름: ${interpretation.overview}` : '',
                   ]
                     .filter(Boolean)
                     .join('\n')}
@@ -496,6 +504,62 @@ const SajuResultPage = () => {
               </details>
             </div>
             <div className="ReadingAction" role="region" aria-labelledby="ai-interpretation-title">
+              {!result.uncertain && (
+                <div className="ReadingPanel">
+                  <label>
+                    해석 깊이{' '}
+                    <select
+                      disabled={isInterpreting}
+                      value={depth}
+                      onChange={(e) => setDepth(e.target.value)}
+                    >
+                      <option value="summary">요약 · 약 500자</option>
+                      <option value="basic">기본 · 약 1,200~1,600자</option>
+                      <option value="deep">심층 · 약 4,000~6,000자</option>
+                      <option value="focus">초정밀 · 선택한 주제 집중 분석</option>
+                    </select>
+                  </label>
+                  <details>
+                    <summary>내 상황과 질문 더하기 · 선택</summary>
+                    <p>
+                      이름, 연락처, 생년월일 등 개인을 알아볼 정보는 적지 마세요. 동의한 경우에만 해석 요청과
+                      함께 아래 내용을 OpenAI에 보내요. 맞춤 해석은 캐시와 공유 요약에서 제외해요.
+                    </p>
+                    {Object.entries({
+                      work: '현재 하는 일',
+                      relationship: '관계 상황',
+                      interest: '관심사',
+                      plans: '앞으로의 계획',
+                      question: '궁금한 점',
+                    }).map(([k, label]) => (
+                      <label key={k}>
+                        {label}
+                        <textarea
+                          disabled={isInterpreting}
+                          autoComplete="off"
+                          maxLength={k === 'question' ? 300 : 80}
+                          rows={k === 'question' ? 3 : 1}
+                          value={context[k] ?? ''}
+                          onChange={(e) => setContext({ ...context, [k]: e.target.value })}
+                        />
+                      </label>
+                    ))}
+                    <label>
+                      <input
+                        type="checkbox"
+                        disabled={isInterpreting}
+                        checked={consent}
+                        onChange={(e) => setConsent(e.target.checked)}
+                      />{' '}
+                      추가 입력을 이번 해석에 전송하는 데 동의합니다
+                    </label>
+                  </details>
+                  <p>
+                    {personalized ? '입력한 상황 포함 · ' : ''}해석을 요청하면 명식, 운의 흐름과 해석 옵션을
+                    OpenAI에 보내요. 출생 일시와 위치 원문은 계산 결과에서 제외해요.
+                  </p>
+                </div>
+              )}
               {result.uncertain && <p>시간 경계에서 명식을 확정하기 어려워 AI 해석을 보류합니다.</p>}
               {result.fortune.years[0].label !== String(year) && (
                 <p role="status">운의 흐름을 계산하고 있습니다.</p>

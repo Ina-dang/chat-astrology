@@ -82,7 +82,7 @@ export function parseBirth(body, horoscope = false) {
     ![0, 23].includes(dayStart) ||
     !['unknown', 'male', 'female'].includes(gender) ||
     !topics.includes(topic) ||
-    !['direct', 'roast'].includes(tone) ||
+    !['direct', 'roast', 'warm', 'objective'].includes(tone) ||
     !['mean', 'true'].includes(node) ||
     !Number.isInteger(year) ||
     year < now.year - 1 ||

@@ -49,6 +49,37 @@ afterEach(() => {
   globalThis.__wolDamSajuInterpretationCache?.clear();
 });
 
+test('keeps optional context out of both cache and instructions and rejects invalid requests', async () => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  const context = { question: '나의 질문' };
+  expect((await request({ ...validInput, context })).statusCode).toBe(400);
+  expect((await request({ ...validInput, depth: 'invalid' })).statusCode).toBe(400);
+  const value = Object.fromEntries(
+    ['overview', 'comparison', 'strengths', 'guidance', 'limitation', 'balance', 'verdict'].map((k) => [
+      k,
+      '해설',
+    ]),
+  );
+  const mock = vi
+    .fn()
+    .mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        status: 'completed',
+        output: [{ content: [{ type: 'output_text', text: providerOutput(value) }] }],
+      }),
+    });
+  vi.stubGlobal('fetch', mock);
+  for (let i = 0; i < 2; i++)
+    expect(
+      (await request({ ...validInput, depth: 'deep', tone: 'warm', context, consent: true })).statusCode,
+    ).toBe(200);
+  expect(mock).toHaveBeenCalledTimes(2);
+  const body = JSON.parse(mock.mock.calls[0][1].body);
+  expect(body.instructions).not.toContain(context.question);
+  expect(JSON.parse(body.input).context).toEqual(context);
+  expect(body.max_output_tokens).toBeGreaterThan(3600);
+});
 test('sends only calculated chart data and returns structured interpretation', async () => {
   process.env.OPENAI_API_KEY = 'test-key';
   const interpretation = {
