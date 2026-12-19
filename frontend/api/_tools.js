@@ -1,3 +1,5 @@
+import { balance } from './_balance.js';
+import { symbols, nature, periodSymbols } from './_symbols.js';
 import { fortuneDatas } from './_datas.js';
 import { readCard, readSpread } from './_tarot.js';
 import { createRequire } from 'node:module';
@@ -166,6 +168,7 @@ const pairs = {
   형: '子卯 寅巳 巳申 申寅 丑戌 戌未 未丑 辰辰 午午 酉酉 亥亥',
   파: '子酉 丑辰 寅亥 卯午 巳申 未戌',
   해: '子未 丑午 寅巳 卯辰 申亥 酉戌',
+  원진: '子未 丑午 寅酉 卯申 辰亥 巳戌',
   귀문후보: '子酉 丑午 寅未 卯申 辰亥 巳戌',
 };
 function links(a, b) {
@@ -177,7 +180,7 @@ function links(a, b) {
   });
 }
 const trios = ['申子辰', '寅午戌', '亥卯未', '巳酉丑'];
-function structure(pillars) {
+function structure(pillars, days) {
   const day = pillars[2].stem,
     month = pillars[1];
   const relations = [],
@@ -209,43 +212,14 @@ function structure(pillars) {
   }
   const hong = '午申寅未辰辰戌酉子申'[stemsOrder.indexOf(day.hanja)];
   if (branchesHere.includes(hong)) markers.push('홍염 ' + hong + '(일간 기준, 이설 있음)');
-  const support = (g) => ['비견', '겁재', '정인', '편인'].includes(g);
-  const peers = pillars.filter((p) => p.key !== 'day' && support(p.tenGodStem));
-  const season = support(month.tenGodBranches[0]);
-  const votes = [season, roots.length > 0, peers.length >= 2].filter(Boolean).length;
-  const pattern = month.tenGodBranches[0];
-  const pressure = pillars.flatMap((p) => [p.tenGodStem, p.tenGodBranches[0]]);
-  const mixed = pressure.includes('정관') && pressure.includes('편관');
-  const monthHit = relations.some((r) => r.includes('월주') && r.endsWith(' 충'));
   return {
     relations,
     roots,
     visible,
     markers,
-    indicators: [
-      '월령 본기 ' + pattern + ' · ' + (season ? '생조' : '비생조'),
-      '동일 오행의 뿌리 ' + roots.length + '곳',
-      '일간 외 비겁·인성 천간 ' + peers.length + '개',
-    ],
-    strength:
-      pillars.length < 4
-        ? '시주 미상 · 강약 유보'
-        : votes === 3
-          ? '신강 쪽 단서가 겹침'
-          : votes === 0
-            ? '신약 쪽 단서가 겹침'
-            : '지표 혼재 · 강약 유보',
-    pattern:
-      pattern +
-      ' 중심 · ' +
-      (monthHit ? '월지 충 검토' : '월지 충 없음') +
-      (mixed ? ' · 관살 혼재' : '') +
-      ' · 성격·파격 확정 유보',
-    climate: '亥子丑'.includes(month.branch.hanja)
-      ? '겨울 · 온기와 습도 검토'
-      : '巳午未'.includes(month.branch.hanja)
-        ? '여름 · 열과 건조함 검토'
-        : '환절기 · 한난조습 별도 검토',
+    symbols: symbols(pillars),
+    nature: nature(pillars[2].hanja),
+    ...balance(pillars, relations, days),
   };
 }
 function fortunes(info, eight, pillars) {
@@ -267,6 +241,7 @@ function fortunes(info, eight, pillars) {
           const from = first.add({ years: 10 * i });
           const gan = d.getGanZhi();
           return {
+            ...periodSymbols(pillars, gan),
             from: from.toPlainDate().toString(),
             gan,
             god: tenGods[LunarUtil.SHI_SHEN[pillars[2].hanja[0] + gan[0]]],
@@ -297,6 +272,7 @@ function fortunes(info, eight, pillars) {
   const birthYear = Number(info.date.slice(0, 4));
   const lifetime = Array.from({ length: 101 }, (_, age) => annualPeriod(birthYear + age));
   const years = Array.from({ length: 5 }, (_, i) => lifetime[year + i - birthYear] ?? annualPeriod(year + i));
+  for (const row of years) Object.assign(row, periodSymbols(pillars, row.gan));
   const months = Array.from({ length: 12 }, (_, i) => {
     const m = ((i + 1) % 12) + 1;
     return describe(
@@ -428,7 +404,14 @@ function calculateSaju(body) {
     uncertain,
     comparison,
     monthReading: readMonth(pillars),
-    structure: structure(pillars),
+    structure: structure(
+      pillars,
+      Math.floor(
+        (+instant -
+          Date.parse(eight.getLunar().getPrevJie().getSolar().toYmdHms().replace(' ', 'T') + '+08:00')) /
+          86400000,
+      ),
+    ),
     fortune: fortunes(info, eight, pillars),
     engine: {
       name: 'lunar-typescript',

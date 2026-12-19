@@ -42,10 +42,20 @@ export interface SajuResult {
     visible: string[];
     relations: string[];
     markers: string[];
+    symbols?: { name: string; basis: string }[];
+    nature?: { name: string; hanja: string; scene: string };
+    formations?: string[];
+    choices?: {
+      method: string;
+      element: string | null;
+      reason: string;
+      roles: Record<string, string> | null;
+      action: string | null;
+    }[];
   };
   fortune: {
     direction: string | null;
-    cycles: { from: string; gan: string; god: string }[];
+    cycles: { from: string; gan: string; god: string; energy?: string; symbols?: string[] }[];
     years: Period[];
     lifetime: Period[];
     months: Period[];
@@ -68,6 +78,8 @@ export interface SajuResult {
 }
 
 interface Period {
+  energy?: string;
+  symbols?: string[];
   label: string;
   gan: string;
   god: string;
@@ -452,7 +464,7 @@ const SajuResultPage = () => {
                   ))}
                 </details>
 
-                <BalanceGuide />
+                <BalanceGuide result={result} />
                 <MarkerGuide key={result.structure.markers.join('|')} result={result} />
                 <SajuEvidence key={topic + year} result={result} lifetime={topic === 'general'} />
                 <details>

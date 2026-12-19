@@ -65,8 +65,9 @@ export function SajuEvidence({ result: r, lifetime }: { result: SajuResult; life
           <Glossed text={s.indicators.join(' / ') + '. ' + s.strength + '.'} />
         </p>
         <p>
-          태어난 계절이 나를 돕는지, 아랫줄에 나와 같은 기운이 있는지, 윗줄에서 나를 돕는 글자가 둘 이상인지
-          봐요. 세 가지가 같은 방향을 가리킬 때만 강한 쪽인지 약한 쪽인지 표시해요.
+          이 서비스는 태어난 달이 나를 돕고, 주된 뿌리 또는 두 곳 이상의 뿌리가 있으며 돕는 겉글자가 세 개
+          이상이면 강한 쪽으로 봐요. 달의 도움과 주된 뿌리가 없고 뿌리 한 곳 이하, 돕는 글자 두 개 이하면 약한
+          쪽으로 봐요. 그 외에는 판단을 남겨 둬요.
         </p>
         <p>
           <Term name="통근" /> 후보 · {s.roots.join(', ') || '없음'}
@@ -84,9 +85,12 @@ export function SajuEvidence({ result: r, lifetime }: { result: SajuResult; life
         <p>
           <Term name="억부" />는 일간의 힘을, <Term name="조후" />는 계절 조건을, <Term name="통관" />은
           대립하는 오행 사이의 흐름을 봅니다. {s.climate}. 이 단서만으로 용신·희신·기신이나{' '}
-          <Term name="격국" />의 성립을 단정하지 않습니다. 합이 있어도 기운이 바뀐다고 단정하지 않으며 형은
-          글자 쌍만 대조합니다.
+          <Term name="격국" />의 성립을 단정하지 않습니다. 두 글자가 만나거나 세 글자가 모였을 때 계절과
+          겉글자도 같은 기운을 지지하는지 봐요. 합화는 이들이 다른 기운으로 바뀐다고 보는 해석이에요.
         </p>
+        {s.formations?.map((row) => (
+          <p key={row}>{row}</p>
+        ))}
       </details>
       <details>
         <summary>{lifetime ? '평생 운의 흐름 · 0~100세' : `5년의 흐름 · ${start}~${end}년`}</summary>

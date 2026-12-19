@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { SharedButtons } from '@/components';
 import { Term } from '@/components/reading/ReadingGuide';
 import { useReading } from '@/components/reading/useReading';
 import { aliases, terms } from '@/components/reading/terms';
@@ -52,24 +53,83 @@ const methods = [
   ],
 ];
 
-export function BalanceGuide() {
+export function BalanceGuide({ result }: { result?: SajuResult }) {
   const { easy } = useReading();
+  const choices = result?.uncertain ? undefined : result?.structure.choices;
+  const candidates = choices?.map((c) => c.element).filter(Boolean) ?? [];
+  const year = result?.fortune.years[0];
+  const cycle = result?.fortune.cycles.filter((c) => c.from <= year?.label + '-07-01').at(-1);
   return (
     <details>
       <summary>{easy ? '나에게 필요한 기운을 찾는 법' : '용신 · 억부, 조후, 통관, 병약'}</summary>
       <p>
         <Term name="용신" />은 사주의 균형을 잡는 데 도움이 된다고 보는 기운이에요.
       </p>
-      <p>무엇을 먼저 살피느냐에 따라 풀이가 달라져요. 아래는 방법을 설명하기 위한 예시예요.</p>
-      {methods.map(([method, label, example]) => (
-        <details className="BalanceMethod" key={method}>
-          <summary>
-            {method} <small>{label}</small>
-          </summary>
-          <p>{terms.사주[method]}</p>
-          <p>{example}</p>
-        </details>
-      ))}
+      <p>
+        무엇을 먼저 살피느냐에 따라 풀이가 달라져요.{' '}
+        {choices
+          ? candidates.length
+            ? new Set(candidates).size > 1
+              ? '이번 명식은 관점마다 후보가 달라요. 각 방법의 근거를 비교해 보세요.'
+              : '제시된 후보는 ' + candidates[0] + '이에요.'
+            : '시각이나 판단 근거가 부족해 후보를 정하지 않았어요.'
+          : '아래는 방법을 설명하기 위한 예시예요.'}
+      </p>
+      {methods.map(([method, label, example]) => {
+        const c = choices?.find((x) => x.method === method);
+        const role = (el?: string) => Object.entries(c?.roles ?? {}).find(([, v]) => v === el)?.[0];
+        return (
+          <details className="BalanceMethod" key={method}>
+            <summary>
+              {method} <small>{label}</small>
+            </summary>
+            <p>{terms.사주[method]}</p>
+            <p>{example}</p>
+            {c && (
+              <>
+                <h4>내 명식 · {c.element ?? '판단 유보'}</h4>
+                <p>내 결과 · {c.reason}</p>
+                {c.roles && (
+                  <>
+                    <p>
+                      {Object.entries(c.roles).map(([name, el]) => (
+                        <span key={name}>
+                          <Term name={name} /> {el}{' '}
+                        </span>
+                      ))}
+                    </p>
+                    <p>
+                      후보를 돕는 기운과 제어하는 기운을 오행의 순서로 분류한 예시예요. 실제 해석은 글자의
+                      위치에 따라 달라져요.
+                    </p>
+                    {year?.energy && (
+                      <p>
+                        {year.label}년 윗글자 {year.gan[0]} · {year.energy}({role(year.energy)}){' '}
+                        {cycle?.energy &&
+                          ' / 7월 1일 기준 대운 ' +
+                            cycle.gan +
+                            ' · ' +
+                            cycle.energy +
+                            '(' +
+                            role(cycle.energy) +
+                            ')'}
+                      </p>
+                    )}
+                    <p>{c.action}</p>
+                  </>
+                )}
+              </>
+            )}
+          </details>
+        );
+      })}
+      <details>
+        <summary>없는 오행을 채우면 될까요?</summary>
+        <p>
+          겉에 보이지 않아도 아래 글자 속에 숨어 있을 수 있어요. 같은 기운을 더하는 게 도움이 되는지는 계절과
+          다른 글자까지 보고 판단해요.
+        </p>
+      </details>
       <p>
         <Term name="희신" />은 균형을 돕고, <Term name="기신" />은 불균형을 키울 수 있다고 보는 기운이에요.
       </p>
@@ -113,6 +173,10 @@ function markerReasons({ structure, pillars }: SajuResult) {
     }
     groups.set(name, reasons);
   }
+  for (const { name, basis } of structure.symbols ?? []) {
+    if (['화개살', '역마살', '도화살', '홍염살'].includes(name) && groups.has(name)) continue;
+    groups.set(name, [...(groups.get(name) ?? []), basis]);
+  }
   return groups;
 }
 
@@ -121,10 +185,17 @@ export function MarkerGuide({ result }: { result: SajuResult }) {
   const [selected, select] = useState('');
   const panel = useId();
   const groups = markerReasons(result);
+  const { nature } = result.structure;
+  const year = result.fortune.years[0];
+  const cycle = result.fortune.cycles.filter((c) => c.from <= year.label + '-07-01').at(-1);
   return (
     <details>
       <summary>{easy ? '내 사주의 상징 · 신살' : '보조 신살과 산출 근거'}</summary>
       <p>{terms.사주.신살} 특정 사건을 예고하는 것은 아니에요.</p>
+      <p>
+        십이신살은 태어난 해와 날 각각에서 다른 기둥을 대조해요. 년살은 도화살로 표시해요. 괴강은 일주 네
+        종류, 백호는 모든 기둥, 현침은 글자 한 개부터 봐요. 학파에 따라 달라질 수 있어요.
+      </p>
       {!groups.size ? (
         <p>현재 살펴보는 신살 중 해당하는 조합이 없어요.</p>
       ) : (
@@ -147,6 +218,14 @@ export function MarkerGuide({ result }: { result: SajuResult }) {
               <div className="MarkerMeaning" key={selected}>
                 <h4>{selected}</h4>
                 <p>{terms.사주[selected] ?? '이 조합의 상세 풀이는 아직 준비 중이에요.'}</p>
+                {year.symbols?.includes(selected) && (
+                  <p>
+                    {year.label}년 {year.gan}에도 같은 상징이 보여요.
+                  </p>
+                )}
+                {cycle?.symbols?.includes(selected) && (
+                  <p>해당 연도 7월 기준 대운 {cycle.gan}에도 같은 상징이 보여요.</p>
+                )}
                 <details>
                   <summary>내 사주에 왜 있나요?</summary>
                   {groups.get(selected)?.map((reason) => (
@@ -159,6 +238,36 @@ export function MarkerGuide({ result }: { result: SajuResult }) {
           </div>
           {!easy && <p>{result.structure.markers.join(' / ')}</p>}
         </>
+      )}
+      {nature && !result.uncertain && (
+        <details className="ReadingPanel">
+          <summary>나를 닮은 자연 · {nature.name}</summary>
+          <p>
+            <Term name="납음오행" /> · 일주 {result.pillars[2].hanja}에 붙은 이름은 {nature.name}(
+            {nature.hanja})이에요.
+          </p>
+          <img
+            loading="lazy"
+            alt=""
+            src={
+              '/images/library/' +
+              ({ 금: 'gem', 수: 'sea', 목: 'bloom', 화: 'sun', 토: 'field' }[nature.name.slice(-1)] ??
+                'mountain') +
+              '.webp'
+            }
+          />
+          <h4>상상으로 쓴 전생 이야기</h4>
+          <p>
+            옛날 당신은 길을 잃은 이들에게 지도를 그려 주는 사람이었어요. 지도 한가운데 늘 ‘{nature.scene}’
+            그림을 남겼지요. 그 그림을 본 사람들은 잠시 걸음을 멈추고, 자신이 정말 가고 싶은 곳을
+            떠올렸답니다.
+          </p>
+          <SharedButtons
+            title="나를 닮은 자연"
+            text={nature.name + ' · ' + nature.scene}
+            url={new URL('/saju', window.location.origin).toString()}
+          />
+        </details>
       )}
     </details>
   );
