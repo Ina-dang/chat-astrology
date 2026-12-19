@@ -23,6 +23,7 @@ function sampleFields(options) {
     schema.required.map((k) => [
       k,
       k +
+        (k === 'personal' ? '[입력한 상황]' : k === 'cross' ? '사주와 태양 달 상승점 금성 화성' : '') +
         (k === 'structureReading' ? plan.markerNames.join(' ') : k === 'yearReading' ? plan.yearBasis : '') +
         ' 억부 조후 통관 병약 삼형 ' +
         '검토할 수 있는 사례입니다. '.repeat(k.startsWith('time') ? 6 : 20),
@@ -81,6 +82,35 @@ test('keeps optional context out of both cache and instructions and rejects inva
   expect(body.instructions).not.toContain(context.question);
   expect(JSON.parse(body.input).context).toEqual(context);
   expect(body.max_output_tokens).toBeGreaterThan(3600);
+});
+test('only sends server-derived sky data after opt-in and traces personalized sources without raw text', async () => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  const mock = vi.fn(async (_, opts) => responseFor(sampleFields(opts)));
+  vi.stubGlobal('fetch', mock);
+  const place = { lat: 37.5665, lon: 126.978, zone: 'Asia/Seoul' };
+  const input = { ...validInput, place };
+  expect((await request({ ...validInput, includeStars: true })).statusCode).toBe(400);
+  expect((await request({ ...input, includeStars: 'true' })).statusCode).toBe(400);
+  expect((await request({ ...input, sky: { points: [] } })).statusCode).toBe(400);
+  await request(input);
+  expect(JSON.parse(JSON.parse(mock.mock.calls[0][1].body).input).sky).toBeUndefined();
+  const context = { question: '기록되지 않을 질문' };
+  const response = await request({
+    ...input,
+    context,
+    consent: true,
+    includeStars: true,
+    window: { before: 15, after: 15 },
+  });
+  const sent = JSON.parse(mock.mock.calls[1][1].body).input;
+  expect(sent).not.toMatch(/126\.978|37\.5665|Asia\/Seoul|1986-05-29|10:00/);
+  const sky = JSON.parse(sent).sky;
+  expect(sky.positions.length).toBeGreaterThan(0);
+  expect(sky.turns).toEqual([]);
+  expect(response.body.data.cross).toContain('태양');
+  expect(response.body.data.evidence.cross).toContain(sky.positions[0]);
+  expect(JSON.stringify(response.body.data.evidence)).not.toContain(context.question);
+  expect(response.body.data.evidence.personal[0]).toContain('질문');
 });
 test('sends only calculated chart data and returns structured interpretation', async () => {
   process.env.OPENAI_API_KEY = 'test-key';

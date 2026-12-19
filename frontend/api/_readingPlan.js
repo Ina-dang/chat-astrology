@@ -78,14 +78,19 @@ export function fieldPlan(summary) {
     }
     fields.structureReading =
       '강약과 뿌리, 격국, 합충과 삼형이 있다면 그 의미. 신살은 보조 상징으로만, 아래에 적힌 이름과 적용 한계를 설명. ' +
-      summary.markerNames.join('·') +
-      '';
+      summary.markerNames.join('·');
     fields.balanceReading =
       '억부·조후·통관·병약 각각의 후보 오행을 명시하고 synthesis에 따라 종합 판단의 근거, 상충과 생활 적용 설명';
     fields.yearReading =
       '기준 연도의 세운과 7월 기준 대운의 이름을 한글로 명시하고 구체적인 생활 장면으로 풀어 쓴다. ' +
       summary.yearBasis;
   }
+  if (summary.sky)
+    fields.cross =
+      '사주와 별자리 교차 해석 · 두 관점의 실제 근거, 겹치는 주제와 달라지는 해석, 적용의 한계. 별자리 이름을 한글로 포함';
+  if (summary.context)
+    fields.personal =
+      '[입력한 상황]으로 시작해 제공된 상황에 맞는 구체적인 답과 대안, 확인할 한 가지. 입력 원문은 복사하지 마라';
   summary.slots.forEach((row, i) => {
     fields['time' + i] =
       row.stage + ' · ' + row.label + ' · ' + row.scope + ' · 해당 나이에 가능한 행동 하나와 관찰할 기준';
@@ -128,6 +133,16 @@ export function review(value, fields, summary) {
     }
   }
   const chars = Object.values(clean).join('').length;
+  if (summary.sky && clean.cross) {
+    const anchors = summary.sky.positions.filter((p) => clean.cross.includes(p.split(' ')[0]));
+    if (
+      anchors.length < Math.min(2, summary.sky.positions.length) ||
+      !/(일간|월지|월령|기운|사주|원국|비견|십성)/.test(clean.cross)
+    )
+      issues.cross = '원국 근거와 제공한 별자리 위치 두 곳의 천체 이름을 함께 명시';
+  }
+  if (summary.context && clean.personal && !clean.personal.includes('[입력한 상황]'))
+    issues.personal = '[입력한 상황]과 해석을 분리해 표시';
   if (isLong(summary.depth)) {
     const missing = summary.markerNames.filter((name) => !clean.structureReading?.includes(name));
     if (missing.length)

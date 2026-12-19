@@ -1,3 +1,4 @@
+import { skyFacts, references } from '../_readingEvidence.js';
 import {
   koreanPair,
   selectPeriods,
@@ -147,7 +148,7 @@ export default async function handler(req, res) {
   }
 
   let chart;
-  const { depth = 'basic', context, consent, ...birth } = req.body ?? {};
+  const { depth = 'basic', context, consent, includeStars = false, ...birth } = req.body ?? {};
   try {
     if (typeof depth !== 'string' || !Object.hasOwn(lengths, depth)) throw Error();
     if (
@@ -164,7 +165,13 @@ export default async function handler(req, res) {
         ))
     )
       throw Error();
-    if (birth.timeline !== undefined) throw Error();
+    if (
+      birth.timeline !== undefined ||
+      typeof includeStars !== 'boolean' ||
+      (includeStars && (!birth.place || birth.timeUnknown))
+    )
+      throw Error();
+    if (context && !Object.values(context).some((v) => v.trim())) throw Error();
     chart = calculateSaju(birth);
   } catch {
     return res.status(400).json({ code: 'ERROR', message: '출생 정보를 확인해 주세요.' });
@@ -175,6 +182,20 @@ export default async function handler(req, res) {
       code: 'TIME_REQUIRED',
       message: '시각 경계에서 명식을 확정하기 어렵습니다. 계산 기준과 출생 시각을 확인해 주세요.',
     });
+  let sky;
+  if (includeStars) {
+    try {
+      sky = skyFacts(birth);
+    } catch {
+      return res
+        .status(400)
+        .json({
+          code: 'SKY_UNAVAILABLE',
+          message:
+            '안정적으로 비교할 별자리 위치가 없어요. 시각 범위를 확인하거나 별자리 함께 읽기를 해제해 주세요.',
+        });
+    }
+  }
   const topic = req.body.topic ?? 'general';
   const baseYear = chart.fortune.years[0];
   const yearNames = [koreanPair(baseYear.gan)];
@@ -190,7 +211,8 @@ export default async function handler(req, res) {
     yearNames,
     yearBasis: yearNames[0] + ' 세운 · ' + (yearNames[1] ? yearNames[1] + ' 대운' : '적용할 대운 없음'),
     depth,
-    context,
+    context: context ? Object.fromEntries(Object.entries(context).filter(([, v]) => v.trim())) : undefined,
+    sky,
     topic,
     tone: topic === 'roast' ? 'roast' : (req.body.tone ?? 'direct'),
     year: chart.fortune.years[0].label,
@@ -215,9 +237,10 @@ export default async function handler(req, res) {
       hidden: pillar.hiddenStems.map((stem, i) => [stem, pillar.tenGodBranches[i]]),
     })),
   };
+  const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 12 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 14 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -250,8 +273,19 @@ export default async function handler(req, res) {
       const long = isLong(depth);
       const instructions =
         readingInstructions(chartSummary) +
+        (sky
+          ? ' cross에서만 sky에 명시된 별자리 배치 두 개 이상과 원국 단서를 직접 대조한다. 같은 방향, 차이나 보완 가능성, 확인할 행동을 구분하고 상징이 겹쳐도 사실로 확정하지 마라. changed에 있는 항목이나 누락된 하우스·날짜는 추측하지 않는다.'
+          : '') +
+        (context
+          ? ' personal에서만 입력 상황과 질문에 답하고, 사용자 제공 사실과 계산으로 나온 가설을 구분한다. 다른 항목에서 개인 상황을 추측하거나 반복하지 않는다.'
+          : '') +
         (long
-          ? ' 각 항목을 서로 다른 사례로 풀고 항목별 분량 지침을 지켜라. time 항목은 각각 120자, verdict는 60자, limitation은 140자, 나머지는 각각 380자 안팎의 밀도 있는 해설로 작성한다. 각 항목에 근거가 되는 글자, 생활 사례, 반례를 구분하고 한두 줄 요약에 그치지 마라.'
+          ? ' 각 항목을 서로 다른 사례로 풀고 항목별 분량 지침을 지켜라. time 항목은 각각 110자, verdict는 60자, limitation은 140자, 나머지는 각각 ' +
+            Math.round(
+              (5190 - chartSummary.slots.length * 110) /
+                (Object.keys(fields).length - chartSummary.slots.length - 2),
+            ) +
+            '자 안팎의 밀도 있는 해설로 작성한다. 각 항목에 근거가 되는 글자, 생활 사례, 반례를 구분하고 한두 줄 요약에 그치지 마라.'
           : '') +
         (repair
           ? ' 이번 응답은 빠지거나 수정할 항목만 다시 작성한다. repair의 목표 분량을 다른 분량 지침보다 우선한다.'
@@ -359,7 +393,7 @@ export default async function handler(req, res) {
     const payload = {
       code: 'OK',
       message: 'AI 종합 해석을 생성했습니다.',
-      data: { ...interpretation, quality },
+      data: { ...interpretation, quality, evidence },
       usage: {
         model: calls[0].model,
         inputTokens: total('input_tokens'),

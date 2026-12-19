@@ -11,7 +11,7 @@ import { MasterKey, BalanceGuide, MarkerGuide } from './SajuGuide';
 import { TimeReport, type Comparison } from './TimeReport';
 import { ReadingGuide, Glossed, Term } from '@/components/reading/ReadingGuide';
 const sajuStorageKey = 'saju.input.v1';
-const interpretationStoragePrefix = 'saju.interpretation.v12';
+const interpretationStoragePrefix = 'saju.interpretation.v14';
 
 type SajuInput = Birth;
 
@@ -93,6 +93,9 @@ interface Period {
   cycle: string | null;
 }
 interface SajuInterpretation {
+  evidence?: Record<string, string[]>;
+  cross?: string;
+  personal?: string;
   quality?: { complete: boolean; repaired: boolean; characters: number; issues: string[] };
   personality?: string;
   career?: string;
@@ -166,13 +169,15 @@ const SajuResultPage = () => {
     input?.topic && Object.hasOwnProperty.call(topics, input.topic) ? input.topic : 'general',
   );
   const [tone, setTone] = useState('direct');
-  const [depth, setDepth] = useState('basic');
+  const [depth, setDepth] = useState(location.state?.fromBook ? 'deep' : 'basic');
+  const [includeStars, setIncludeStars] = useState(false);
+  const [referenceYear, setReferenceYear] = useState(currentYear());
   const [context, setContext] = useState<Record<string, string>>({});
   const [consent, setConsent] = useState(false);
   const personalized = consent && Object.values(context).some((v) => v.trim());
   const annual = annualFortune();
   const automatic = topic === 'newYear';
-  const year = automatic ? annual.year : currentYear();
+  const year = automatic ? annual.year : referenceYear;
   const topicLabel = automatic ? annual.label : topics[topic];
   const mode = topic === 'roast' ? 'roast' : tone;
 
@@ -188,6 +193,8 @@ const SajuResultPage = () => {
     mode,
     depth,
     personalized ? context : null,
+    includeStars,
+    result?.structure.indicators,
   ]);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -223,13 +230,20 @@ const SajuResultPage = () => {
   useEffect(() => {
     setInterpretationError('');
     setInterpretation(null);
-    if (personalized || !result || result.uncertain || result.fortune.years[0].label !== String(year)) return;
+    if (
+      personalized ||
+      includeStars ||
+      !result ||
+      result.uncertain ||
+      result.fortune.years[0].label !== String(year)
+    )
+      return;
     try {
       setInterpretation(readInterpretation(JSON.parse(sessionStorage.getItem(key) || 'null')));
     } catch {
       setInterpretation(null);
     }
-  }, [result, key, year, personalized]);
+  }, [result, key, year, personalized, includeStars]);
 
   const handleInterpretation = async () => {
     if (!input || !result || isInterpreting) return;
@@ -239,7 +253,15 @@ const SajuResultPage = () => {
     try {
       const { data: response } = await axios.post(
         getApiEndpoint('saju/interpretation'),
-        { ...input, topic, tone: mode, year, depth, ...(personalized ? { context, consent: true } : {}) },
+        {
+          ...input,
+          topic,
+          tone: mode,
+          year,
+          depth,
+          ...(includeStars ? { includeStars: true } : {}),
+          ...(personalized ? { context, consent: true } : {}),
+        },
         { timeout: 53000 },
       );
       const nextInterpretation = readInterpretation(response?.data);
@@ -247,7 +269,7 @@ const SajuResultPage = () => {
         throw new Error(response?.message || 'AI 해석을 생성하지 못했습니다.');
       }
       try {
-        if (!personalized && nextInterpretation.quality?.complete !== false)
+        if (!personalized && !includeStars && nextInterpretation.quality?.complete !== false)
           sessionStorage.setItem(key, JSON.stringify(nextInterpretation));
       } catch {
         /* Keep the visible reading. */
@@ -513,7 +535,9 @@ const SajuResultPage = () => {
                     `오행 ${Object.entries(result.elements)
                       .map(([element, count]) => `${element} ${count}`)
                       .join(' · ')}`,
-                    !personalized && interpretation ? `전체 흐름: ${interpretation.overview}` : '',
+                    !personalized && !includeStars && interpretation
+                      ? `전체 흐름: ${interpretation.overview}`
+                      : '',
                   ]
                     .filter(Boolean)
                     .join('\n')}
@@ -525,7 +549,7 @@ const SajuResultPage = () => {
               {!result.uncertain && (
                 <div className="ReadingPanel">
                   <label>
-                    해석 깊이{' '}
+                    해석 깊이 · 분량 선택{' '}
                     <select
                       disabled={isInterpreting}
                       value={depth}
@@ -537,6 +561,44 @@ const SajuResultPage = () => {
                       <option value="focus">초정밀 · 선택한 주제 집중 분석</option>
                     </select>
                   </label>
+                  {!automatic && (
+                    <label>
+                      해석 기준 연도{' '}
+                      <select
+                        value={referenceYear}
+                        disabled={isInterpreting}
+                        onChange={(e) => setReferenceYear(Number(e.target.value))}
+                      >
+                        {Array.from({ length: 6 }, (_, i) => currentYear() + i).map((n) => (
+                          <option key={n} value={n}>
+                            {n}년
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {input?.place && !input.timeUnknown ? (
+                    <div>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={includeStars}
+                          disabled={isInterpreting}
+                          onChange={(e) => setIncludeStars(e.target.checked)}
+                        />{' '}
+                        별자리 함께 읽기 · AI 교차 해석
+                      </label>
+                      <p>
+                        {location.state?.fromBook && !includeStars
+                          ? '두 차트를 함께 읽으려면 위 항목을 선택해 주세요. '
+                          : ''}
+                        선택 후 해석을 요청하면 계산한 별자리, 하우스, 주요 각, 변곡일과 노드 방식도 OpenAI에
+                        보내요. 시각 범위가 있으면 위치가 바뀐 항목과 변곡일은 제외해요.
+                      </p>
+                    </div>
+                  ) : (
+                    <p>별자리도 함께 읽으려면 출생지와 시각이 필요해요.</p>
+                  )}
                   <details>
                     <summary>내 상황과 질문 더하기 · 선택</summary>
                     <p>
@@ -630,24 +692,26 @@ const SajuResultPage = () => {
                     </p>
                   </div>
                   {[
-                    ['전체 흐름', interpretation.verdict ? interpretation.overview : null],
-                    ['원국과 신살의 의미', interpretation.structureReading],
-                    ['나에게 필요한 기운', interpretation.balanceReading],
-                    ['기준 연도와 대운', interpretation.yearReading],
-                    ['성격과 반복되는 선택', interpretation.personality],
-                    ['일과 직업', interpretation.career],
-                    ['돈과 자원 관리', interpretation.money],
-                    ['연애와 가까운 관계', interpretation.love],
+                    ['전체 흐름', interpretation.verdict ? interpretation.overview : null, 'overview'],
+                    ['입력한 상황과 질문에 대한 답', interpretation.personal, 'personal'],
+                    ['사주와 별자리 함께 읽기', interpretation.cross, 'cross'],
+                    ['원국과 신살의 의미', interpretation.structureReading, 'structureReading'],
+                    ['나에게 필요한 기운', interpretation.balanceReading, 'balanceReading'],
+                    ['기준 연도와 대운', interpretation.yearReading, 'yearReading'],
+                    ['성격과 반복되는 선택', interpretation.personality, 'personality'],
+                    ['일과 직업', interpretation.career, 'career'],
+                    ['돈과 자원 관리', interpretation.money, 'money'],
+                    ['연애와 가까운 관계', interpretation.love, 'love'],
                     [topicLabel + ' · 실제로 마주칠 장면', interpretation.scene],
                     [topicLabel + ' · 다른 해석과 선택지', interpretation.alternative],
                     [topicLabel + ' · 한 달 동안 해볼 일', interpretation.experiment],
                     ['강점', interpretation.strengths],
                     ['약점과 반복되는 패턴', interpretation.balance],
-                    ['시기별 변곡점 · 출생 연도 기준 나이', interpretation.timing],
+                    ['시기별 변곡점 · 출생 연도 기준 나이', interpretation.timing, 'timing'],
                     ['생활 조언', interpretation.guidance],
-                    ['관점과 이견', interpretation.comparison],
+                    ['관점과 이견', interpretation.comparison, 'comparison'],
                   ].map(
-                    ([label, content]) =>
+                    ([label, content, source]) =>
                       content && (
                         <details key={label}>
                           <summary>{label}</summary>
@@ -656,6 +720,14 @@ const SajuResultPage = () => {
                               <Glossed text={part} />
                             </p>
                           ))}
+                          {source && interpretation.evidence?.[source]?.length && (
+                            <details className="ReadingEvidence">
+                              <summary>이 장에 사용한 자료 보기</summary>
+                              {interpretation.evidence[source].map((item, i) => (
+                                <p key={i}>{item}</p>
+                              ))}
+                            </details>
+                          )}
                         </details>
                       ),
                   )}

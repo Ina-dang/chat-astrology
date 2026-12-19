@@ -302,6 +302,11 @@ export function ReadingBook() {
           </ReadingGuide>
         )}
         <div className="ReadingLinks">
+          {data && !data.s.uncertain && (
+            <Link className="OtherVolume" to="/saju/result" state={{ input, fromBook: true }}>
+              AI로 두 차트 함께 읽기 · 옵션 확인 →
+            </Link>
+          )}
           <Link className="OtherVolume" to="/saju/result" state={{ input }}>
             사주 자세히
           </Link>
