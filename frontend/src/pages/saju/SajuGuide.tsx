@@ -55,6 +55,7 @@ const methods = [
 
 export function BalanceGuide({ result }: { result?: SajuResult }) {
   const { easy } = useReading();
+  const synthesis = result?.uncertain ? undefined : result?.structure.synthesis;
   const choices = result?.uncertain ? undefined : result?.structure.choices;
   const candidates = choices?.map((c) => c.element).filter(Boolean) ?? [];
   const year = result?.fortune.years[0];
@@ -75,9 +76,26 @@ export function BalanceGuide({ result }: { result?: SajuResult }) {
             : '시각이나 판단 근거가 부족해 후보를 정하지 않았어요.'
           : '아래는 방법을 설명하기 위한 예시예요.'}
       </p>
+      {synthesis && (
+        <div className="ReadingPanel">
+          <h4>먼저 살펴볼 기운 · {synthesis.primary ?? '판단 유보'}</h4>
+          <p>{synthesis.explanation}</p>
+          {synthesis.items.map((item) => (
+            <p key={item.element}>
+              <strong>
+                {item.element} · {item.role}
+              </strong>{' '}
+              {item.reason}
+            </p>
+          ))}
+          <p>
+            나답서의 비교 기준이에요. 한 가지 관점에서 도움이 되더라도 전체 균형과 충돌하면 따로 표시해요.
+          </p>
+        </div>
+      )}
       {methods.map(([method, label, example]) => {
         const c = choices?.find((x) => x.method === method);
-        const role = (el?: string) => Object.entries(c?.roles ?? {}).find(([, v]) => v === el)?.[0];
+        const role = (el?: string) => synthesis?.items.find((x) => x.element === el)?.role ?? '유보';
         return (
           <details className="BalanceMethod" key={method}>
             <summary>
@@ -91,20 +109,9 @@ export function BalanceGuide({ result }: { result?: SajuResult }) {
                 <p>내 결과 · {c.reason}</p>
                 {c.roles && (
                   <>
-                    <p>
-                      {Object.entries(c.roles).map(([name, el]) => (
-                        <span key={name}>
-                          <Term name={name} /> {el}{' '}
-                        </span>
-                      ))}
-                    </p>
-                    <p>
-                      후보를 돕는 기운과 제어하는 기운을 오행의 순서로 분류한 예시예요. 실제 해석은 글자의
-                      위치에 따라 달라져요.
-                    </p>
-                    {year?.energy && (
+                    {synthesis && year?.energy && (
                       <p>
-                        {year.label}년 윗글자 {year.gan[0]} · {year.energy}({role(year.energy)}){' '}
+                        {year.label}년 윗글자 {year.gan[0]} (종합 판단) · {year.energy}({role(year.energy)}){' '}
                         {cycle?.energy &&
                           ' / 7월 1일 기준 대운 ' +
                             cycle.gan +

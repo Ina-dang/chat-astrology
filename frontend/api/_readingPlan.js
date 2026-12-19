@@ -65,12 +65,26 @@ export function fieldPlan(summary) {
     limitation: '불확실성과 검증 한계',
   };
   if (isLong(summary.depth)) {
+    if (summary.topic === 'general') {
+      fields.personality = '성격 · 결정 방식과 압박을 받을 때의 차이, 반대로 행동할 수 있는 조건';
+      fields.career = '직업 · 조직과 독립 업무, 협업과 실무 중 강점이 드러날 환경과 작업 사례';
+      fields.money = '재물 · 정당한 보상으로 이어지는 과정과 놓치기 쉬운 시간·비용, 검증할 지표';
+      fields.love =
+        '연애 · 끌림과 편안함, 서로의 경계와 갈등을 조율하는 실제 대화 예시. 관계 상태를 추정하지 마라';
+    } else {
+      fields.scene = '선택한 주제에만 집중해서 상반된 두 장면의 조건·반응·대가를 대조';
+      fields.alternative = '선택한 주제에서 전통 해석이 빗나갈 반례와 대안의 장단점';
+      fields.experiment = '선택한 주제에 관한 4주간의 실천과 중단·수정할 기준을 주별로 제안';
+    }
     fields.structureReading =
-      '강약과 뿌리, 격국, 합충과 삼형이 있다면 그 의미. 신살은 보조 상징으로만 두 가지 이상 이름과 적용 한계 설명';
+      '강약과 뿌리, 격국, 합충과 삼형이 있다면 그 의미. 신살은 보조 상징으로만, 아래에 적힌 이름과 적용 한계를 설명. ' +
+      summary.markerNames.join('·') +
+      '';
     fields.balanceReading =
-      '억부·조후·통관·병약 각각의 후보 오행을 명시하고 채택·유보 이유와 생활 적용을 설명';
+      '억부·조후·통관·병약 각각의 후보 오행을 명시하고 synthesis에 따라 종합 판단의 근거, 상충과 생활 적용 설명';
     fields.yearReading =
-      '기준 연도의 세운, 진행 중인 대운의 작용과 충돌을 구체적인 생활 장면으로 풀어 쓴다. 대운 미상은 유보';
+      '기준 연도의 세운과 7월 기준 대운의 이름을 한글로 명시하고 구체적인 생활 장면으로 풀어 쓴다. ' +
+      summary.yearBasis;
   }
   summary.slots.forEach((row, i) => {
     fields['time' + i] =
@@ -115,6 +129,11 @@ export function review(value, fields, summary) {
   }
   const chars = Object.values(clean).join('').length;
   if (isLong(summary.depth)) {
+    const missing = summary.markerNames.filter((name) => !clean.structureReading?.includes(name));
+    if (missing.length)
+      issues.structureReading = '보조 상징의 한계를 설명하고 실제 이름 명시 · ' + missing.join(', ');
+    if (clean.yearReading && summary.yearNames.some((x) => !clean.yearReading.includes(x)))
+      issues.yearReading = '다음 이름을 한글로 명시 · ' + summary.yearBasis;
     const expected = summary.structure.choices;
     if (clean.balanceReading && expected.some((c) => !clean.balanceReading.includes(c.method.slice(0, 2))))
       issues.balanceReading = '억부·조후·통관·병약 네 가지를 각각 명시';

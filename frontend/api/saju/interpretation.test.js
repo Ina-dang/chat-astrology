@@ -18,10 +18,14 @@ function providerOutput(interpretation) {
 }
 function sampleFields(options) {
   const schema = JSON.parse(options.body).text.format.schema;
+  const plan = JSON.parse(JSON.parse(options.body).input);
   return Object.fromEntries(
     schema.required.map((k) => [
       k,
-      k + ' 억부 조후 통관 병약 삼형 ' + '검토할 수 있는 사례입니다. '.repeat(k.startsWith('time') ? 6 : 20),
+      k +
+        (k === 'structureReading' ? plan.markerNames.join(' ') : k === 'yearReading' ? plan.yearBasis : '') +
+        ' 억부 조후 통관 병약 삼형 ' +
+        '검토할 수 있는 사례입니다. '.repeat(k.startsWith('time') ? 6 : 20),
     ]),
   );
 }
@@ -217,9 +221,7 @@ test('repairs an age-inappropriate time and a missing section only, counting bot
 test('marks a persistently short reading incomplete and does not cache it', async () => {
   process.env.OPENAI_API_KEY = 'test-key';
   const mock = vi.fn(async (_, opts) =>
-    responseFor(
-      Object.fromEntries(Object.keys(sampleFields(opts)).map((k) => [k, k + ' 억부 조후 통관 병약 삼형'])),
-    ),
+    responseFor(Object.fromEntries(Object.entries(sampleFields(opts)).map(([k, v]) => [k, v.slice(0, 70)]))),
   );
   vi.stubGlobal('fetch', mock);
   for (let i = 0; i < 2; i++)

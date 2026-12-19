@@ -24,5 +24,7 @@ test('does not convert missing time into a recommendation', () => {
   const full = calculateSaju(input);
   expect(full.structure.choices[1].element).toBe('화');
   expect(new Set(Object.values(full.structure.choices[1].roles)).size).toBe(5);
+  expect(chart.structure.synthesis.primary).toBeNull();
+  expect(full.structure.synthesis.items).toHaveLength(5);
   expect(full.structure.indicators[0]).toMatch(/^절입 후 \d+일/);
 });

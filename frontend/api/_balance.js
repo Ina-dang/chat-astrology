@@ -14,6 +14,74 @@ const combos = [
   ['방합', '寅卯辰 巳午未 申酉戌 亥子丑', '목화금수'],
   ['삼형', '寅巳申 丑戌未', ''],
 ];
+
+// Editorial synthesis, separate from the individual schools' candidate lists.
+// A season-specific adjustment can lead only if it does not worsen a clear imbalance.
+function synthesize(choices, { self, strong, weak, incomplete, excess, seasonal, roots }) {
+  const [strength, climate, bridge, remedy] = choices;
+  const risk = new Set();
+  if (strong) {
+    risk.add(self);
+    risk.add(next(self, -1));
+  }
+  if (weak) {
+    risk.add(next(self, -2));
+    risk.add(next(self));
+  }
+  if (excess) risk.add(excess);
+  const priority = seasonal ? [climate, strength, bridge, remedy] : [strength, bridge, climate, remedy];
+  const candidates = priority.filter((x) => x.element && !risk.has(x.element));
+  const primary = incomplete ? null : (candidates[0]?.element ?? null);
+  const reasons = choices.filter((x) => x.element === primary).map((x) => x.method);
+  const support = candidates.find((c) => c.element !== primary && next(c.element) === primary)?.element;
+  const items = [...order].map((element) => {
+    const methods = choices.filter((x) => x.element === element).map((x) => x.method);
+    const basis = methods.join('·');
+    if (incomplete) return { element, role: '유보', reason: '태어난 시각이 없어 전체 균형을 정하지 않아요.' };
+    if (risk.has(element)) {
+      const why =
+        element === excess
+          ? '이미 겉글자에 많이 보여요.'
+          : strong
+            ? '이미 강한 나를 더 밀어 주는 기운이에요.'
+            : '약한 쪽으로 본 내 힘을 더 쓰거나 누를 수 있어요.';
+      return {
+        element,
+        role: methods.length ? '상충' : '기신 후보',
+        reason: (basis ? basis + '에서는 후보지만 ' : '') + why,
+      };
+    }
+    if (element === primary)
+      return { element, role: '용신 후보', reason: basis + '에서 먼저 살피는 기운이에요.' };
+    if (element === support)
+      return { element, role: '희신 후보', reason: basis + ' 후보로, ' + primary + ' 기운도 돕는다고 봐요.' };
+    if (methods.length)
+      return {
+        element,
+        role: '조건부',
+        reason:
+          basis +
+          '에서 제안했어요. ' +
+          (roots.includes(element)
+            ? '아래 글자에도 같은 기운이 있어요.'
+            : '아래 글자에 뿌리가 없어 실제 작용은 더 지켜봐야 해요.'),
+      };
+    return { element, role: '유보', reason: '지금 단서로는 역할을 정하기 어려워요.' };
+  });
+  return {
+    primary,
+    items,
+    explanation: !primary
+      ? '근거가 부족하거나 서로 엇갈려 우선순위를 정하지 않았어요.'
+      : (seasonal && primary === climate.element
+          ? '계절에 따른 온도 차를 먼저 살폈어요. '
+          : '강약과 글자 사이의 연결을 먼저 살폈어요. ') +
+        reasons.join('·') +
+        '에서 고른 ' +
+        primary +
+        ' 기운을 우선해요. 불균형을 키울 수 있는 기운은 보조 후보에서 제외했어요.',
+  };
+}
 export function balance(pillars, relations, days) {
   const self = pillars[2].stem.element,
     month = pillars[1],
@@ -156,5 +224,14 @@ export function balance(pillars, relations, days) {
       action: el ? actions[el] : null,
     };
   });
-  return { strength: verdict, indicators, pattern, climate: weather, formations, choices };
+  const synthesis = synthesize(choices, {
+    self,
+    strong,
+    weak,
+    incomplete,
+    excess,
+    seasonal: winter || summer,
+    roots: pillars.flatMap((p) => p.hiddenElements),
+  });
+  return { strength: verdict, indicators, pattern, climate: weather, formations, choices, synthesis };
 }

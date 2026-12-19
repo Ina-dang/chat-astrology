@@ -11,7 +11,7 @@ import { MasterKey, BalanceGuide, MarkerGuide } from './SajuGuide';
 import { TimeReport, type Comparison } from './TimeReport';
 import { ReadingGuide, Glossed, Term } from '@/components/reading/ReadingGuide';
 const sajuStorageKey = 'saju.input.v1';
-const interpretationStoragePrefix = 'saju.interpretation.v9';
+const interpretationStoragePrefix = 'saju.interpretation.v12';
 
 type SajuInput = Birth;
 
@@ -45,6 +45,11 @@ export interface SajuResult {
     symbols?: { name: string; basis: string }[];
     nature?: { name: string; hanja: string; scene: string };
     formations?: string[];
+    synthesis?: {
+      primary: string | null;
+      explanation: string;
+      items: { element: string; role: string; reason: string }[];
+    };
     choices?: {
       method: string;
       element: string | null;
@@ -89,6 +94,13 @@ interface Period {
 }
 interface SajuInterpretation {
   quality?: { complete: boolean; repaired: boolean; characters: number; issues: string[] };
+  personality?: string;
+  career?: string;
+  money?: string;
+  love?: string;
+  scene?: string;
+  alternative?: string;
+  experiment?: string;
   structureReading?: string;
   balanceReading?: string;
   yearReading?: string;
@@ -622,6 +634,13 @@ const SajuResultPage = () => {
                     ['원국과 신살의 의미', interpretation.structureReading],
                     ['나에게 필요한 기운', interpretation.balanceReading],
                     ['기준 연도와 대운', interpretation.yearReading],
+                    ['성격과 반복되는 선택', interpretation.personality],
+                    ['일과 직업', interpretation.career],
+                    ['돈과 자원 관리', interpretation.money],
+                    ['연애와 가까운 관계', interpretation.love],
+                    [topicLabel + ' · 실제로 마주칠 장면', interpretation.scene],
+                    [topicLabel + ' · 다른 해석과 선택지', interpretation.alternative],
+                    [topicLabel + ' · 한 달 동안 해볼 일', interpretation.experiment],
                     ['강점', interpretation.strengths],
                     ['약점과 반복되는 패턴', interpretation.balance],
                     ['시기별 변곡점 · 출생 연도 기준 나이', interpretation.timing],
