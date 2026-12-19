@@ -23,7 +23,7 @@ function sampleFields(options) {
     schema.required.map((k) => [
       k,
       k +
-        (k === 'personal' ? '[입력한 상황]' : k === 'cross' ? '사주와 태양 달 상승점 금성 화성' : '') +
+        (k === 'personal' ? '[입력한 상황]' : k === 'cross' ? '사주와 ' + plan.sky.positions.slice(0, 2).join(' ') : '') +
         (k === 'structureReading' ? plan.markerNames.join(' ') + ' 삼형 ' : ' ') +
         '검토할 수 있는 사례입니다. '.repeat(k.startsWith('time') ? 6 : 20),
     ]),
@@ -106,7 +106,7 @@ test('only sends server-derived sky data after opt-in and traces personalized so
   const sky = JSON.parse(sent).sky;
   expect(sky.positions.length).toBeGreaterThan(0);
   expect(sky.turns).toEqual([]);
-  expect(response.body.data.cross).toContain('태양');
+  expect(response.body.data.cross).toContain(sky.positions[0]);
   expect(response.body.data.evidence.cross).toContain(sky.positions[0]);
   expect(JSON.stringify(response.body.data.evidence)).not.toContain(context.question);
   expect(response.body.data.evidence.personal[0]).toContain('질문');
@@ -189,6 +189,43 @@ test('sends only calculated chart data and returns structured interpretation', a
   expect(JSON.parse(roast.input).months).toHaveLength(12);
   expect(roast.input).not.toMatch(/126\.978|37\.5665|Asia\/Seoul|1986-05-29|10:00|female/);
   expect(JSON.parse(JSON.parse(fetchMock.mock.calls[3][1].body).input).months).toBeUndefined();
+});
+test('runs a context-free chart and sky reading without birth metadata or optional situation fields', async () => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  const mock = vi.fn(async (_, opts) => responseFor(sampleFields(opts)));
+  vi.stubGlobal('fetch', mock);
+  const res = await request({
+    ...validInput, depth: 'deep', includeStars: true, year: 2028,
+    place: { lat: 37.5665, lon: 126.978, zone: 'Asia/Seoul' },
+  });
+  const sent = JSON.parse(mock.mock.calls[0][1].body);
+  const plan = JSON.parse(sent.input);
+  expect(sent.input).not.toMatch(/1986-05-29|10:00|37\.5665|126\.978|Asia\/Seoul|"context"|"consent"/);
+  expect(sent.text.format.schema.required).not.toContain('personal');
+  expect(res.body.data.personal).toBeUndefined();
+  expect(res.body.data.evidence.personal).toBeUndefined();
+  expect(res.body.data.cross).toContain(plan.sky.positions.find((x) => x.startsWith('북교점')));
+  expect(res.body.data.cross).toContain(plan.sky.angles[0]);
+  for (const turn of plan.sky.turns.slice(0, 2)) expect(res.body.data.cross).toContain(turn);
+  expect(mock).toHaveBeenCalledTimes(1);
+});
+test('strips optional sources before repairing an unrelated field', async () => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  const mock = vi.fn(async (_, opts) => {
+    const fields = sampleFields(opts);
+    if (!JSON.parse(JSON.parse(opts.body).input).repair) fields.career = '고유직무연습생 경력';
+    return responseFor(fields);
+  });
+  vi.stubGlobal('fetch', mock);
+  const res = await request({
+    ...validInput, depth: 'deep', includeStars: true, consent: true,
+    context: { work: '고유직무연습생' }, place: { lat: 37, lon: 127, zone: 'Asia/Seoul' },
+  });
+  expect(mock).toHaveBeenCalledTimes(2);
+  const retry = JSON.parse(mock.mock.calls[1][1].body);
+  expect(retry.input).not.toMatch(/고유직무연습생|"context"|"sky"/);
+  expect(retry.text.format.schema.required).toEqual(['career']);
+  expect(res.body.data.career).not.toContain('고유직무연습생');
 });
 
 test.each([

@@ -10,6 +10,25 @@ afterEach(() => {
   vi.restoreAllMocks();
   sessionStorage.clear();
 });
+test('excludes stale consent and unsubmitted answers from ordinary readings', async () => {
+  const input = {
+    birth: '2003-03-14', birthTime: '11:02', calendarType: 'solar', timeUnknown: false,
+    leapMonth: false, context: { question: 'stale' }, consent: true, includeStars: true,
+  };
+  const mock = vi.spyOn(axios, 'post').mockImplementation(async (url, body) => ({
+    data: { code: 'OK', data: url.endsWith('/result') ? calculateSaju(body) : {} },
+  }));
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={[{ pathname: '/saju/result', state: { input } }]}>
+    <SajuResultPage />
+  </MemoryRouter>);
+  await user.click(await screen.findByText(/내 상황과 질문 더하기/));
+  await user.type(screen.getByLabelText('궁금한 점'), 'private');
+  await user.click(screen.getByRole('button', { name: 'AI 종합 해석 보기' }));
+  expect(mock.mock.calls.at(-1)[0]).toMatch(/interpretation$/);
+  for (const [, body] of mock.mock.calls)
+    expect(JSON.stringify(body)).not.toMatch(/stale|private|context|consent|includeStars/);
+});
 test('renders AI chapters with evidence and keeps optional combined and private readings out of storage', async () => {
   const input = {
     birth: '2003-03-14',

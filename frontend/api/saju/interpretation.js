@@ -75,7 +75,8 @@ function readingInstructions(summary, repair) {
     'strengths는 장점 최대 3개, balance는 손해를 만드는 행동 최대 5개를 중요한 순서로. 각각 명리 근거 → 구체적인 행동 예 → 한마디로 줄바꿈. 개수를 채우려고 지어내지 않는다.',
     'slots의 각 시기를 순서대로 time0부터 한 번씩 답한다. 각 나이는 출생 연도와의 차이다. 시기와 간지는 서버가 표시하니 행동 가설과 확인 기준만 쓴다. 미성년 시기에는 학교와 가정의 경험만 다룬다.',
     'comparison은 전통 구조와 현대적 행동 가설의 차이와 더 일관된 근거를 설명한다. 판단이 유보된 항목은 확정하지 않는다. 신살은 낮은 근거의 보조 단서다. 확인할 수 없는 속설과 허구의 인용을 배제한다.',
-    'guidance는 이번 주 실행할 행동 5가지와 확인 기준을 각 한 줄로. verdict는 가장 경계할 습관 하나를 찌르는 마지막 한 문장.',
+    '실천 순서와 구체적인 결정 기준은 ' + (summary.context ? 'personal' : 'guidance') +
+      ' 한 곳에서만 제시한다. 나머지 항목은 성향과 가설을 확인할 관찰 예시로 제한한다. 운세만으로 지원·계약·이사를 특정 연도나 반기로 미루지 않는다. 기회가 먼저 올 때와 준비가 필요할 때를 구분한다. verdict는 가장 경계할 습관 하나를 짚는 한 문장.',
     'limitation은 전통 해석의 한계. 시주가 없으면 그 영향, 대운이 없으면 필요한 정보를 명시한다.',
     repair
       ? 'repair에 지정된 항목만 수정한다. 개별 항목의 설명을 따르고 전체 해석을 다시 쓰지 않는다.'
@@ -246,7 +247,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 17 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 20 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -277,13 +278,20 @@ export default async function handler(req, res) {
     const calls = [];
     const generate = async (requested, repair) => {
       const long = isLong(depth);
+      const useContext = Boolean(requested.personal);
+      const useSky = Object.keys(requested).some((key) => key === 'cross' || key.startsWith('sky'));
+      const prompt = {
+        ...chartSummary,
+        sky: useSky ? sky : undefined,
+        context: useContext ? chartSummary.context : undefined,
+      };
       const instructions =
-        readingInstructions(chartSummary, repair) +
-        (sky
-          ? ' cross에서만 sky에 명시된 별자리 배치 두 개 이상과 원국 단서를 직접 대조한다. 같은 방향, 차이나 보완 가능성, 확인할 행동을 구분하고 상징이 겹쳐도 사실로 확정하지 마라. changed에 있는 항목이나 누락된 하우스·날짜는 추측하지 않는다.'
+        readingInstructions(prompt, repair) +
+        (useSky
+          ? ' 별자리 근거는 cross와 sky로 시작하는 항목에서만 활용한다. cross에는 원국 근거와 positions에 있는 천체 이름과 별자리 두 쌍을 그대로 적고 공통점과 차이점을 대조한다. 날짜는 서버가 표시하니 쓰지 않는다. changed에 있는 항목이나 누락된 하우스는 추측하지 않는다.'
           : '') +
-        (context
-          ? ' personal에서만 입력 상황과 질문에 답하고, 사용자 제공 사실과 계산으로 나온 가설을 구분한다. 다른 항목에서 개인 상황을 추측하거나 반복하지 않는다.'
+        (useContext
+          ? ' personal에서만 사용자가 밝힌 조건과 질문에 답한다. 다른 항목에는 context가 없다고 가정하고 직종·지역·금액·계획을 인용하거나 추측하지 않는다.'
           : '') +
         (long
           ? ' 항목별 예상 글자 수를 참고하되 반복으로 채우지 않는다. 용어를 처음 쓸 때 쉬운 말로 풀고 각 장에서 다른 사례를 든다. structureReading은 markerNames 전부와 해당하는 삼형을 담는다. yearReading은 years[0], annual1~4는 같은 번호의 years 항목만 해석한다. 연도·간지 표기는 생략한다.'
@@ -302,7 +310,7 @@ export default async function handler(req, res) {
           store: false,
           max_output_tokens: { summary: 2000, basic: 3600, deep: 11000, focus: 11000 }[depth],
           instructions,
-          input: JSON.stringify({ ...chartSummary, repair }),
+          input: JSON.stringify({ ...prompt, repair }),
           text: {
             verbosity: long ? 'medium' : 'low',
             format: {

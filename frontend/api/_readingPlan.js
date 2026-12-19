@@ -1,3 +1,5 @@
+import { skySections, sourceIssue } from './_readingChecks.js';
+
 const stems = '甲乙丙丁戊己庚辛壬癸',
   branches = '子丑寅卯辰巳午未申酉戌亥';
 export function koreanPair(pair) {
@@ -83,14 +85,16 @@ export function fieldPlan(summary) {
     strengths: '강점과 활용 장면',
     balance: '약점과 반복되는 패턴',
     comparison: '관점별 근거와 유보 사유',
-    guidance: '이번 주 실천과 확인 기준',
+    guidance: summary.context
+      ? '개인 일정과 의사결정 순서는 personal에서만 제시한다. 여기서는 누구나 할 수 있는 관찰 질문과 확인 방법만 쓴다.'
+      : '이번 주에 할 작은 실험, 계속할 조건과 바꿀 조건. 지원·계약 같은 기회는 실제 조건이 맞을 때 검토한다.',
     verdict: '핵심 한 문장',
     limitation: '불확실성과 검증 한계',
   };
   if (isLong(summary.depth)) {
     if (summary.topic === 'general') {
       fields.personality = '성격 · 결정 방식과 압박을 받을 때의 차이, 반대로 행동할 수 있는 조건';
-      fields.career = '직업 · 조직과 독립 업무, 협업과 실무 중 강점이 드러날 환경과 작업 사례';
+      fields.career = '직업 · 실제 직업을 추측하지 말고 상반된 업무 환경 두 가지와 적성을 확인할 작업 예시를 제시한다. 시기별 취업 가능성은 단정하지 않는다.';
       fields.money = '재물 · 정당한 보상으로 이어지는 과정과 놓치기 쉬운 시간·비용, 검증할 지표';
       fields.love =
         '연애 · 끌림과 편안함, 서로의 경계와 갈등을 조율하는 실제 대화 예시. 관계 상태를 추정하지 마라';
@@ -111,12 +115,22 @@ export function fieldPlan(summary) {
         annualBasis(row) + ' · years[' + i + ']에만 근거해 전후와 다른 점, 기회와 주의점, 확인할 행동을 쓴다. 연도·간지·나이는 서버 제목으로만 표시.';
     });
   }
-  if (summary.sky)
+  if (summary.sky) {
     fields.cross =
       '원국 근거와 sky.positions의 천체 이름·별자리 두 쌍을 명시한다. 공통점, 차이점, 실제 행동으로 구분할 방법을 제시한다. 변경된 배치는 제외한다.';
+    if (isLong(summary.depth)) {
+      for (const [key, label] of Object.entries(skySections(summary.sky))) {
+        fields[key] = label + ' · ' + (key === 'skyNode'
+          ? '이 배치를 배움이나 관계에서 시도할 과제로 풀어 쓴다.'
+          : key === 'skyAngle'
+            ? '두 상징이 함께 드러나는 장면과 반례를 제시한다.'
+            : '이 각도가 강조하는 주제를 세운과 비교하고 확인할 행동을 제시한다. 날짜나 사건은 쓰지 않는다.');
+      }
+    }
+  }
   if (summary.context)
     fields.personal =
-      '[입력한 상황]으로 시작한다. 질문에 먼저 답하고 입력한 제약과 연결해 우선순위, 대안, 확인할 기준을 제시한다. 입력 원문은 복사하지 마라';
+      '[입력한 상황]으로 시작해 사실과 해석을 구분한다. 질문에 한 가지 실행 순서로 답하고, 순서가 달라질 조건과 대안을 제시한다. 목표는 확정된 사실로 간주하지 않는다. 원문은 복사하지 마라';
   summary.slots.forEach((row, i) => {
     fields['time' + i] =
       row.stage + ' · ' + row.scope + ' · 행동 하나와 관찰 기준. 연도·나이·간지는 본문에서 제외';
@@ -124,7 +138,10 @@ export function fieldPlan(summary) {
   if (isLong(summary.depth)) {
     const budgets = { verdict: 60, limitation: 140, structureReading: 360, balanceReading: 220 };
     summary.years?.forEach((_, i) => { budgets[annualKey(i)] = i ? 160 : 230; });
-    if (summary.sky) budgets.cross = 360;
+    if (summary.sky) {
+      budgets.cross = 290;
+      for (const key of Object.keys(skySections(summary.sky))) budgets[key] = 110;
+    }
     if (summary.context) budgets.personal = 440;
     summary.slots.forEach((_, i) => { budgets['time' + i] = 110; });
     const remaining = 5100 - Object.values(budgets).reduce((sum, n) => sum + n, 0);
@@ -154,7 +171,9 @@ export function review(value, fields, summary) {
       typeof value?.[key] === 'string' ? value[key].trim().replace(/\[\s*높음\s*\]/g, '[보통]') : '';
     const slot = /^time\d+$/.test(key) ? summary.slots[Number(key.slice(4))] : null;
     const annual = /^(yearReading|annual\d+)$/.test(key);
+    const source = str && sourceIssue(key, str, summary);
     if (!str) issues[key] = '누락된 항목을 작성';
+    else if (source) issues[key] = source;
     else if ((key !== 'personal' || !summary.context) && /\[\s*입력한\s*상황\s*\]/.test(str))
       issues[key] = '개인 상황과 그 출처 표시를 제외하고 계산 근거와 가상 사례로만 작성';
     else if (/(억부|조후|통관|병약)(?:용신)?(?:은|는|이|가|으로|로|에서|\s|[·:：])/.test(str) &&
@@ -188,12 +207,15 @@ export function review(value, fields, summary) {
   }
   const chars = Object.values(clean).join('').length;
   if (summary.sky && clean.cross) {
-    const anchors = summary.sky.positions.filter((p) => clean.cross.includes(p.split(' ')[0]));
+    const anchors = summary.sky.positions.filter((p) => {
+      const [name, sign] = p.split(' ');
+      return clean.cross.includes(name) && clean.cross.includes(sign);
+    });
     if (
       anchors.length < Math.min(2, summary.sky.positions.length) ||
       !/(일간|월지|월령|기운|사주|원국|비견|십성)/.test(clean.cross)
     )
-      issues.cross = '원국 근거와 제공한 별자리 위치 두 곳의 천체 이름을 함께 명시';
+      issues.cross = '사주 근거와 제공한 천체 이름·별자리 두 쌍을 함께 명시';
   }
   if (summary.context && clean.personal && !clean.personal.includes('[입력한 상황]'))
     issues.personal = '[입력한 상황]과 해석을 분리해 표시';
@@ -222,6 +244,18 @@ export function qualityNotices(reviewed) {
 }
 export function renderReading(reviewed, summary) {
   const data = { ...reviewed.clean };
+  if (summary.sky) {
+    const parts = [data.cross];
+    if (summary.sky.range) parts.push('출생 시각에 따라 달라지는 위치, 각도와 변곡일은 제외했어요.');
+    if (isLong(summary.depth)) {
+      for (const [key, label] of Object.entries(skySections(summary.sky))) {
+        parts.push(label + '\n' + (data[key] || '이 항목의 해석은 확인이 필요합니다.'));
+        delete data[key];
+      }
+      if (summary.sky.turns.length) parts.push('날짜는 천체가 해당 각도를 이루는 때예요. 실제 사건의 예정일을 뜻하지 않아요.');
+    }
+    data.cross = parts.filter(Boolean).join('\n\n');
+  }
   if (isLong(summary.depth)) {
     const basis = balanceBasis(summary.structure);
     data.balanceReading = basis + (data.balanceReading ? '\n\n생활에 적용하기\n' + data.balanceReading : '');

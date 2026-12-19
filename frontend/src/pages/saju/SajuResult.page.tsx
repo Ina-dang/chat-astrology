@@ -11,7 +11,7 @@ import { MasterKey, BalanceGuide, MarkerGuide } from './SajuGuide';
 import { TimeReport, type Comparison } from './TimeReport';
 import { ReadingGuide, Glossed, Term } from '@/components/reading/ReadingGuide';
 const sajuStorageKey = 'saju.input.v1';
-const interpretationStoragePrefix = 'saju.interpretation.v17';
+const interpretationStoragePrefix = 'saju.interpretation.v20';
 
 type SajuInput = Birth;
 
@@ -120,13 +120,21 @@ interface SajuInterpretation {
 function readInput(value: unknown): SajuInput | null {
   if (!value || typeof value !== 'object') return null;
   const input = value as Partial<SajuInput>;
-  return ['solar', 'lunar'].includes(input.calendarType ?? '') &&
-    typeof input.birth === 'string' &&
-    typeof input.birthTime === 'string' &&
-    typeof input.timeUnknown === 'boolean' &&
-    typeof input.leapMonth === 'boolean'
-    ? (input as SajuInput)
-    : null;
+  if (!['solar', 'lunar'].includes(input.calendarType ?? '') ||
+      typeof input.birth !== 'string' || typeof input.birthTime !== 'string' ||
+      typeof input.timeUnknown !== 'boolean' || typeof input.leapMonth !== 'boolean') return null;
+  // Only form fields can survive navigation. Consent and optional answers belong to this view.
+  const allowed: (keyof Birth)[] = [
+    'calendarType', 'birth', 'birthTime', 'timeUnknown', 'leapMonth', 'gender',
+    'dayStart', 'solarTime', 'year', 'topic', 'tone', 'node',
+  ];
+  const clean = Object.fromEntries(allowed.filter((k) => input[k] !== undefined).map((k) => [k, input[k]])) as Birth;
+  if (input.place) {
+    const { lat, lon, zone } = input.place;
+    clean.place = { lat, lon, zone };
+  }
+  if (input.window) clean.window = { before: input.window.before, after: input.window.after };
+  return clean;
 }
 
 function readInterpretation(value: unknown): SajuInterpretation | null {
@@ -635,6 +643,7 @@ const SajuResultPage = () => {
                     </label>
                   </details>
                   <p>
+                    {!personalized && '개인 상황과 질문을 보내지 않아요. '}
                     {personalized ? '입력한 상황 포함 · ' : ''}해석을 요청하면 명식, 운의 흐름과 해석 옵션을
                     OpenAI에 보내요. 출생 일시와 위치 원문은 계산 결과에서 제외해요. 필수 내용이 빠지거나
                     오류가 있으면 해당 부분만 한 번 더 요청할 수 있어요. 글자 수는 참고 기준이에요.
@@ -708,7 +717,7 @@ const SajuResultPage = () => {
                     ['강점', interpretation.strengths],
                     ['약점과 반복되는 패턴', interpretation.balance],
                     ['시기별 변곡점 · 출생 연도 기준 나이', interpretation.timing, 'timing'],
-                    ['생활 조언', interpretation.guidance],
+                    [interpretation.personal ? '이번 주에 관찰할 점' : '생활 조언', interpretation.guidance],
                     ['관점과 이견', interpretation.comparison, 'comparison'],
                   ].map(
                     ([label, content, source]) =>

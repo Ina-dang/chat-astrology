@@ -3,8 +3,19 @@ import { expect, test, describe } from 'vitest';
 import { calculateSaju } from '../_tools.js';
 import { selectPeriods, fieldPlan, review, renderReading, koreanPair } from '../_readingPlan.js';
 import { skyFacts } from '../_readingEvidence.js';
+import { skySections, sourceIssue } from '../_readingChecks.js';
 
 const base = { calendarType: 'solar', birth: '2000-01-01', birthTime: '12:00', timeUnknown: false };
+test('guards changed placements, invented dates and ungrounded personal claims', () => {
+  const sky = { positions: ['태양 게자리 6하우스', '중천 사수자리'], changed: ['금성'], range: true, turns: [], angles: [] };
+  expect(skySections(sky)).toEqual({});
+  for (const text of ['금성은 변화', '태양 사자자리', '태양 게자리 7하우스', '3월에 결정'])
+    expect(sourceIssue('cross', text, { sky })).toBeTruthy();
+  expect(sourceIssue('cross', '태양 게자리 6하우스와 중천 사수자리', { sky })).toBeUndefined();
+  for (const text of ['상반기에는 지원을 미루세요', '이직이 확정입니다', '현재 직업은 기술자입니다', '북교점과 2하우스'])
+    expect(sourceIssue('career', text, {})).toBeTruthy();
+  expect(sourceIssue('career', '상반기라도 기회가 있다면 실제 조건을 검토하세요.', {})).toBeUndefined();
+});
 test('allows personal attribution only within an opted-in personal chapter', () => {
   const sample = { time0: '[입력한 상황] 기준으로는 공부가 맞습니다.' };
   const summary = { slots: [{ age: 30 }], depth: 'basic' };
