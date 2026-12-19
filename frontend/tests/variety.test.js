@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { calculateSaju } from '../api/_tools.js';
 import { review, fieldPlan } from '../api/_readingPlan.js';
-import { repeatedPassages, yearFocus } from '../api/_readingVariety.js';
+import { repeatedPassages, writingFocus, yearFocus } from '../api/_readingVariety.js';
 import { matchingPositions, sourceIssue, yearClaim } from '../api/_readingChecks.js';
 
 test('checks calculated facts both before and after the position word', () => {
@@ -22,6 +22,18 @@ test('checks annual stem, branch and age independently', () => {
   expect(yearClaim('세운의 천간은 식신, 이 해의 지지 본기는 정재', row)).toBeUndefined();
   for (const text of ['세운 천간은 정재', '이 해의 지지 본기는 식신', '대출 계획'])
     expect(yearClaim(text, row)).toBeTruthy();
+});
+test('accepts accurate lifetime labels but rejects inaccurate years, ages and adult advice to minors', () => {
+  const summary = { slots: [{ label: '2010', age: 15, scope: '학습' }] };
+  const check = (time0) => review({ time0 }, { time0: '청소년기' }, summary);
+  expect(check('2010년 15세에는 친구와 공부하는 모습을 살펴요.').issues).toEqual({});
+  for (const str of ['2011년에는', '18세에는', '2010년 15세에 연봉 협상'])
+    expect(check(str).clean.time0).toBeUndefined();
+});
+test('uses the actual monthly pair to tailor the work example and final line', () => {
+  const make = (main, stem) => writingFocus({ pillars: [{}, { hidden: [['갑', main]], tenGodStem: stem }] });
+  expect(make('비견', '비견').verdict).not.toBe(make('식신', '비견').verdict);
+  expect(make('비견', '비견').career).not.toBe(make('비견', '편재').career);
 });
 
 test('requires two paired placements, not two planet and sign names in unrelated phrases', () => {

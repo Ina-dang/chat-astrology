@@ -126,6 +126,13 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   const sections = result.yearReading.split('\n\n');
   expect(sections).toHaveLength(5);
   chart.fortune.years.forEach((row, i) => expect(sections[i]).toContain(annualBasis(row)));
+  const lifetime = result.timing.split('\n\n');
+  for (const [i, slot] of prompt.slots.entries()) {
+    const linked = prompt.years.some((year) => year.label === slot.label);
+    expect(sent.text.format.schema.required.includes('time' + i)).toBe(!linked);
+    expect(lifetime[i].includes('5년 흐름에서 발췌')).toBe(linked);
+    expect(lifetime[i]).not.toContain('확인이 필요');
+  }
   for (const item of chart.structure.synthesis.items)
     expect(result.balanceReading).toContain(item.element + ' ' + item.role);
 });

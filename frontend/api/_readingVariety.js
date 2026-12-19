@@ -62,3 +62,18 @@ export function yearFocus(row) {
   const secondary = themes[row.branchGod]?.[0];
   return { title, scene, secondary };
 }
+
+export function writingFocus(summary) {
+  const month = summary.pillars?.[1];
+  const branch = month?.hidden?.[0]?.[1];
+  const main = themes[branch];
+  const stem = themes[month?.tenGodStem];
+  const scene = main?.[1] ?? '서로 다른 선택을 해야 하는 장면';
+  const contrast = stem && stem !== main ? stem[0] : '같은 방식이 통하지 않는 순간';
+  return {
+    career: '월지 본기에서 떠올린 과제인 ‘' + scene + '’을 실제로 보여 주는 작업으로 시작한다. ' +
+      '‘' + contrast + '’도 함께 살핀다. 성격을 직업으로 단정하거나 직무 목록을 나열하지 않는다.',
+    verdict: '‘' + scene + '’에서 생길 수 있는 모순을 포착해 한 문장으로 말한다. ' +
+      '상투적 서두 없이 그 순간에 할 법한 말이나 행동으로 곧장 시작한다.',
+  };
+}

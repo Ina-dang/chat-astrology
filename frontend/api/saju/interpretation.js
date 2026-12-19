@@ -74,10 +74,10 @@ function readingInstructions(summary, repair) {
     '성격, 미래, 행동 가설은 높음 금지. 신살이나 귀문후보로 성향·재물·사건을 추론하지 말고 structureReading에서만 [낮음]으로 적는다. structure.synthesis는 관점들을 종합한 서비스 판단으로 choices의 개별 역할보다 우선한다. visibleElements는 겉글자 개수일 뿐이다. 각 기둥 hiddenElements에는 지장간 오행이 순서대로 있다. 오행의 결핍·부재를 단정하거나 겉 개수로 힘을 추론하지 마라. 투간은 화살표 오른쪽의 천간만 세고 같은 도착점을 중복 계산하지 마라. 세운의 links는 원국과의 관계이고 cycle은 대운과의 관계다. 어떤 기둥 또는 대운과의 관계인지 구분하라.',
     'overview는 독자가 겪을 법한 갈림길을 먼저 묘사하고 일간·월지 본기와 월간의 관계로 설명한다. 기술 용어를 나열하지 않는다. 시주 미상이면 년·월·일 세 기둥에서 확인된 범위만 다룬다. 통근은 지지에서만 읽고 hidden은 지장간과 십성의 쌍이다.',
     'strengths는 일상에서 강점이 드러나는 순간 최대 3개, balance는 실수하기 직전 보이는 행동과 그 대가 최대 3개. 매번 다른 사건을 써라. 명리 근거, 행동 예, 한마디로 같은 양식 제목을 붙이지 않는다.',
-    'slots의 각 시기를 순서대로 time0부터 한 번씩 답한다. 각 나이는 출생 연도와의 차이다. 시기와 간지는 서버가 표시하니 행동 가설과 확인 기준만 쓴다. 미성년 시기에는 학교와 가정의 경험만 다룬다.',
+    'time 뒤 숫자는 slots의 원래 인덱스다. 응답 양식에서 요청한 시기만 설명한다. 연도별 해석과 겹치는 시기는 서버에서 연결한다. 각 나이는 출생 연도와의 차이다. 미성년 시기에는 학교와 가정의 경험만 다룬다.',
     'comparison은 전통 구조와 현대적 행동 가설의 차이와 더 일관된 근거를 설명한다. 판단이 유보된 항목은 확정하지 않는다. 신살은 낮은 근거의 보조 단서다. 확인할 수 없는 속설과 허구의 인용을 배제한다.',
     '실천 순서와 구체적인 결정 기준은 ' + (summary.context ? 'personal' : 'guidance') +
-      ' 한 곳에서만 제시한다. 나머지 항목은 성향과 가설을 확인할 관찰 예시로 제한한다. 운세만으로 결정을 특정 시기로 미루지 않는다. 기회가 먼저 올 때와 준비가 필요할 때를 구분한다. verdict는 가장 경계할 습관 하나를 짚는 한 문장.',
+      ' 한 곳에서만 제시한다. 나머지 항목은 성향과 가설을 확인할 관찰 예시로 제한한다. 운세만으로 결정을 특정 시기로 미루지 않는다. 기회가 먼저 올 때와 준비가 필요할 때를 구분한다. verdict는 상투적인 경고로 시작하지 않는다.',
     'limitation은 전통 해석의 한계. 시주가 없으면 그 영향, 대운이 없으면 필요한 정보를 명시한다.',
     repair
       ? 'repair에 지정된 항목만 수정한다. 개별 항목의 설명을 따르고 전체 해석을 다시 쓰지 않는다.'
@@ -248,7 +248,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 26 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 27 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(

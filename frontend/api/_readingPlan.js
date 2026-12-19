@@ -1,5 +1,5 @@
 import { matchingPositions, skySections, sourceIssue, yearClaim } from './_readingChecks.js';
-import { distinctSentences, repeatedPassages, yearFocus } from './_readingVariety.js';
+import { distinctSentences, repeatedPassages, writingFocus, yearFocus } from './_readingVariety.js';
 
 const stems = '甲乙丙丁戊己庚辛壬癸',
   branches = '子丑寅卯辰巳午未申酉戌亥';
@@ -76,6 +76,16 @@ function balanceBasis(structure) {
 }
 
 const annualKey = (index) => index === 0 ? 'yearReading' : 'annual' + index;
+function matchingYear(summary, slot) {
+  if (!isLong(summary.depth)) return -1;
+  return summary.years?.findIndex((year) => year.label === slot.label) ?? -1;
+}
+
+function timingConflict(text, slot) {
+  if ([...text.matchAll(/(\d{4})\s*년/g)].some(([, y]) => y !== slot.label?.slice(0, 4))) return true;
+  if ([...text.matchAll(/(\d+)\s*세(?![대기])/g)].some(([, n]) => Number(n) !== slot.age)) return true;
+  return slot.age < 19 && /이직|취업|직장|직무|연봉|투자|계약|대출|결혼|배우자|창업|부동산|재테크/.test(text);
+}
 export function annualBasis(row) {
   const cycle = row.cycle ? koreanPair(row.cycle) + ' 대운' : '대운 미적용';
   return row.label + '년 · ' + koreanPair(row.gan) + ' 세운 · ' + row.god +
@@ -98,6 +108,7 @@ function annualIssue(text, row) {
   }
 }
 export function fieldPlan(summary) {
+  const focus = writingFocus(summary);
   const fields = {
     overview: '두 선택이 맞서는 짧은 장면과 핵심 성향 한 가지',
     strengths: '남들이 지나치는 문제를 발견하거나 도울 때의 구체적인 행동',
@@ -106,13 +117,13 @@ export function fieldPlan(summary) {
     guidance: summary.context
       ? '개인 일정과 의사결정 순서는 personal에서만 제시한다. 여기서는 누구나 할 수 있는 관찰 질문과 확인 방법만 쓴다.'
       : '이번 주에 할 작은 실험과 계속하거나 바꿀 조건. 실제 기회가 있으면 무엇을 먼저 확인할지 설명한다.',
-    verdict: '다른 사람에게 그대로 적용하기 어려운 행동의 모순을 한 문장으로. 상투적인 경고나 사주 용어로 시작하지 않는다.',
+    verdict: focus.verdict,
     limitation: '불확실성과 검증 한계',
   };
   if (isLong(summary.depth)) {
     if (summary.topic === 'general') {
       fields.personality = '평소와 예상이 어긋났을 때의 속마음을 대비한다. 일인칭 혼잣말 한 줄을 가상 예시로 포함한다.';
-      fields.career = '직업 · 실제 직업을 추측하지 말고 상반된 업무 환경 두 가지와 적성을 확인할 작업 예시를 제시한다. 시기별 취업 가능성은 단정하지 않는다.';
+      fields.career = focus.career;
       fields.money = '재물 · 시간을 들여 익힌 것이 어떤 과정을 거쳐 보상으로 이어지는지, 대가를 못 받는 조건과 비교한다. 실제 소득은 추정하지 않는다.';
       fields.love =
         '연애 · 끌림과 편안함, 서로의 경계와 갈등을 조율하는 실제 대화 예시. 관계 상태를 추정하지 마라';
@@ -156,6 +167,7 @@ export function fieldPlan(summary) {
     fields.personal =
       '[입력한 상황]으로 시작해 사실과 해석을 구분한다. 질문에 한 가지 실행 순서로 답하고, 순서가 달라질 조건과 대안을 제시한다. 목표는 확정된 사실로 간주하지 않는다. 원문은 복사하지 마라';
   summary.slots.forEach((row, i) => {
+    if (matchingYear(summary, row) >= 0) return;
     fields['time' + i] =
       row.stage + ' · ' + row.scope + ' · 행동 하나와 관찰 기준. 연도·나이·간지는 본문에서 제외';
   });
@@ -167,7 +179,7 @@ export function fieldPlan(summary) {
       for (const key of Object.keys(skySections(summary.sky))) budgets[key] = 110;
     }
     if (summary.context) budgets.personal = 440;
-    summary.slots.forEach((_, i) => { budgets['time' + i] = 110; });
+    for (const key of Object.keys(fields)) if (key.startsWith('time')) budgets[key] = 110;
     const remaining = 5100 - Object.values(budgets).reduce((sum, n) => sum + n, 0);
     const typical = Math.round(remaining / (Object.keys(fields).length - Object.keys(budgets).length));
     for (const k of Object.keys(fields)) fields[k] += ' · 약 ' + (budgets[k] ?? typical) + '자';
@@ -220,11 +232,7 @@ export function review(value, fields, summary) {
     else if (used.has(str)) issues[key] = '다른 항목과 겹치지 않게 구체적으로 다시 작성';
     else if (/[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]/.test(str))
       issues[key] = '간지 표기는 서버에서 제공하므로 제외';
-    else if (
-      slot &&
-      (/\d{4}년|\d+세/.test(str) ||
-        (slot.age < 19 && /이직|취업|직장|직무|연봉|투자|계약|대출|결혼|배우자|창업|부동산|재테크/.test(str)))
-    )
+    else if (slot && timingConflict(str, slot))
       issues[key] = slot.scope + ' · 연도와 나이를 쓰지 말 것';
     else if (repeated(str)) issues[key] = '다른 장을 거의 그대로 반복한 본문을 이 장 고유의 장면으로 다시 작성';
     else {
@@ -300,7 +308,10 @@ export function renderReading(reviewed, summary) {
   }
   const lines = summary.slots.map((r, i) => {
     const key = 'time' + i;
-    const reading = data[key];
+    const index = matchingYear(summary, r);
+    const annual = index >= 0 ? reviewed.clean[annualKey(index)] : undefined;
+    const reading = index < 0 ? data[key] : annual &&
+      '5년 흐름에서 발췌 · ' + annual.split(/(?<=[.!?。])\s+/u)[0];
     delete data[key];
     const when = r.label.includes('절입') ? r.label : r.label + '년';
     const basis = [
