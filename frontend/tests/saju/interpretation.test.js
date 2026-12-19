@@ -25,6 +25,8 @@ function sampleFields(options) {
     schema.required.map((k) => [
       k,
       schema.properties[k].enum?.[0] ?? k +
+        (k === 'skyAngle' ? ' ' + plan.sky.angles[0] : '') +
+        (k.startsWith('skyTurn') ? ' ' + plan.sky.turns[Number(k.at(-1))].split(' · ').at(-1) : '') +
         (k === 'personal' ? '[입력한 상황]' : k === 'cross' ? '사주 일간과 ' + plan.sky.positions.slice(0, 2).join(' ') : '') +
         (k === 'structureReading' ? plan.markerNames.join(' ') + ' 삼형 ' : ' ') +
         '검토할 수 있는 사례입니다. '.repeat(k.startsWith('time') ? 6 : 20),
@@ -390,20 +392,22 @@ test('budgets all chapters on the first call and repairs only missing evidence e
   process.env.OPENAI_API_KEY = 'test-key';
   const mock = vi.fn(async (_, opts) => {
     if (JSON.parse(JSON.parse(opts.body).input).repair) return responseFor(sampleFields(opts));
-    return responseFor({ ...sizedReading(opts, 3300), cross: '별자리 근거 누락', yearReading: '1950년으로 변경' });
+    return responseFor({ ...sizedReading(opts, 3300), cross: '별자리 근거 누락', year_2027: '1950년으로 변경' });
   });
   vi.stubGlobal('fetch', mock);
   const res = await request({
-    ...validInput, depth: 'deep', includeStars: true, consent: true,
+    ...validInput, year: 2027, depth: 'deep', includeStars: true, consent: true,
     context: { question: '일과 공부를 어떻게 나눌까요?' },
     place: { lat: 37.5665, lon: 126.978, zone: 'Asia/Seoul' },
   });
   expect(res.body.data.quality).toMatchObject({ attempts: 2, repaired: true, complete: true });
   const [first, retry] = mock.mock.calls.map(([, opts]) => JSON.parse(opts.body));
   const schema = first.text.format.schema;
-  expect(schema.required).toEqual(expect.arrayContaining(['cross', 'personal', 'annual1', 'annual4']));
+  expect(schema.required).toEqual(expect.arrayContaining(['cross', 'personal', 'year_2028', 'year_2031']));
   for (const key of schema.required) expect(schema.properties[key].description).toMatch(/약 \d+자/);
-  expect(retry.text.format.schema.required.sort()).toEqual(['cross', 'yearReading']);
+  expect(retry.text.format.schema.required.sort()).toEqual(['cross', 'year_2027']);
+  expect(JSON.parse(retry.input).years.map(y => y.label)).toEqual(['2027']);
+  expect(JSON.parse(retry.input).slots).toBeUndefined();
   expect(retry.instructions).not.toContain('4000~6000');
 });
 test('does not accept a longer revision that fails the same check or retry a third time', async () => {
@@ -424,7 +428,7 @@ test('reports failed repair without publishing the response text or guessing tok
   process.env.OPENAI_API_KEY = 'test-key';
   const mock = vi.fn(async (_, opts) => {
     if (JSON.parse(JSON.parse(opts.body).input).repair) throw Error('opaque server detail');
-    return responseFor({ ...sampleFields(opts), annual2: '', annual4: '1980년으로 변경' });
+    return responseFor({ ...sampleFields(opts), year_2030: '', year_2032: '1980년으로 변경' });
   });
   vi.stubGlobal('fetch', mock);
   const res = await request({ ...validInput, year: 2028, depth: 'deep' });
@@ -433,6 +437,7 @@ test('reports failed repair without publishing the response text or guessing tok
     checks: [{ chapter: '2030년', resolved: false }, { chapter: '2032년', resolved: false }],
   });
   expect(res.body.usage.inputTokens).toBeNull();
+  expect(res.body.data.yearReading.match(/계산표로 살펴볼 질문/g)).toHaveLength(2);
   expect(JSON.stringify(res.body)).not.toMatch(/opaque server detail|1980년으로 변경/);
   expect(mock).toHaveBeenCalledTimes(2);
 });

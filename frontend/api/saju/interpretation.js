@@ -9,6 +9,7 @@ import {
   renderReading,
   isLong,
   fieldPlan,
+  providerFields,
 } from '../_readingPlan.js';
 import { calculateSaju } from '../_tools.js';
 import { createHash } from 'node:crypto';
@@ -248,7 +249,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 32 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 35 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -278,15 +279,27 @@ export default async function handler(req, res) {
   try {
     const calls = [];
     let attempts = 0;
-    const generate = async (requested, repair) => {
+    const generate = async (selection, issues) => {
+      const { fields: requested, repair, restore } = providerFields(selection, chartSummary, issues);
       const long = isLong(depth);
       const useContext = Boolean(requested.personal);
       const useSky = Object.keys(requested).some((key) => key === 'cross' || key.startsWith('sky'));
       const prompt = {
         ...chartSummary,
-        sky: useSky ? sky : undefined,
+        sky: useSky ? { ...sky, angles: sky.angles.slice(0, 1), turns: sky.turns.slice(0, 2) } : undefined,
         context: useContext ? chartSummary.context : undefined,
       };
+      // A failed chapter gets just its source material. Keep original slot indices intact.
+      if (repair && !useContext) {
+        const keys = Object.keys(requested);
+        const needsTimeline = keys.some(k => /^time\d+$/.test(k));
+        if (!needsTimeline) {
+          delete prompt.slots;
+          delete prompt.months;
+          prompt.years = prompt.years.filter(row => requested['year_' + row.label] ||
+            (row.label === prompt.year && keys.some(k => k.startsWith('skyTurn'))));
+        }
+      }
       const instructions =
         readingInstructions(prompt, repair) +
         (useSky
@@ -296,11 +309,11 @@ export default async function handler(req, res) {
           ? ' personal에서만 사용자가 밝힌 조건과 질문에 답한다. 다른 항목에는 context가 없다고 가정하고 직종·지역·금액·계획을 인용하거나 추측하지 않는다.'
           : '') +
         (long
-          ? ' 항목별 예상 글자 수를 참고하되 반복으로 채우지 않는다. 용어를 처음 쓸 때 쉬운 말로 풀고 각 장에서 다른 사례를 든다. structureReading은 markerNames 전부와 해당하는 삼형을 담는다. yearReading은 years[0], annual1~4는 같은 번호의 years 항목만 해석한다. 연도·간지 표기는 생략한다.'
+          ? ' 항목별 예상 글자 수를 참고하되 반복으로 채우지 않는다. 용어를 처음 쓸 때 쉬운 말로 풀고 각 장에서 다른 사례를 든다. structureReading은 markerNames 전부와 해당하는 삼형을 담는다. year_ 뒤의 연도와 label이 같은 자료만 사용한다. 연도와 간지는 본문에 넣지 않는다.'
           : '') +
         ' 다음은 이번 원고의 필수 장면과 작성 지시다. 그대로 인용하지 말고 각 항목에 반영하라. ' +
         Object.entries(requested)
-          .filter(([k]) => ['overview', 'verdict', 'personality', 'love', 'structureReading', 'cross'].includes(k) || k.startsWith('career'))
+          .filter(([k]) => ['overview', 'verdict', 'personality', 'love', 'structureReading', 'cross'].includes(k) || /^(career|sky|year_)/.test(k))
           .map(([k, brief]) => k + ' → ' + brief).join(' / ') +
         (requested.careerTrial
           ? ' 직업명 두 칸에는 구체적인 직업명만 적는다. 각 본문은 그 직업 하나에 집중한다. careerTrial은 두 직업의 결과물을 집에서 하나씩 만들어 비교하는 과제다. 시간은 화면에서 표시한다. 기획·관리·운영·문서 정리 같은 범용 업무 나열을 피한다.'
@@ -359,7 +372,7 @@ export default async function handler(req, res) {
       const response = await openaiResponse.json();
       calls.push(response);
       if (response.status !== 'completed') throw Error('INVALID_AI_RESPONSE');
-      return JSON.parse(extractOutputText(response) ?? '{}');
+      return restore(JSON.parse(extractOutputText(response) ?? '{}'));
     };
     const initial = await generate(fields);
     if (!initial) return;

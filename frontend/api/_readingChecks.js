@@ -12,6 +12,20 @@ export function skySections(sky) {
 }
 
 const point = '태양|달|수성|금성|화성|목성|토성|천왕성|해왕성|명왕성|상승점|중천|북교점';
+const aspect = /사각|대립|삼각|육각|(?<![가-힣])합(?=각|이|은|의|을|과|으로|\s|[.,]|$)/g;
+const bodyPoint = new RegExp('(?<![가-힣])(' + point + ')(?=은|는|이|가|의|과|와|을|를|에서|에|로|도|부터|까지|[^가-힣]|$)', 'g');
+
+function aspectIssue(key, text, sky) {
+  if (key !== 'skyAngle' && !key.startsWith('skyTurn')) return;
+  const label = skySections(sky)[key]?.split(' · ').at(-1);
+  if (!label) return '계산된 각도가 없는 항목은 제외';
+  const [a, b, kind] = label.split(/·| → | /);
+  const names = new Set([...text.matchAll(bodyPoint)].map(match => match[1]));
+  const kinds = text.match(aspect) ?? [];
+  if (names.size !== 2 || !names.has(a) || !names.has(b) ||
+      !kinds.includes(kind) || kinds.some(k => k !== kind))
+    return label + '만 설명하고 두 대상 이름과 각도명을 본문에 모두 명시';
+}
 const chapters = {
   careerTitle: '직업 · 첫 번째 직업명', careerOtherTitle: '직업 · 두 번째 직업명',
   careerOther: '직업 · 두 번째 분야', careerTrial: '직업 · 비교 실험',
@@ -125,7 +139,7 @@ export function sourceIssue(key, text, summary) {
   if (pillar) return pillar;
   const astro = key === 'cross' || key.startsWith('sky');
   if (astro && sky) {
-    const issue = skyIssue(text, sky);
+    const issue = skyIssue(text, sky) ?? aspectIssue(key, text, sky);
     if (issue) return issue;
   } else if (/북교점|상승점|중천점|\d+\s*하우스|출생 차트|점성술상/.test(text)) {
     return '사주 장에 별자리 해석을 섞지 말고 명식에서만 근거를 찾기';

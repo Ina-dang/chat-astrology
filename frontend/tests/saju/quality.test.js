@@ -20,6 +20,17 @@ test('keeps pillars, roots and astrological angles distinct', () => {
   expect(sourceIssue('balance', '편재 기운이 월주에 섞여', summary)).toBeTruthy();
   expect(sourceIssue('balance', '정관이 월주에 있어', summary)).toBeUndefined();
 });
+test('checks the exact pair and aspect separately for natal and moving points', () => {
+  const sky = { positions: ['상승점 염소자리', '중천 전갈자리', '태양 게자리'], changed: [],
+    angles: ['상승점·태양 대립'], turns: ['2027-01-20 · 토성 → 상승점 사각'] };
+  const issue = (text, key = 'skyAngle') => sourceIssue(key, text, { sky });
+  expect(issue('태양과 상승점의 대립은 이런 조합이에요.')).toBeUndefined();
+  expect(issue('상승점 염소자리와 중천 전갈자리의 조합은')).toBeTruthy();
+  expect(issue('상승점·태양 삼각')).toBeTruthy();
+  expect(issue('상승점·태양 대립, 토성·상승점 사각')).toBeTruthy();
+  expect(issue('토성과 상승점의 사각을 살펴요.', 'skyTurn0')).toBeUndefined();
+  expect(issue('상승점과 태양의 대립', 'skyTurn0')).toBeTruthy();
+});
 test('guards changed placements, invented dates and ungrounded personal claims', () => {
   const sky = { positions: ['태양 게자리 6하우스', '중천 사수자리'], changed: ['금성'], range: true, turns: [], angles: [] };
   expect(skySections(sky)).toEqual({});

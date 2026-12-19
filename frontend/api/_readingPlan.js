@@ -77,6 +77,18 @@ function balanceBasis(structure) {
 }
 
 const annualKey = (index) => index === 0 ? 'yearReading' : 'annual' + index;
+// Use calendar years at the model boundary. Keep the public, combined yearReading unchanged.
+export function providerFields(requested, summary, issues) {
+  const names = new Map(summary.years.map((row, i) => [annualKey(i), 'year_' + row.label]));
+  const keys = Object.keys(requested);
+  const wire = (k) => names.get(k) ?? k;
+  const rename = (obj) => Object.fromEntries(keys.map(k => [wire(k), obj[k]]));
+  return {
+    fields: rename(requested),
+    repair: issues && rename(issues),
+    restore: (result) => Object.fromEntries(keys.map(k => [k, result[wire(k)]])),
+  };
+}
 function matchingYear(summary, slot) {
   if (!isLong(summary.depth)) return -1;
   return summary.years?.findIndex((year) => year.label === slot.label) ?? -1;
@@ -97,7 +109,7 @@ function annualIssue(text, row) {
   const issue = yearClaim(text, row);
   if (issue) return issue;
   if ([...text.matchAll(/(\d{4})\s*년/g)].some(([, label]) => label !== row.label))
-    return '이 해와 다른 연도를 제외하고 해당 연도만 설명';
+    return row.label + '년 자료만 사용. 본문은 구체적인 행동으로 시작하고 연도 숫자는 모두 생략';
   for (const [, pair, unit] of text.matchAll(/([갑을병정무기경신임계][자축인묘진사오미신유술해])\s*(년|대운|세운)/g)) {
     const expected = unit === '대운' ? row.cycle : row.gan;
     if (!expected || koreanPair(expected) !== pair) return '해당 연도의 세운과 대운을 계산표에 맞춰 설명';
@@ -154,23 +166,25 @@ export function fieldPlan(summary) {
       const { scene, secondary } = yearFocus(row);
       const focus = row.age < 19 ? '학교·가족·친구 관계에서만 ' + scene :
         row.age >= 65 ? '일상·취미·경험 나눔에서 ' + scene : scene;
-      const prior = i ? '앞 해의 ' + yearFocus(summary.years[i - 1]).title + '와 다른 선택을 묘사.' : '';
       fields[annualKey(i)] =
-        'years[' + i + '] · ' + row.god + '의 주제는 ' + focus + '. ' +
+        row.label + '년만 · ' + row.god + '의 주제는 ' + focus + '. ' +
         (secondary ? '아래 글자에서 보는 ' + secondary + '와 연결. ' : '') +
-        prior + ' 이 해만의 구체적인 선택과 결과를 두세 문장으로 쓴다. 연도·간지·십성 표는 서버에서 표시한다.';
+        '이 해의 선택과 결과를 두세 문장으로. 다른 해와 비교 금지. 숫자 연도와 간지는 쓰지 않는다.';
     });
   }
   if (summary.sky) {
     fields.cross =
-      '원국 근거와 sky.positions의 천체 이름·별자리 두 쌍을 명시한다. 공통점, 차이점, 실제 행동으로 구분할 방법을 제시한다. 변경된 배치는 제외한다.';
+      '일간 또는 월지라는 말을 쓰고 다음 배치를 각각 그대로 언급한다. ' +
+      summary.sky.positions.slice(0, 2).join(' / ') +
+      '. 두 천체를 묶어 생략하지 않는다. 공통점, 차이점, 실제 행동으로 구분할 방법을 제시한다.';
     if (isLong(summary.depth)) {
       for (const [key, label] of Object.entries(skySections(summary.sky))) {
-        fields[key] = label + ' · ' + (key === 'skyNode'
+        const subject = key.startsWith('skyTurn') ? label.split(' · ').at(-1) : label;
+        fields[key] = subject + ' · ' + (key === 'skyNode'
           ? '이 배치를 배움이나 관계에서 시도할 과제로 풀어 쓴다.'
           : key === 'skyAngle'
-            ? '두 상징이 함께 드러나는 장면과 반례를 제시한다.'
-            : '이 각도가 강조하는 주제를 세운과 비교하고 확인할 행동을 제시한다. 날짜나 사건은 쓰지 않는다.');
+            ? '이 두 대상 이름과 각도명을 모두 적고, 함께 드러나는 장면과 반례를 제시한다. 다른 천체는 제외한다.'
+            : '두 대상 이름과 각도명을 모두 적고 이 각도가 강조하는 주제를 세운과 비교한다. 다른 천체와 날짜는 제외한다.');
       }
     }
   }
@@ -308,6 +322,15 @@ export function qualityNotices(reviewed) {
     notices.push('일부 주제의 해설이나 계산 근거가 부족해요. 아래의 계산 자료와 함께 확인해 주세요.');
   return notices;
 }
+
+function annualFallback(row) {
+  const setting = row.age < 19 ? '친구나 가족과 지낼 때' : row.age >= 65 ? '취미를 함께할 때' : '함께 일할 때';
+  const { title, secondary } = yearFocus(row);
+  return '이 해의 AI 해석은 확인이 필요합니다. 계산표로 살펴볼 질문 · ' +
+    setting + ' ‘' + title + '’' + (secondary ? ' 또는 ‘' + secondary + '’' : '') +
+    '에 해당하는 경험이 있다면 어떤 선택이 도움이 됐나요?';
+}
+
 export function renderReading(reviewed, summary) {
   const data = { ...reviewed.clean };
   if (data.careerOther || data.careerTrial || data.career || data.careerTitle || data.careerOtherTitle) {
@@ -351,7 +374,7 @@ export function renderReading(reviewed, summary) {
         const reading = data[key];
         delete data[key];
         return annualBasis(row) + '\n' + yearFocus(row).title + '\n' +
-          (reading || '이 해의 해석은 확인이 필요합니다.');
+          (reading || annualFallback(row));
       });
       data.yearReading = rows.join('\n\n');
     }
@@ -360,8 +383,9 @@ export function renderReading(reviewed, summary) {
     const key = 'time' + i;
     const index = matchingYear(summary, r);
     const annual = index >= 0 ? reviewed.clean[annualKey(index)] : undefined;
-    const reading = index < 0 ? data[key] : annual &&
-      '5년 흐름에서 발췌 · ' + annual.split(/(?<=[.!?。])\s+/u)[0];
+    const reading = index < 0 ? data[key] : annual
+      ? '5년 흐름에서 발췌 · ' + annual.split(/(?<=[.!?。])\s+/u)[0]
+      : 'AI 해석 미완료 · 5년 흐름의 계산표와 질문을 참고해 주세요.';
     delete data[key];
     const when = r.label.includes('절입') ? r.label : r.label + '년';
     const basis = [
