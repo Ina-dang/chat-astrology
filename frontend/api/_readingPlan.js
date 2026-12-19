@@ -1,5 +1,6 @@
 import { matchingPositions, skySections, sourceIssue, yearClaim } from './_readingChecks.js';
 import { distinctSentences, repeatedPassages, writingFocus, yearFocus } from './_readingVariety.js';
+import { careerFields, careerScenes } from './_careerScenes.js';
 
 const stems = '甲乙丙丁戊己庚辛壬癸',
   branches = '子丑寅卯辰巳午未申酉戌亥';
@@ -123,11 +124,12 @@ export function fieldPlan(summary) {
   if (isLong(summary.depth)) {
     if (summary.topic === 'general') {
       fields.personality = '평소와 예상이 어긋났을 때의 속마음을 대비한다. 일인칭 혼잣말 한 줄을 가상 예시로 포함한다.';
-      fields.career = focus.career;
+      Object.assign(fields, { career: focus.career }, careerFields(summary));
       fields.money = '재물 · 시간을 들여 익힌 것이 어떤 과정을 거쳐 보상으로 이어지는지, 대가를 못 받는 조건과 비교한다. 실제 소득은 추정하지 않는다.';
       fields.love =
         '연애 · 끌림과 편안함, 서로의 경계와 갈등을 조율하는 실제 대화 예시. 관계 상태를 추정하지 마라';
     } else {
+      if (summary.topic === 'career') Object.assign(fields, careerFields(summary));
       fields.scene = '선택한 주제에만 집중해서 상반된 두 장면의 조건·반응·대가를 대조';
       fields.alternative = '선택한 주제에서 전통 해석이 빗나갈 반례와 대안의 장단점';
       fields.experiment = '선택한 주제에 관한 4주간의 실천과 중단·수정할 기준을 주별로 제안';
@@ -173,6 +175,7 @@ export function fieldPlan(summary) {
   });
   if (isLong(summary.depth)) {
     const budgets = { verdict: 60, limitation: 140, structureReading: 360, balanceReading: 220 };
+    if (fields.careerOther) Object.assign(budgets, { career: 180, careerOther: 180, careerTrial: 170 });
     summary.years?.forEach((_, i) => { budgets[annualKey(i)] = i ? 160 : 230; });
     if (summary.sky) {
       budgets.cross = 290;
@@ -280,6 +283,22 @@ export function qualityNotices(reviewed) {
 }
 export function renderReading(reviewed, summary) {
   const data = { ...reviewed.clean };
+  if (data.careerOther || data.careerTrial || data.career) {
+    const paths = careerScenes(summary);
+    if (paths.length) {
+      data.career = [
+        '두 분야는 적성을 직접 확인하기 위한 예시예요. 실제 직업이나 채용 가능성을 뜻하지 않아요.',
+        ...paths.map(({ domain }, i) => {
+          const part = i ? data.careerOther : data.career;
+          return (i ? '두 번째 길 · ' : '첫 번째 길 · ') + domain + '\n' +
+            (part || '이 분야의 해설은 확인이 필요합니다.');
+        }),
+        data.careerTrial && '직접 비교해 보기\n' + data.careerTrial,
+      ].filter(Boolean).join('\n\n');
+    }
+    delete data.careerOther;
+    delete data.careerTrial;
+  }
   if (summary.sky) {
     const parts = [data.cross];
     if (summary.sky.range) parts.push('출생 시각에 따라 달라지는 위치, 각도와 변곡일은 제외했어요.');

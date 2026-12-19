@@ -13,6 +13,7 @@ export function skySections(sky) {
 
 const point = '태양|달|수성|금성|화성|목성|토성|천왕성|해왕성|명왕성|상승점|중천|북교점';
 const chapters = {
+  careerOther: '직업 · 두 번째 분야', careerTrial: '직업 · 비교 실험',
   overview: '전체 흐름', strengths: '강점', balance: '약점', guidance: '생활 조언', verdict: '핵심 한마디',
   comparison: '관점과 이견', limitation: '해석의 한계', career: '직업', money: '재물', love: '관계',
   personality: '성격', structureReading: '원국과 신살', balanceReading: '기운의 균형',

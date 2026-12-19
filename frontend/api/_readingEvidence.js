@@ -1,5 +1,6 @@
 import { natal } from './_stars.js';
 import { annualBasis } from './_readingPlan.js';
+import { careerScenes } from './_careerScenes.js';
 
 const signs = '양 황소 쌍둥이 게 사자 처녀 천칭 전갈 사수 염소 물병 물고기'.split(' ');
 const names = {
@@ -104,7 +105,10 @@ export function references(summary) {
       ...years.map((row) => [annualBasis(row), ...row.links, row.cycle?.trim()].filter(Boolean).join(' · ')),
     ],
     personality: [core, s.strength],
-    career: ['월간 ' + pillars[1].tenGodStem, '월지 본기 ' + pillars[1].hidden[0][1], s.pattern],
+    career: [
+      ...careerScenes(summary).map((p) => p.basis + ' ' + p.god + '에서 떠올린 ' + p.domain + ' · ' + p.task),
+      '분야와 작업 예시는 상징을 풀기 위해 서비스가 고른 가설이에요. 실제 해 본 경험과 비교해 보세요.',
+    ],
     money: pillars.map((p) => p.label + ' · ' + [p.tenGodStem, ...p.hidden.map((x) => x[1])].join(' / ')),
     love: ['일지 본기 ' + pillars[2].hidden[0][1], ...s.relations.filter((x) => x.includes('일주'))],
     comparison: [s.climate, s.pattern, s.synthesis.explanation],
