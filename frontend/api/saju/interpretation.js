@@ -67,7 +67,7 @@ function deepInstructions(s) {
     roast: 'ROAST 10/10. 끝까지 친구 반말. 행동은 구체적으로, 한 방은 짧게. 같은 놀림 반복·억지 유행어·인격·외모·정체성·취약성 조롱·훈계 금지.',
   }[s.tone];
   return [
-    '한국어 사주 종합 4800자(4000~6000자). 장마다 다른 가상 장면과 발견. 300자 이상은 원인과 결과 두 문단.',
+    '한국어 사주 종합 ' + (s.tone === 'roast' ? '4500' : '4800') + '자(4000~6000자). 장마다 다른 가상 장면과 발견. 300자 이상은 원인과 결과 두 문단.',
     voice,
     '개인정보 추측·사건 예언·의료/투자/법률 지시 금지. 미성년은 학교·가족·또래만.',
     '계산값과 유보 유지. hidden 첫 항목이 본기. 한자·학설명·재판정 금지. 균형은 synthesis만. 신살은 structureReading에서만 낮은 확신으로, 예측 금지.',
@@ -76,7 +76,7 @@ function deepInstructions(s) {
       ' time은 slots 순서대로 숫자 없이.',
     'years 순서=연도,나이,천간십성,지지십성,대운. 해마다 다른 선택·포기한 대안·결과 세 문장. 숫자·간지 생략.',
     '항목명·지시·제목 복사 금지. limitation 외 각 끝에 한 번 [보통] 또는 [낮음]. 신살과 약한 가설은 [낮음].',
-    ...(s.tone === 'roast' ? ['대화 네 칸은 각자 한마디만. 따옴표·화자·해설 없이 마지막 칸에만 확신 표기.'] : []),
+    ...(s.tone === 'roast' ? ['대화 네 칸은 각자 한마디만. 말끝까지 완성한 구어체. 따옴표·해설 없이 마지막 칸에만 확신 표기.'] : []),
   ].join(' ');
 }
 function readingInstructions(summary, repair) {
@@ -341,7 +341,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 105 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 107.1 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(

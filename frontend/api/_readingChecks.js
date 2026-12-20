@@ -142,8 +142,20 @@ function pillarIssue(text, pillars) {
 }
 
 const gods = '비견|겁재|식신|상관|정재|편재|정관|편관|정인|편인';
+const stemCount = new RegExp('([연년월시]간)(?:의)?\\s*(' + gods + ')\\s*(두|세|[2-9])\\s*개(와|는|가|를|로)?', 'g');
+export function clarifyStemCount(text, pillars) {
+  return text.replace(stemCount, (all, label, god, count, suffix = '') => {
+    const places = (pillars ?? []).filter(p => p.tenGodStem === god && /^[년월시]주$/.test(p.label))
+      .map(p => p.label[0] + '간');
+    const n = ({두:2, 세:3})[count] ?? Number(count);
+    if (places.length !== n || !places.includes(label.replace('연','년'))) return all;
+    const particle = god.endsWith('재') ? suffix : ({와:'과',는:'은',가:'이',를:'을',로:'으로'})[suffix] ?? suffix;
+    return places.join('·') + '의 ' + god + particle;
+  });
+}
 const godAt = new RegExp('([연년월일시][간지])(?:의|은|는|이|가)?\\s*(본기|천간|십성)?(?:은|는|이|가)?\\s*(' + gods + ')', 'g');
 function chartIssue(text, summary) {
+  if (text.match(stemCount)) return '같은 십성이 여러 천간에 있으면 각 위치를 계산값대로 구분';
   if (summary.timeKnown === false &&
       /시[주지](?:의|에|는|가|에는)?\s*(?:[갑을병정무기경신임계][목화토금수]|정관|편관|비견|겁재|식신|상관|정재|편재|정인|편인|통근|충·|형·)/.test(text))
     return '시각이 없어 시주와 시지의 속성을 판단할 수 없음';

@@ -13,6 +13,13 @@ const summary = {
 };
 const check = (key, value) => review({ [key]: value }, { [key]: '' }, summary);
 
+test('names repeated stem positions only when both the count and the named place agree', () => {
+  const s = {...summary, pillars:summary.pillars.map((p,i) => ({...p, tenGodStem: i < 2 ? '정인' : '비견'}))};
+  const run = text => review({overview:text}, {overview:''}, s);
+  expect(run('월간 정인 두 개와 월지의 단서를 같이 봅니다. [보통]').clean.overview).toContain('년간·월간의 정인과');
+  for (const text of ['월간 정인 세 개', '시간 정인 두 개']) expect(run(text).issues.overview).toBeTruthy();
+});
+
 test('turns a calculated sky label into motivations, preserving direction and relation without leaking dates', () => {
   expect(aspectScene('2027-03-19 · 토성 → 상승점 사각')).toBe('책임과 한계 → 첫인상 · 마찰');
   expect(aspectScene('상승점·태양 대립')).toBe('첫인상 → 자기 목표 · 양쪽의 줄다리기');
@@ -25,6 +32,8 @@ test('bundles four spoken lines and targets missing or duplicated dialogue witho
   const fields = {personality:'장면'};
   const wire = providerFields(fields, s, {personality:'대사 누락'});
   expect(Object.keys(wire.repair)).toEqual(Object.keys(wire.fields));
+  expect(wire.fields.myBoast).toMatch(/내 허세만 “[^”]+[.]”/);
+  expect(wire.fields.friendEvidence).toMatch(/^친구의 반문 \//);
   const lines = { myBoast:'나: “나 빠르지?” [보통]', friendEvidence:'친구: 아직 첫 장인데?', myExcuse:'뜸을 들였어.', friendRetort:'빠른 건 말뿐이네. [낮음]' };
   expect(wire.restore(lines).personality).toBe('“나 빠르지?”\n“아직 첫 장인데?”\n“뜸을 들였어.”\n“빠른 건 말뿐이네.” [낮음]');
   for (const myExcuse of [undefined, ' ', lines.myBoast])
@@ -39,6 +48,9 @@ test('preserves the reason, confidence, and opposite outcomes after folding a re
   const counter = {overview:'반대로 연습 간격이 길어지면 집중하는 시간이 늘 수 있습니다. 휴식 덕분입니다.'};
   formatOpening(counter, s);
   expect(counter.overview).toContain('반대로 연습 간격');
+  const reason = {overview:'공동 작업에서 역할이 겹칠 때 자기 초안으로 되돌아가는 빈도가 늘 수 있다는 가설은, 수정 방향이 흔들리기 때문입니다. [보통]'};
+  formatOpening(reason, {...s, pillars:[{}, {hidden:[['기','비견']]}]});
+  expect(reason.overview).toBe('공동 편집에서 역할이 겹치면 자기 초안으로 되돌리는 횟수가 늘 수 있습니다. 그 이유는 수정 방향이 흔들리기 때문입니다. [보통]');
   const lines = {personality:'“말 / 바꾸기”\n“한마디” “더”\n“셋”\n“넷”', overview:'녹음 파일이 137자쯤 끊겼어.'};
   formatOpening(lines, {...s,tone:'roast'});
   expect(lines.personality.split('\n')).toEqual(['“말 바꾸기”','“한마디 더”','“셋”','“넷”']);

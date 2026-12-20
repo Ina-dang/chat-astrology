@@ -1,4 +1,4 @@
-import { clarifyStructure, conflictsWithRoots, matchingPositions, skySections, sourceIssue, yearClaim } from './_readingChecks.js';
+import { clarifyStemCount, clarifyStructure, conflictsWithRoots, matchingPositions, skySections, sourceIssue, yearClaim } from './_readingChecks.js';
 import { chapterSettings, dialogueScene, distinctSentences, narrative, observation, repeatedPassages, trimTableDirections, yearFocus } from './_readingVariety.js';
 import { careerFields, careerScenes, trialQuestion } from './_careerScenes.js';
 import { exploreCareers } from './_careerExploration.js';
@@ -113,11 +113,12 @@ export function providerFields(requested, summary, issues) {
   const wire = (k) => names.get(k) ?? k;
   const dialogue = summary.tone === 'roast' && summary.depth === 'deep' &&
     summary.topic === 'general' && !summary.context && requested.personality;
+  const situation = dialogue && dialogueScene(summary);
   const brief = dialogue && [
-    '상황극 네 줄 / ' + dialogueScene(summary) + '. 여기엔 내 허세만',
-    '친구가 눈앞의 증거로 따져 묻기',
-    '내가 방금 들은 말에 얼버무리기',
-    '친구가 내 첫 단어를 비틀어 받아치기',
+    '상황극 네 줄 / ' + situation.scene + '. 내 허세만 “' + situation.claim + '”',
+    '친구의 반문 / ' + situation.proof,
+    '내 엉뚱한 핑계 한 문장',
+    '친구가 핑계를 곧이곧대로 받아쳐 웃기는 한 문장',
   ];
   const rename = (obj) => Object.fromEntries(keys.flatMap(k => dialogue && k === 'personality'
     ? speakers.map((key,i) => [key, obj === requested ? brief[i] + ' · 약 ' + turnSizes[i] + '자' : obj[k]])
@@ -377,7 +378,8 @@ export function fieldPlan(summary) {
       for (const key of Object.keys(skySections(summary.sky))) budgets[key] = 110;
     }
     if (summary.context) budgets.personal = 440;
-    if (summary.sky && summary.depth === 'deep' && summary.topic === 'general' && ['direct','roast'].includes(summary.tone)) {
+    const banter = summary.depth === 'deep' && summary.topic === 'general' && summary.tone === 'roast' && !summary.context;
+    if (summary.sky && summary.depth === 'deep' && summary.topic === 'general' && ['direct','roast'].includes(summary.tone) && !banter) {
       if (!fields.foundationCase) fields.foundation += ' 반대 선택의 계기까지.';
       if (fields.turningPoint) fields.turningPoint += ' 전후 각각 세 문장.';
       fields.money += ' 거래 전후 네 문장.';
@@ -392,11 +394,11 @@ export function fieldPlan(summary) {
     const keys = Object.keys(fields);
     const deep = summary.depth === 'deep' && summary.topic === 'general';
     // The four spoken turns share a small allowance. Leave the rest for prose.
-    if (deep && !summary.context && summary.tone === 'roast' && fields.personality) {
+    if (banter && fields.personality) {
       budgets.personality = turnSizes.reduce((sum, n) => sum + n, 0);
     }
     const flexible = keys.filter(k => !budgets[k]);
-    const target = deep ? 5900 : 5500;
+    const target = banter ? 5050 : deep ? 5900 : 5500;
     const fixed = keys.reduce((sum, k) => sum + (budgets[k] ?? 0), 0);
     const typical = Math.max(150, Math.round((target - fixed) / Math.max(1, flexible.length)));
     const scale = Math.min(1, target / (fixed + flexible.length * typical));
@@ -440,7 +442,7 @@ export function review(value, fields, summary) {
   for (const key of Object.keys(fields)) {
     const raw =
       typeof value?.[key] === 'string' ? value[key].trim().replace(/\[\s*높음\s*\]/g, '[보통]') : '';
-    const prose = key === 'personal' ? raw : normalizeClaim(raw, summary.facts)
+    const prose = key === 'personal' ? raw : clarifyStemCount(normalizeClaim(raw, summary.facts), summary.pillars)
       .replace(/(^|[.!?]\s+)두 번째 문단은 반대로 본다\.\s*/g, '$1')
       // Drop a copied notation instruction only at the start of a sentence.
       .replace(/(^|(?<=[.!?。])\s+)(?:명칭은|이름으로는)\s+[가-힣·\s]{1,65}참조(?:하면 됩니다[.]|하되,|하세요[.])\s*/g, '$1').trim();
@@ -615,6 +617,13 @@ export function formatOpening(data, summary) {
     const tag = data.overview.match(/^\[(?:보통|낮음)\]\s*/)?.[0] ?? '';
     let body = data.overview.slice(tag.length);
     if (body.startsWith(probe.hypothesis)) body = body.slice(probe.hypothesis.length).trim();
+    // Only fold a restated subject when both the condition and the metric agree.
+    body = body.replace(/^([^.!?\n]{1,85})가 늘 수 있다는 가설은,?\s+(?=[가-힣])/,
+      (whole, subject) => {
+        const normalized = subject.replace('공동 작업에서', '공동 편집에서').replace('겹칠 때', '겹치면')
+          .replace('되돌아가는', '되돌리는').replace(/빈도$/, '횟수');
+        return normalized === probe.condition + ' ' + probe.metric ? '그 이유는 ' : whole;
+      });
     // A brief paraphrase may repeat the predicted increase. Keep the model's
     // reasons, exceptions, counterexamples and any different comparison.
     const echo = body.match(/^([^.!?\n]{1,74}늘(?:어날)? 수 있습니다\.)\s+(?=[가-힣])/);

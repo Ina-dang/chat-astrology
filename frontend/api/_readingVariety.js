@@ -264,15 +264,16 @@ export function narrative(summary) {
 
 // Give chapters their own settings so that one motif doesn't become a fictitious biography.
 const exchanges = [
-  ['취미 수업에서 낯선 피드백을 들을 때', '수정 환영한다더니 벌써 원본으로 복구'],
-  ['새 운동을 배울 때', '살살 한다더니 전적부터 기록'],
-  ['보드게임 규칙을 익힐 때', '대충 놀자더니 진 뒤에만 설명서 정독'],
-  ['노래방에서 첫 곡을 고를 때', '한 곡만 부른다더니 예약 목록 독점'],
-  ['방 탈출 도중 힌트를 받을 때', '혼자 풀었다더니 힌트 세 장이 주머니에'],
+  ['취미 수업에서 낯선 피드백을 들을 때', '나 피드백 진짜 잘 받아.', '수정본 지우고 원본 복구'],
+  ['새 운동을 배울 때', '난 승패에 연연 안 해.', '폰에 상대별 승률표'],
+  ['보드게임 규칙을 익힐 때', '우리 그냥 대충 놀자.', '지자마자 규칙집 정독'],
+  ['노래방에서 첫 곡을 고를 때', '난 딱 한 곡만 할게.', '예약창에 네 노래만 여섯 곡'],
+  ['방 탈출 도중 힌트를 받을 때', '이거 나 혼자 풀었어.', '네 주머니에 힌트 세 장'],
 ];
 
 export function dialogueScene(summary) {
-  return exchanges[sceneIndex(summary, 'personality', exchanges.length)].join(' / ');
+  const [scene, claim, proof] = exchanges[sceneIndex(summary, 'personality', exchanges.length)];
+  return {scene, claim, proof};
 }
 
 export function chapterSettings(summary) {
