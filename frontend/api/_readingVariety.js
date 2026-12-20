@@ -1,7 +1,11 @@
 // Long copied passages are content omissions. A shared term or the same tone is not.
 const normalize = (text) => text.normalize('NFC')
   .replace(/\[(?:보통|낮음)\]/g, '')
+  .replace(/(?<=\d)\.(?=\d)/g, '점')
   .replace(/[^\p{L}\p{N}]/gu, '');
+
+// These edits can reverse advice even when most five-character sequences match.
+const qualifiers = (text) => (text.match(/\d+(?:\.\d+)?|않|없|못|금지|하지\s*마|아니|안\s+|이상|이하|미만|초과|반면|대신|다만|전에는|후에는/g) ?? []).join('|');
 
 function fingerprint(text) {
   const value = normalize(text);
@@ -15,14 +19,16 @@ export function repeatedPassages() {
   return (text) => {
     const current = fingerprint(text);
     if (current.size < 40) return false;
-    for (const other of previous) {
+    const limits = qualifiers(text);
+    for (const { grams: other, limits: prior } of previous) {
+      if (prior !== limits) continue;
       const larger = Math.max(current.size, other.size);
       if (Math.min(current.size, other.size) < larger * 0.8) continue;
       let shared = 0;
       for (const gram of current) if (other.has(gram)) shared++;
       if (shared / larger >= 0.8) return true;
     }
-    previous.push(current);
+    previous.push({ grams: current, limits });
     return false;
   };
 }
@@ -40,6 +46,16 @@ function adviceKey(text) {
     .replace(/(?:확인해|점검해|살펴)(?:보세요|보십시오|보기)$/g, '점검하기');
 }
 
+function conclusionKey(text) {
+  if (/않|없|못|아니|반면|대신|다만|금지/.test(text)) return text;
+  return text
+    .replace(/^(?:다시말하면|다시말해|요컨대|즉|정리하자면|한마디로)/, '')
+    .replace(/(?:결정하기전에|결정을내리기전에)/g, '결정전에')
+    .replace(/(?:먼저|우선)(?=정하|정해|확인|살펴|비교|기록)/g, '먼저')
+    .replace(/(?:하는편이좋습니다|하는게좋습니다|하는것이좋습니다|하는게좋아요)$/, '하는편이좋다')
+    .replace(/(?:할필요가있습니다|할필요가있어요)$/, '할필요가있다');
+}
+
 // Keep the first complete observation. Do not remove matching fragments inside a paragraph.
 export function distinctSentences(text, seen) {
   if (!text) return text;
@@ -48,12 +64,14 @@ export function distinctSentences(text, seen) {
   const added = new Set();
   for (const part of parts) {
     // Fold equivalent polite endings only. Keep numbers and negation intact.
-    const original = normalize(part.replace(/^\s*\d+[.)]\s*/, ''));
-    const key = adviceKey(original
+    const original = normalize(part.replace(/^\s*\d+[.)]\s+/, ''));
+    const key = adviceKey(conclusionKey(original)
       .replace(/(?:해보세요|해보십시오|해보시기바랍니다)$/, '해보기')
       .replace(/(?:합니다|해요)$/, '하다'));
-    if (original.length >= 22 && (seen.has(key) || added.has(key))) continue;
-    if (original.length >= 22) added.add(key);
+    if (original.length >= 22 || key.length >= 15 && /기록하기|점검하기|하는편이좋다/.test(key)) {
+      if (seen.has(key) || added.has(key)) continue;
+      added.add(key);
+    }
     kept.push(part);
   }
   if (!kept.length) return '';
@@ -116,10 +134,33 @@ const props = {
   편인: ['책갈피 뒤에 숨은 메모', '한 칸 비어 있는 퍼즐', '사진 구석의 낯선 그림자'],
 };
 
+// Choose a different dilemma for each monthly sign. Concrete changes make the
+// comparison testable without presenting a made-up event as the reader's past.
+const dilemmas = {
+  비견: ['둘이 찍은 사진 중 한 장만 전시할 때', '릴레이 순서가 바뀔 때', '나란히 만든 두 메뉴를 한 접시에 내야 할 때', '두 안무를 한 무대에 합칠 때'],
+  겁재: ['같이 딴 상품권이 한 장만 올 때', '조별 발표자가 한 명으로 줄 때', '공동 구매 배송비가 두 배가 될 때', '공용 작업실 열쇠가 하나뿐일 때'],
+  식신: ['반죽을 맡겼더니 빵의 모양이 달라질 때', '도자기를 구울 가마가 절반만 빌 때', '텃밭에 물을 주는 횟수를 줄일 때', '처음 만든 의자를 어린이도 쓰게 될 때'],
+  상관: ['공연 직전 대사가 바뀔 때', '동네 게시판에 익명 글이 허용될 때', '오래된 축제에서 새 진행 순서를 시험할 때', '관객이 직접 결말을 고르게 될 때'],
+  편재: ['빈 가게에 하루만 장터가 열릴 때', '두 작가의 협업 제안이 겹칠 때', '전시 직전에 더 큰 공간을 제안받을 때', '공동 판매에 새 참가자가 들어올 때'],
+  정재: ['한 달치 재료를 살 공간이 줄 때', '단골 할인에 최소 주문량이 붙을 때', '정기 모임 회비가 오를 때', '대여 기간이 하루 짧아질 때'],
+  편관: ['등산로 한쪽이 막혔을 때', '비가 와서 야외 공연을 옮길 때', '출발 직전 인솔자가 빠질 때', '행사 시작 전에 조명이 꺼질 때'],
+  정관: ['신청 마감 직후 빈자리가 생길 때', '투표 결과가 동점일 때', '다음 진행자가 정해지지 않았을 때', '대기 명단에 중복 신청이 발견될 때'],
+  편인: ['지도에 없는 골목이 열릴 때', '수수께끼의 단서 하나가 사라질 때', '사진 복원 중 다른 날짜를 발견할 때', '예상과 반대인 실험 기록을 찾을 때'],
+  정인: ['도서관 낭독회에 처음 온 사람이 질문할 때', '배운 기술을 그림으로만 전해야 할 때', '설명 시간을 절반으로 줄일 때', '함께 공부하던 사람이 가르치는 역할을 맡을 때'],
+};
+
+const punchlines = [
+  '말로는 만장일치, 실제로는 혼자 투표한 모순',
+  '자기 편의에만 적용되는 예외 조항',
+  '본인이 만든 문제를 해결하고 스스로에게 주는 상장',
+  '아무도 시키지 않은 일의 공로를 청구하는 장면',
+  '변명을 접수했다가 증거 때문에 바로 반려하는 장면',
+];
+
 const voices = {
   direct: {
     opening: '대가가 눈에 보이는 동작으로 곧장 시작한다. 짧은 평서문 뒤에 그 선택을 한 이유를 짚는다.',
-    ending: '손해의 이름부터 꺼내고 오늘 멈출 행동을 한 문장으로 못 박는다.',
+    ending: '도입에서 갈린 두 선택 중 무엇을 먼저 놓을지 날카로운 한 문장으로. 손해·즉답 같은 상투어 금지.',
     personality: '표정과 속마음이 갈리는 순간을 짧은 혼잣말로 잡고 그 대가를 바로 말한다.',
     comparison: '통하는 조건과 역효과가 나는 조건을 대조한 뒤 무엇을 멈출지 짚는다.',
     guidance: '지금 멈출 행동 하나와 바로 대신할 행동 하나를 제안한다.',
@@ -140,9 +181,9 @@ const voices = {
   },
   roast: {
     opening: '그럴듯한 변명을 한마디 인용하자마자 물건에 남은 증거로 반박한다. 그 고집 때문에 남이 치른 대가까지 짚는다.',
-    ending: '도입의 물건이 주인을 고발하는 농담 한 방. 뻔뻔한 행동에 웃긴 별명을 붙여 한 문장으로 끝낸다.',
+    ending: '도입의 행동을 한 문장짜리 농담으로 뒤집는다. 마지막 단어에 반전을 넣고 해설은 뺀다.',
     personality: '가상 상황극. 입으로 자랑하는 장점과 손이 저지른 정반대의 행동을 대사 두 마디로 붙인다. 무대 지시와 해설 금지.',
-    balance: '괜찮은 척 지킨 체면의 값이 누구에게 청구되는지 영수증처럼 까발린다. 웃기는 마지막 한마디로 끊는다.',
+    balance: '실수를 정당화하다 스스로 들키는 순간을 찌른다.',
     comparison: '본인이 붙인 멋있는 이름과 옆에서 보이는 행동을 대조한다. 그 장점이 진짜로 통하는 반례도 한 줄 덧붙인다.',
     guidance: '자기합리화에 쓸 시간을 줄이는 우스꽝스럽지만 해 볼 만한 규칙 하나를 제안한다.',
   },
@@ -156,8 +197,10 @@ export function narrative(summary) {
   const objective = summary.tone === 'objective';
   const prop = props[main]?.[sceneIndex(summary, 'opening', 3)];
   const scene = general ? opening + (prop && !objective ? ' · ' + prop : '') : '선택한 주제 안에서 ' + yearFocus({ god: main }).title;
+  const roast = summary.tone === 'roast';
   return {
     ...voice,
+    ...(roast ? { balance: voice.balance + ' 소재 · ' + punchlines[sceneIndex(summary, 'excuse', punchlines.length)] } : {}),
     opening: voice.opening + ' 소재는 ‘' + scene + '’. ' +
       (objective ? '현장 묘사는 생략하고 두 선택을 관찰 변수로 바꾼다.' : '문구를 복사하지 말고 구체적인 가상 장면을 만든다.'),
     ending: voice.ending + ' 도입과 같은 ' + (main ?? '선택') + ' 주제. 첫마디를 옮기지 말고 독립된 일상어로 쓴다.',
@@ -167,14 +210,13 @@ export function narrative(summary) {
 // Give chapters their own settings so that one motif doesn't become a fictitious biography.
 export function chapterSettings(summary) {
   if (summary.topic !== 'general') return {};
+  const main = summary.pillars?.[1]?.hidden?.[0]?.[1];
   const settings = {
-    strengths: ['처음 온 사람을 맞이할 때', '동아리에서 도구가 부족할 때', '친구에게 새 기술을 가르칠 때'],
-    balance: ['공동 주방에서 뒷정리를 나눌 때', '한정된 자리를 배정할 때', '여럿이 저녁 메뉴를 고를 때'],
-    personality: ['취미 수업에서 낯선 피드백을 들을 때', '새 운동을 배울 때', '보드게임 규칙을 익힐 때'],
+    strengths: ['처음 온 사람을 맞이할 때', '동아리에서 도구가 부족할 때', '친구에게 새 기술을 가르칠 때', '분실물 주인을 찾을 때', '이삿짐 상자에 표시를 남길 때'],
+    balance: ['공동 주방에서 뒷정리를 나눌 때', '한정된 자리를 배정할 때', '여럿이 저녁 메뉴를 고를 때', '같이 쓸 우산을 고를 때', '늦은 친구를 기다릴 때'],
+    personality: ['취미 수업에서 낯선 피드백을 들을 때', '새 운동을 배울 때', '보드게임 규칙을 익힐 때', '노래방에서 첫 곡을 고를 때', '방 탈출 도중 힌트를 받을 때'],
     comparison: ['책을 빌려주고 돌려받을 때', '오래 미뤄 둔 물건을 처분할 때', '같이 산 물건을 나눠 쓸 때'],
-    turningPoint: ['같이 준비하던 여행의 일정이 하루 줄었을 때', '연습 중이던 합주에 새 사람이 들어올 때', '모임 장소를 갑자기 바꿔야 할 때',
-      '텃밭을 같이 돌보던 사람이 한 달간 자리를 비울 때', '벼룩시장 마감이 한 시간 빨라졌을 때', '소풍 당일 갑자기 비가 올 때',
-      '함께 만들던 영상의 상영 시간이 절반이 될 때', '동네 달리기 모임에 초보자가 합류할 때', '예약한 연습실의 크기가 절반으로 줄었을 때'],
+    turningPoint: dilemmas[main] ?? ['같이 준비하던 여행의 일정이 하루 줄었을 때', '모임 장소를 갑자기 바꿔야 할 때'],
     money: ['시간과 재료비가 드는 부탁', '유료 구독의 실제 사용 횟수', '중고 물품의 수리비와 교체비'],
     love: ['연락이 늦었을 때', '보고 싶은 공연이 다를 때', '혼자 쉴 시간이 필요할 때'],
     guidance: ['새로운 아침 습관', '알림을 확인하는 시간', '낯선 일을 배울 때의 연습 방식'],

@@ -49,9 +49,22 @@ test('varies life scenes across pillars even for one day master, independently o
     expect(chapterSettings({ ...chart, context: { work: 'private' }, tone: 'roast' })).toEqual(settings);
     const voice = narrative({ ...chart, tone: 'roast' });
     expect(voice.opening).toMatch(/지도|내비게이션|주차/);
-    expect(voice.balance).toContain('영수증');
+    expect(voice.balance).toContain('스스로 들키는 순간');
   }
   expect(scenarios.size).toBeGreaterThan(3);
+});
+
+test('uses distinct monthly dilemmas and rotates satire without consulting personal input', () => {
+  const stories = new Set();
+  const jokes = new Set();
+  for (const [i, god] of '비견 겁재 식신 상관 편재 정재 편관 정관 편인 정인'.split(' ').entries()) {
+    const summary = { topic: 'general', tone: 'roast', pillars: [{}, { hidden: [['갑', god]], hanja: '甲' + i }, {}] };
+    stories.add(chapterSettings(summary).turningPoint);
+    jokes.add(narrative(summary).balance);
+    expect(narrative({ ...summary, context: { question: '비밀' } })).toEqual(narrative(summary));
+  }
+  expect(stories.size).toBe(10);
+  expect(jokes.size).toBeGreaterThan(2);
 });
 
 test('separates bundled links by their actual pillars and keeps marker confidence conservative', () => {
@@ -199,6 +212,7 @@ test('uses three real life stages and excludes future and baseline duplicates', 
   const slots = ['성장기', '청년기', '기준 연도', '가까운 미래', '중년기', '후년기'].map((stage, i) =>
     ({ stage, god: i < 4 ? '정재' : '비견', label: String(1990 + 10 * i), links: [] }));
   const chart = { slots, depth: 'deep', topic: 'general', markerNames: [] };
+  expect(new Set(slots.map((_, i) => fieldPlan(chart)['time' + i])).size).toBe(slots.length);
   expect(arcStages(chart)).toEqual([slots[0], slots[4], slots[5]]);
   expect(fieldPlan(chart).lifeArc).toContain('성장기 정재 → 중년기 비견 → 후년기 비견');
   expect(sourceIssue('lifeArc', '성장기에는 비견', chart)).toBeTruthy();
@@ -206,6 +220,20 @@ test('uses three real life stages and excludes future and baseline duplicates', 
   expect(sourceIssue('lifeArc', '2011년부터', chart)).toBeTruthy();
   expect(arcStages({ ...chart, slots: slots.slice(0, 2) })).toEqual([]);
   expect(fieldPlan({ ...chart, topic: 'study' }).lifeArc).toBeUndefined();
+});
+test('removes restated conclusions locally but protects amounts, negative clauses and a new example', () => {
+  const sample = {
+    overview: '결정하기 전에 두 사람의 일정을 우선 확인하는 편이 좋습니다.',
+    balance: '다시 말해, 결정을 내리기 전에 두 사람의 일정을 먼저 확인하는 게 좋습니다. 대관료가 달라지는지 살펴보세요.',
+    money: '모임 장소를 빌리기 전에 한 사람당 1.5만 원의 비용을 확인해 보세요.',
+    love: '모임 장소를 빌리기 전에 한 사람당 15만 원의 비용을 확인해 보세요.',
+  };
+  expect(review(sample, sample, {}).clean).toEqual({ ...sample, balance: '대관료가 달라지는지 살펴보세요.' });
+  const check = repeatedPassages();
+  const text = '약속을 잡을 때는 이동 시간이 30분 이상 걸리는지, 시간을 바꿀 수 있는지 확인하세요. 가능하면 늦기 전에 상대에게 먼저 알려 주는 게 좋습니다.';
+  expect(check(text)).toBe(false);
+  expect(check(text.replace('30분', '10분'))).toBe(false);
+  expect(check(text.replace('있는지', '없는지'))).toBe(false);
 });
 test('catches a copied year with a new introduction without penalizing a shared technical term', () => {
   const check = repeatedPassages();
