@@ -27,7 +27,7 @@ function aspectIssue(key, text, sky) {
     return label + '만 설명하고 두 대상 이름과 각도명을 본문에 모두 명시';
 }
 const chapters = {
-  careerOther: '직업 · 두 번째 분야', careerTrial: '직업 · 비교 실험',
+  careerOther: '직업 · 두 번째 분야',
   overview: '전체 흐름', strengths: '강점', balance: '약점', guidance: '생활 조언', verdict: '핵심 한마디',
   comparison: '관점과 이견', limitation: '해석의 한계', career: '직업', money: '재물', love: '관계',
   personality: '성격', structureReading: '원국과 신살', balanceReading: '기운의 균형',

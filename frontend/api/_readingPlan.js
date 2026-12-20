@@ -1,6 +1,6 @@
 import { matchingPositions, skySections, sourceIssue, yearClaim } from './_readingChecks.js';
 import { chapterSettings, distinctSentences, narrative, repeatedPassages, yearFocus } from './_readingVariety.js';
-import { careerFields, careerScenes } from './_careerScenes.js';
+import { careerFields, careerScenes, trialQuestion } from './_careerScenes.js';
 
 const stems = '甲乙丙丁戊己庚辛壬癸',
   branches = '子丑寅卯辰巳午未申酉戌亥';
@@ -136,7 +136,7 @@ export function fieldPlan(summary) {
   if (summary.topic === 'career') {
     const work = careerFields(summary);
     if (!isLong(summary.depth)) {
-      for (const key of ['career', 'careerOther', 'careerTrial']) {
+      for (const key of ['career', 'careerOther']) {
         if (work[key]) work[key] += ' · ' + (summary.depth === 'summary' ? '한 문장' : '두 문장') + '으로 압축';
       }
     }
@@ -207,7 +207,7 @@ export function fieldPlan(summary) {
   });
   if (isLong(summary.depth)) {
     const budgets = { verdict: 60, limitation: 140, structureReading: 360, balanceReading: 220 };
-    if (fields.careerOther) Object.assign(budgets, { career: 180, careerOther: 180, careerTrial: 110 });
+    if (fields.careerOther) Object.assign(budgets, { career: 210, careerOther: 210 });
     summary.years?.forEach((_, i) => { budgets[annualKey(i)] = i ? 160 : 230; });
     if (summary.sky) {
       budgets.cross = 290;
@@ -225,9 +225,7 @@ export function fieldPlan(summary) {
 export function shape(fields) {
   return {
     type: 'object',
-    properties: Object.fromEntries(
-      Object.entries(fields).map(([key, description]) => [key, { type: 'string', description }]),
-    ),
+    properties: Object.fromEntries(Object.keys(fields).map(key => [key, { type: 'string' }])),
     required: Object.keys(fields),
     additionalProperties: false,
   };
@@ -372,7 +370,7 @@ function annualFallback(row) {
 
 export function renderReading(reviewed, summary) {
   const data = { ...reviewed.clean };
-  if (data.careerOther || data.careerTrial || data.career) {
+  if (data.careerOther || data.career) {
     const paths = careerScenes(summary);
     if (paths.length) {
       data.career = [
@@ -384,11 +382,10 @@ export function renderReading(reviewed, summary) {
         }),
         ['직접 비교해 보기', '각각 20분씩 해 보세요.',
           ...paths.map(({ title, trial }) => title + ' · ' + trial),
-          data.careerTrial].filter(Boolean).join('\n'),
+          trialQuestion(summary.tone)].join('\n'),
       ].filter(Boolean).join('\n\n');
     }
     delete data.careerOther;
-    delete data.careerTrial;
   }
   if (summary.sky) {
     const parts = [data.cross || '사주와 별자리의 비교 근거가 부족해 이 문단은 제외했어요.'];
@@ -421,7 +418,7 @@ export function renderReading(reviewed, summary) {
     const index = matchingYear(summary, r);
     const annual = index >= 0 ? reviewed.clean[annualKey(index)] : undefined;
     const reading = index < 0 ? data[key] : annual
-      ? '5년 흐름에서 발췌 · ' + annual.split(/(?<=[.!?。])\s+/u)[0]
+      ? '5년 흐름에서 보기 · ' + yearFocus(summary.years[index]).title
       : 'AI 해석 미완료 · 5년 흐름의 계산표와 질문을 참고해 주세요.';
     delete data[key];
     const when = r.label.includes('절입') ? r.label : r.label + '년';

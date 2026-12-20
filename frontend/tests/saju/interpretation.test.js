@@ -137,8 +137,12 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
     expect(result.career).toContain(path.trial);
   }
   expect(sent.text.format.schema.required).not.toContain('careerTitle');
-  for (const key of ['overview', 'verdict', 'career', 'careerOther', 'careerTrial']) {
-    expect(sent.instructions).toContain(sent.text.format.schema.properties[key].description);
+  expect(sent.text.format.schema.required).not.toContain('careerTrial');
+  expect(prompt.structure.symbols).toBeUndefined();
+  for (const path of careerScenes(prompt)) expect(JSON.stringify(sent)).not.toContain(path.trial);
+  for (const key of sent.text.format.schema.required) {
+    expect(sent.text.format.schema.properties[key]).toEqual({ type: 'string' });
+    expect(sent.instructions.split('\n' + key + ' → ')).toHaveLength(2);
   }
   expect(result.careerOther).toBeUndefined();
   expect(result.careerTrial).toBeUndefined();
@@ -149,7 +153,8 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   for (const [i, slot] of prompt.slots.entries()) {
     const linked = prompt.years.some((year) => year.label === slot.label);
     expect(sent.text.format.schema.required.includes('time' + i)).toBe(!linked);
-    expect(lifetime[i].includes('5년 흐름에서 발췌')).toBe(linked);
+    expect(lifetime[i].includes('5년 흐름에서 보기')).toBe(linked);
+    if (linked) expect(Object.keys(slot)).toEqual(['label']);
     expect(lifetime[i]).not.toContain('확인이 필요');
   }
   for (const item of chart.structure.synthesis.items)
@@ -414,7 +419,8 @@ test('budgets all chapters on the first call and repairs only missing evidence e
   const [first, retry] = mock.mock.calls.map(([, opts]) => JSON.parse(opts.body));
   const schema = first.text.format.schema;
   expect(schema.required).toEqual(expect.arrayContaining(['cross', 'personal', 'year_2028', 'year_2031']));
-  for (const key of schema.required) expect(schema.properties[key].description).toMatch(/약 \d+자/);
+  for (const key of schema.required)
+    expect(first.instructions.split('\n').find(line => line.startsWith(key + ' → '))).toMatch(/약 \d+자/);
   expect(retry.text.format.schema.required.sort()).toEqual(['cross', 'year_2027']);
   expect(JSON.parse(retry.input).years.map(y => y.label)).toEqual(['2027']);
   expect(JSON.parse(retry.input).slots).toBeUndefined();
@@ -471,8 +477,8 @@ test.each([cases[20], cases[21], cases[22], cases[23]])(
       expect(data.quality).toMatchObject({ complete: true, attempts: 1, sources: { personal: false } });
       expect(data.yearReading).not.toContain('확인이 필요');
       expect(data.career).toContain('각각 20분');
-      readings.push(JSON.stringify([data.evidence, data.career]));
-      briefs.push(schema.properties.verdict.description);
+      readings.push(JSON.stringify([data.evidence, data.career.split('\n').slice(0, -1)]));
+      briefs.push(sent.instructions.split('\n').find(line => line.startsWith('verdict → ')));
     }
     expect(new Set(briefs).size).toBe(4);
     expect(new Set(readings).size).toBe(1);

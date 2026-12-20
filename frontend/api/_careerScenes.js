@@ -182,7 +182,19 @@ export function careerFields(summary) {
   return {
     career: describe(0),
     careerOther: describe(1),
-    careerTrial: paths.map((x) => x.title + ' 체험은 ' + x.trial).join(' / ') +
-      '. 두 과제는 화면에 이미 있다. 과제를 반복하지 말고 두 결과물에서 비교할 구체적 차이와 스스로 확인할 질문 한 가지를 쓴다.',
   };
+}
+
+// Exercises and their comparison are editorial content, never sent for generation.
+export function trialQuestion(tone) {
+  switch (tone) {
+    case 'objective':
+      return '각 작업에서 막힌 뒤 다시 시도한 횟수와 다음 날 자발적으로 이어 한 시간을 비교해 보세요.';
+    case 'warm':
+      return '시간이 끝났을 때 “조금만 더 해 볼까?” 하는 마음이 든 쪽은 어디였나요?';
+    case 'roast':
+      return '직함은 잠깐 가려 보세요. 박수 쳐 줄 사람이 없어도 내일 또 할 일은 어느 쪽인가요?';
+    default:
+      return '완성도는 잠시 잊고, 막혔을 때 다른 방법을 먼저 찾아본 쪽을 골라 보세요.';
+  }
 }

@@ -73,11 +73,10 @@ function readingInstructions(summary, repair) {
     '주제와 관련된 질문에만 답한다. 연도별 간지와 학설별 용신 판정은 서버가 표시한다. 전체 본문에서 한자, 억부·조후·통관·병약이라는 명칭과 오행의 역할 재판정을 제외하고 실제 의미를 설명한다.',
     '입력된 계산 결과만 근거로 쓴다. 실제 성격·과거·사건·정신상태를 아는 척하거나 의료·투자·법률 판단을 지시하지 않는다.',
     '계산 근거와 [높음] 표시는 서버에서 별도로 조립한다. 모든 중요 해석에는 [보통] 또는 [낮음]만 붙인다. 명리 안에서 여러 단서가 겹치는 해석은 보통, 약한 가설은 낮음이다. 행동은 가설로 표현한다. 과학적 확률이 아니다.',
-    '성격, 미래, 행동 가설은 높음 금지. 신살이나 귀문후보로 성향·재물·사건을 추론하지 말고 structureReading에서만 [낮음]으로 적는다. structure.synthesis는 관점들을 종합한 서비스 판단으로 choices의 개별 역할보다 우선한다. visibleElements는 겉글자 개수일 뿐이다. 각 기둥 hiddenElements에는 지장간 오행이 순서대로 있다. 오행의 결핍·부재를 단정하거나 겉 개수로 힘을 추론하지 마라. 투간은 화살표 오른쪽의 천간만 세고 같은 도착점을 중복 계산하지 마라. 세운의 links는 원국과의 관계이고 cycle은 대운과의 관계다. 어떤 기둥 또는 대운과의 관계인지 구분하라.',
+    '신살은 structureReading에서만 [낮음]으로 설명하고 성향·재물·사건을 추론하지 않는다. 균형은 structure.synthesis를 따른다. visibleElements는 겉글자 수, hiddenElements는 지장간 오행이다. 겉 개수로 결핍이나 힘을 판단하지 않는다. 투간은 화살표 오른쪽 천간을 중복 없이 센다. 세운의 links는 원국과의 관계, cycle은 대운과의 관계다.',
     '도입의 소재는 overview와 verdict에서만 사용한다. 다른 장은 각각 별개의 가상 사례다. 직업 장의 예시를 다른 장에서 직업이나 취미로 가정하지 않는다. overview에서 일간과 월지 본기의 관계를 쉽게 한 번 설명한다. 시주 미상이면 세 기둥에서 확인된 범위만 다룬다. 통근은 지지에서만 읽고 hidden은 지장간과 십성의 쌍이다.',
-    'strengths는 일상에서 강점이 드러나는 순간 최대 3개, balance는 실수하기 직전 보이는 행동과 그 대가 최대 3개. 매번 다른 사건을 써라. 명리 근거, 행동 예, 한마디로 같은 양식 제목을 붙이지 않는다.',
     'time 뒤 숫자는 slots의 원래 인덱스다. 응답 양식에서 요청한 시기만 설명한다. 연도별 해석과 겹치는 시기는 서버에서 연결한다. 각 나이는 출생 연도와의 차이다. 미성년 시기에는 학교와 가정의 경험만 다룬다.',
-    'comparison은 전통 구조와 현대적 행동 가설의 차이와 더 일관된 근거를 설명한다. 판단이 유보된 항목은 확정하지 않는다. 신살은 낮은 근거의 보조 단서다. 확인할 수 없는 속설과 허구의 인용을 배제한다.',
+    '판단이 유보된 항목은 확정하지 않는다. 속설과 허구의 인용을 배제한다.',
     '실천 순서와 구체적인 결정 기준은 ' + (summary.context ? 'personal' : 'guidance') +
       ' 한 곳에서만 제시한다. 나머지 항목은 성향과 가설을 확인할 관찰 예시로 제한한다. 운세만으로 결정을 특정 시기로 미루지 않는다. 기회가 먼저 올 때와 준비가 필요할 때를 구분한다. verdict는 상투적인 경고로 시작하지 않는다.',
     'limitation은 전통 해석의 한계. 시주가 없으면 그 영향, 대운이 없으면 필요한 정보를 명시한다.',
@@ -85,6 +84,35 @@ function readingInstructions(summary, repair) {
       ? 'repair에 지정된 항목만 수정한다. 개별 항목의 설명을 따르고 전체 해석을 다시 쓰지 않는다.'
       : '모든 항목을 합해 한글 약 ' + lengths[summary.depth] + ' 분량을 목표로 한다.',
   ].join(' ');
+}
+
+// The UI keeps the full chart. The model only needs facts used by the requested fields.
+function promptFacts(summary, requested, repair) {
+  const { structure, sky, years, slots, context, months } = summary;
+  const keys = Object.keys(requested);
+  const timeline = !repair || requested.personal || keys.some(k => /^time\d+$/.test(k));
+  const useSky = keys.some(k => k === 'cross' || k.startsWith('sky'));
+  const period = ({ label, god, branchGod, gan, age, links, cycle }) =>
+    ({ label, god, branchGod, gan, age, links, cycle });
+  return {
+    topic: summary.topic, tone: summary.tone, depth: summary.depth, year: summary.year,
+    dayMaster: summary.dayMaster, timeKnown: summary.timeKnown, pillars: summary.pillars,
+    visibleElements: summary.visibleElements, onlyInHiddenStems: summary.onlyInHiddenStems,
+    direction: summary.direction,
+    markerNames: requested.structureReading ? summary.markerNames : undefined,
+    structure: {
+      strength: structure.strength, pattern: structure.pattern, relations: structure.relations,
+      indicators: structure.indicators, visible: structure.visible, climate: structure.climate,
+      synthesis: structure.synthesis,
+    },
+    years: years.filter(row => timeline || requested['year_' + row.label] ||
+      (row.label === summary.year && keys.some(k => k.startsWith('skyTurn')))).map(period),
+    slots: timeline ? slots.map((row, i) => requested['time' + i]
+      ? { ...period(row), stage: row.stage } : { label: row.label }) : undefined,
+    months: timeline ? months?.map(period) : undefined,
+    sky: useSky ? { ...sky, angles: sky.angles.slice(0, 1), turns: sky.turns.slice(0, 2) } : undefined,
+    context: requested.personal ? context : undefined,
+  };
 }
 
 function extractOutputText(response) {
@@ -250,7 +278,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: '41.1' });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 43 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -283,42 +311,20 @@ export default async function handler(req, res) {
     const generate = async (selection, issues) => {
       const { fields: requested, repair, restore } = providerFields(selection, chartSummary, issues);
       const long = isLong(depth);
-      const useContext = Boolean(requested.personal);
-      const useSky = Object.keys(requested).some((key) => key === 'cross' || key.startsWith('sky'));
-      const prompt = {
-        ...chartSummary,
-        sky: useSky ? { ...sky, angles: sky.angles.slice(0, 1), turns: sky.turns.slice(0, 2) } : undefined,
-        context: useContext ? chartSummary.context : undefined,
-      };
-      // A failed chapter gets just its source material. Keep original slot indices intact.
-      if (repair && !useContext) {
-        const keys = Object.keys(requested);
-        const needsTimeline = keys.some(k => /^time\d+$/.test(k));
-        if (!needsTimeline) {
-          delete prompt.slots;
-          delete prompt.months;
-          prompt.years = prompt.years.filter(row => requested['year_' + row.label] ||
-            (row.label === prompt.year && keys.some(k => k.startsWith('skyTurn'))));
-        }
-      }
+      const prompt = promptFacts(chartSummary, requested, repair);
       const instructions =
         readingInstructions(prompt, repair) +
-        (useSky
+        (prompt.sky
           ? ' 별자리 근거는 cross와 sky로 시작하는 항목에서만 활용한다. cross에서 사주와 점성술을 나란히 비교한다. 상승점과 중천은 점성술에만 속한다. 날짜는 서버가 표시하니 쓰지 않는다. changed에 있는 항목이나 누락된 하우스는 추측하지 않는다.'
           : '') +
-        (useContext
+        (prompt.context
           ? ' personal에서만 사용자가 밝힌 조건과 질문에 답한다. 다른 항목에는 context가 없다고 가정하고 직종·지역·금액·계획을 인용하거나 추측하지 않는다.'
           : '') +
         (long
           ? ' 항목별 예상 글자 수를 참고하되 반복으로 채우지 않는다. 용어를 처음 쓸 때 쉬운 말로 풀고 각 장에서 다른 사례를 든다. structureReading은 markerNames 전부와 해당하는 삼형을 담는다. year_ 뒤의 연도와 label이 같은 자료만 사용한다. 연도와 간지는 본문에 넣지 않는다.'
           : '') +
         ' 다음은 이번 원고의 필수 장면과 작성 지시다. 그대로 인용하지 말고 각 항목에 반영하라. ' +
-        Object.entries(requested)
-          .filter(([k]) => !/^time\d+$/.test(k))
-          .map(([k, brief]) => k + ' → ' + brief).join(' / ') +
-        (requested.careerTrial
-          ? ' 직업명과 체험 과제는 서버가 표시한다. 지정된 직업 하나에만 집중하고 careerTrial에는 비교 기준과 질문만 쓴다. 시간과 과제는 반복하지 않는다.'
-          : '');
+        Object.entries(requested).map(([k, brief]) => '\n' + k + ' → ' + brief).join('');
       attempts++;
       const openaiResponse = await fetch('https://api.openai.com/v1/responses', {
         method: 'POST',

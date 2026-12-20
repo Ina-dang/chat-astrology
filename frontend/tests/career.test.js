@@ -24,7 +24,7 @@ test('each of 100 monthly combinations gives two different work settings, includ
       for (const p of careerScenes(chart)) {
         titles.add(p.title);
         trials.add(p.trial);
-        expect(careerFields(chart).careerTrial).toContain(p.trial);
+        expect(JSON.stringify(careerFields(chart))).not.toContain(p.trial);
       }
     }
     expect(careerScenes({ ...chart, context: { work: '비공개' }, tone: 'roast' })).toEqual(careerScenes(chart));
@@ -61,7 +61,7 @@ test.each([['general', 'deep'], ['career', 'summary'], ['career', 'basic'], ['ca
   };
   const fields = fieldPlan(summary);
   expect(fields.careerOther).toContain(careerScenes(summary)[1].domain);
-  const clean = { career: '직업 예시 A', careerOther: '직업 예시 B', careerTrial: '연습 과제' };
+  const clean = { career: '직업 예시 A', careerOther: '직업 예시 B' };
   const result = renderReading({ clean }, summary);
   for (const part of Object.values(clean)) expect(result.career).toContain(part);
   expect(result.careerOther).toBeUndefined();
@@ -69,5 +69,5 @@ test.each([['general', 'deep'], ['career', 'summary'], ['career', 'basic'], ['ca
   expect(result.careerTitle).toBeUndefined();
   expect(result.careerOtherTitle).toBeUndefined();
   expect(result.career).toContain('각각 20분');
-  for (const p of careerScenes(summary)) expect(result.career).toContain(p.title + ' · ' + p.trial);
+  for (const p of careerScenes(summary)) expect(result.career.split(p.title + ' · ' + p.trial)).toHaveLength(2);
 });
