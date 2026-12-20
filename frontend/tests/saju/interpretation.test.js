@@ -109,7 +109,7 @@ test.each(assessment)('limits prompt size and protects chapter coverage for $ton
     'foundation','foundationCase','turningPoint','structureReading','balanceReading','career','careerOther','money','love',
   ]));
   if (input.tone === 'roast') {
-    for (const cue of ['친구 반말','네 줄','동료의 매운 한마디','일을 키운 모순','실제 잃은 걸','네 문자','인격·외모','내 허세만','각자 한마디만'])
+    for (const cue of ['친구 반말','친구 답 한마디만','동료의 매운 한마디','일을 키운 모순','실제 잃은 걸','네 문자','인격·외모','직전 핑계'])
       expect(instructions).toContain(cue);
   } else expect(instructions).not.toMatch(/ROAST|동료의 매운 한마디|네 문자/);
   expect(res.body.data.quality).toMatchObject({firstComplete:true,annual:{written:5}});
@@ -165,8 +165,8 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   const sizes = [...sent.instructions.matchAll(/ (\d+)자$/gm)].map(m => Number(m[1]));
   expect(sizes).toHaveLength(sent.text.format.schema.required.length);
   expect(sizes.reduce((a, b) => a + b)).toBeLessThanOrEqual(6000);
-  const dialogue = sent.text.format.schema.required.includes('myBoast');
-  expect(sizes.filter(n => n <= 40)).toEqual(dialogue ? [18,28,14,24] : []);
+  const dialogue = sent.text.format.schema.required.includes('friendRetort');
+  expect(sizes.filter(n => n <= 40)).toEqual(dialogue ? [28] : []);
   expect(sent.instructions).toContain(chart.dayMaster.name + chart.dayMaster.element + ' 일간 · 월지 본기 ' +
     chart.pillars[1].tenGodBranches[0]);
   const formation = chart.structure.formations[0];
@@ -585,7 +585,8 @@ test.each([cases[20], cases[21], cases[22], cases[23]])(
         expect(data.overview).toContain(metric + '가 늘 수 있습니다.');
       }
       if (tone === 'roast') {
-        expect(schema.required).toEqual(expect.arrayContaining(['myBoast','friendEvidence','myExcuse','friendRetort']));
+        expect(schema.required).toContain('friendRetort');
+        expect(schema.required).not.toContain('myExcuse');
         expect(data.personality.split('\n')).toHaveLength(4);
       }
       expect(schema.required.filter(k => k.startsWith('year_'))).toEqual(

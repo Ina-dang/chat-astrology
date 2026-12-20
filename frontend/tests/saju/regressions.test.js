@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { calculateSaju } from '../../api/_tools.js';
 import { aspectScene, fieldPlan, formatOpening, prepareDisplay, providerFields, review } from '../../api/_readingPlan.js';
 import { chartFacts } from '../../api/_readingFacts.js';
+import { dialogueScene } from '../../api/_readingVariety.js';
 
 const chart = calculateSaju({ calendarType: 'solar', birth: '1988-06-19', birthTime: '14:30', timeUnknown: false });
 const summary = {
@@ -32,12 +33,29 @@ test('bundles four spoken lines and targets missing or duplicated dialogue witho
   const fields = {personality:'장면'};
   const wire = providerFields(fields, s, {personality:'대사 누락'});
   expect(Object.keys(wire.repair)).toEqual(Object.keys(wire.fields));
-  expect(wire.fields.myBoast).toMatch(/내 허세만 “[^”]+[.]”/);
-  expect(wire.fields.friendEvidence).toMatch(/^친구의 반문 \//);
-  const lines = { myBoast:'나: “나 빠르지?” [보통]', friendEvidence:'친구: 아직 첫 장인데?', myExcuse:'뜸을 들였어.', friendRetort:'빠른 건 말뿐이네. [낮음]' };
-  expect(wire.restore(lines).personality).toBe('“나 빠르지?”\n“아직 첫 장인데?”\n“뜸을 들였어.”\n“빠른 건 말뿐이네.” [낮음]');
-  for (const myExcuse of [undefined, ' ', lines.myBoast])
-    expect(wire.restore({...lines,myExcuse}).personality).toBe('');
+  const scene = dialogueScene(s);
+  expect(Object.keys(wire.fields)).toEqual(['friendRetort']);
+  expect(wire.fields.friendRetort).toContain(scene.consequence);
+  const reply = '빠른 건 말뿐이네.';
+  expect(wire.restore({friendRetort:'친구: “' + reply + '” [낮음]'}).personality)
+    .toBe([...scene.lines,reply].map(line => '“' + line + '”').join('\n') + ' [낮음]');
+  for (const friendRetort of [undefined, ' ', ...scene.lines])
+    expect(wire.restore({friendRetort}).personality).toBe('');
+  expect(providerFields(fields,{...s,context:{work:'private'}}).fields).toEqual(fields);
+});
+
+test('uses the month god for the conflict and the chart for variations, independent of personal context', () => {
+  const setups = new Set();
+  for (const god of '비견 겁재 식신 상관 정재 편재 정관 편관 정인 편인'.split(' ')) {
+    for (const hanja of ['甲子','乙丑','丙寅','丁卯','戊辰','己巳']) {
+      const s = {tone:'roast', pillars:[{}, {hidden:[['기',god]]},{hanja}]};
+      const scene = dialogueScene(s);
+      expect(dialogueScene({...s, context:{work:'private'}})).toEqual(scene);
+      expect(new Set(scene.lines).size).toBe(3);
+      setups.add(scene.lines[0]);
+    }
+  }
+  expect(setups.size).toBe(20);
 });
 
 test('preserves the reason, confidence, and opposite outcomes after folding a repeated hypothesis', () => {

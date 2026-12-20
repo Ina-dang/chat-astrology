@@ -64,7 +64,7 @@ function deepInstructions(s) {
     direct: '직설적 존댓말. 대가부터 짧게, 추상어는 동작으로.',
     warm: '다정한 존댓말. 마음을 헤아리고 부담 적은 행동을 묻는다. 빈 위로 금지.',
     objective: '관찰 보고서. 예측과 반례의 지표·방향 일치. 속마음·대사·비유·명령·가짜 관측치 금지.',
-    roast: 'ROAST 10/10. 끝까지 친구 반말. 행동은 구체적으로, 한 방은 짧게. 같은 놀림 반복·억지 유행어·인격·외모·정체성·취약성 조롱·훈계 금지.',
+    roast: 'ROAST 10/10 친구 반말. 네 말과 실제 결과의 차이로 웃겨. 억지 비유·훈계·인격·외모·정체성·취약성 조롱 금지.',
   }[s.tone];
   return [
     '한국어 사주 종합 ' + (s.tone === 'roast' ? '4500' : '4800') + '자(4000~6000자). 장마다 다른 가상 장면과 발견. 300자 이상은 원인과 결과 두 문단.',
@@ -76,7 +76,6 @@ function deepInstructions(s) {
       ' time은 slots 순서대로 숫자 없이.',
     'years 순서=연도,나이,천간십성,지지십성,대운. 해마다 다른 선택·포기한 대안·결과 세 문장. 숫자·간지 생략.',
     '항목명·지시·제목 복사 금지. limitation 외 각 끝에 한 번 [보통] 또는 [낮음]. 신살과 약한 가설은 [낮음].',
-    ...(s.tone === 'roast' ? ['대화 네 칸은 각자 한마디만. 말끝까지 완성한 구어체. 따옴표·해설 없이 마지막 칸에만 확신 표기.'] : []),
   ].join(' ');
 }
 function readingInstructions(summary, repair) {
@@ -341,7 +340,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 107.1 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 110 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(

@@ -94,10 +94,9 @@ function balanceBasis(structure) {
 }
 
 const annualKey = (index) => index === 0 ? 'yearReading' : 'annual' + index;
-const speakers = ['myBoast','friendEvidence','myExcuse','friendRetort'];
-const turnSizes = [18, 28, 14, 24];
-function restoreDialogue(result) {
-  const turns = speakers.map(key => result[key]);
+const retortSize = 28;
+function restoreDialogue(scene, reply) {
+  const turns = [...scene.lines, reply];
   if (turns.some(line => typeof line !== 'string')) return '';
   const labels = turns.join(' ').match(/\[(보통|낮음)\]/g) ?? [];
   const lines = turns.map(line => line.replace(/\[(보통|낮음)\]/g, '').trim()
@@ -114,20 +113,16 @@ export function providerFields(requested, summary, issues) {
   const dialogue = summary.tone === 'roast' && summary.depth === 'deep' &&
     summary.topic === 'general' && !summary.context && requested.personality;
   const situation = dialogue && dialogueScene(summary);
-  const brief = dialogue && [
-    '상황극 네 줄 / ' + situation.scene + '. 내 허세만 “' + situation.claim + '”',
-    '친구의 반문 / ' + situation.proof,
-    '내 엉뚱한 핑계 한 문장',
-    '친구가 핑계를 곧이곧대로 받아쳐 웃기는 한 문장',
-  ];
-  const rename = (obj) => Object.fromEntries(keys.flatMap(k => dialogue && k === 'personality'
-    ? speakers.map((key,i) => [key, obj === requested ? brief[i] + ' · 약 ' + turnSizes[i] + '자' : obj[k]])
-    : [[wire(k), obj[k]]]));
+  const brief = dialogue && '나/친구/나 “' + situation.lines.join('” “') +
+    '” 친구 답 한마디만. 직전 핑계에 받아쳐 / ' + situation.consequence + ' · 약 ' + retortSize + '자';
+  const rename = (obj) => Object.fromEntries(keys.map(k => dialogue && k === 'personality'
+    ? ['friendRetort', obj === requested ? brief : obj[k]]
+    : [wire(k), obj[k]]));
   return {
     fields: rename(requested),
     repair: issues && rename(issues),
     restore: (result) => Object.fromEntries(keys.map(k => [k, dialogue && k === 'personality'
-      ? restoreDialogue(result) : result[wire(k)]])),
+      ? restoreDialogue(situation, result.friendRetort) : result[wire(k)]])),
   };
 }
 function matchingYear(summary, slot) {
@@ -395,10 +390,10 @@ export function fieldPlan(summary) {
     const deep = summary.depth === 'deep' && summary.topic === 'general';
     // The four spoken turns share a small allowance. Leave the rest for prose.
     if (banter && fields.personality) {
-      budgets.personality = turnSizes.reduce((sum, n) => sum + n, 0);
+      budgets.personality = dialogueScene(summary).lines.join(' ').length + retortSize;
     }
     const flexible = keys.filter(k => !budgets[k]);
-    const target = banter ? 5050 : deep ? 5900 : 5500;
+    const target = banter ? 4700 : deep ? 5900 : 5500;
     const fixed = keys.reduce((sum, k) => sum + (budgets[k] ?? 0), 0);
     const typical = Math.max(150, Math.round((target - fixed) / Math.max(1, flexible.length)));
     const scale = Math.min(1, target / (fixed + flexible.length * typical));
