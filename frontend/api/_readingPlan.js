@@ -4,10 +4,13 @@ import { careerFields, careerScenes, trialQuestion } from './_careerScenes.js';
 
 const stems = '甲乙丙丁戊己庚辛壬癸',
   branches = '子丑寅卯辰巳午未申酉戌亥';
+const glyphs = stems + branches + '冲沖刑';
+const readings = Object.fromEntries(
+  [...glyphs].map((c, i) => [c, '갑을병정무기경신임계자축인묘진사오미신유술해충충형'[i]]),
+);
+const glyphPattern = new RegExp('[' + glyphs + ']+', 'g');
 export function koreanPair(pair) {
-  return (
-    '갑을병정무기경신임계'[stems.indexOf(pair[0])] + '자축인묘진사오미신유술해'[branches.indexOf(pair[1])]
-  );
+  return readings[pair[0]] + readings[pair[1]];
 }
 const rank = (r) =>
   r.links.filter((x) => / 충$| 합$|천간합$|육합$/.test(x)).length * 2 +
@@ -425,14 +428,49 @@ function annualFallback(row) {
     '에 해당하는 경험이 있다면 어떤 선택이 도움이 됐나요?';
 }
 
-export function renderReading(reviewed, summary) {
+// Keep the full labels for source checks. Collapse only standalone headings,
+// never the subject of a sentence such as "금성·토성 사각은 ...".
+function skyParagraph(key, label, body) {
+  if (!body) return label + '\n이 항목의 해석은 확인이 필요합니다.';
+  const name = key === 'skyNode' ? label.split(' · ')[0] : label.split(' · ').at(-1);
+  for (const title of ['「' + name + '」', name]) {
+    if (!body.startsWith(title)) continue;
+    const rest = body.slice(title.length);
+    if (!/^(?:[.:：]\s*|\s+)/.test(rest)) continue;
+    const prose = rest.replace(/^[.:：]?\s*/, '');
+    if (prose.replace(/\[(보통|낮음)\]/g, '').trim()) return label + '\n' + prose;
+  }
+  return label + '\n' + body;
+}
+
+function chartProse(text) {
+  return text.replace(glyphPattern, (group, offset) => {
+    const name = [...group].map(c => readings[c]).join('');
+    // Delimit a single symbol so a particle doesn't make it look like a verb.
+    return group.length === 1 && /[은는이가와과]/.test(text[offset + 1] ?? '') ? '‘' + name + '’' : name;
+  });
+}
+
+function foundationProse(text, month) {
+  if (month?.branch && month.hiddenStems?.[0] && month.hiddenElements?.[0]) {
+    // A branch and its main hidden stem can share an element but have different names.
+    const name = month.branch.name + month.branch.element;
+    const main = month.hiddenStems[0][0] + month.hiddenElements[0];
+    text = text.replace(/월지(?:의)? 본기(?:는|가) ([가-힣][목화토금수])(?=입니다|이다|이고|이며|예요|이에요)/g,
+      (phrase, value) => value === name ? '월지는 ' + name + '이고 그 본기는 ' + main : phrase);
+  }
+  return chartProse(text);
+}
+
+export function renderReading(reviewed, summary, month) {
   const data = { ...reviewed.clean };
+  if (data.foundation) data.foundation = foundationProse(data.foundation, month);
   if (isLong(summary.depth) && !data.foundation && summary.structure?.foundation) {
     data.foundationOnly = true;
     data.foundation = 'AI 해석을 확인할 수 없어 계산 근거만 표시해요.';
   }
   if (data.structureReading)
-    data.structureReading = clarifyStructure(data.structureReading, summary.structure.relations, summary.markerNames);
+    data.structureReading = chartProse(clarifyStructure(data.structureReading, summary.structure.relations, summary.markerNames));
   if (summary.tone === 'roast' && data.personality)
     data.personality = data.personality.replace(/(?:첫|두|세) 번째 (?:줄|문장)의 (?=명분|변명|핑계)/g, '');
   if (data.careerOther || data.career) {
@@ -458,7 +496,7 @@ export function renderReading(reviewed, summary) {
     if (summary.sky.range) parts.push('출생 시각에 따라 달라지는 위치, 각도와 변곡일은 제외했어요.');
     if (isLong(summary.depth)) {
       for (const [key, label] of Object.entries(skySections(summary.sky))) {
-        parts.push(label + '\n' + (data[key] || '이 항목의 해석은 확인이 필요합니다.'));
+        parts.push(skyParagraph(key, label, data[key]));
         delete data[key];
       }
       if (summary.sky.turns.length) parts.push('날짜는 천체가 해당 각도를 이루는 때예요. 실제 사건의 예정일을 뜻하지 않아요.');

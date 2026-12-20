@@ -6,6 +6,31 @@ import { skyFacts } from '../../api/_readingEvidence.js';
 import { skySections, sourceIssue } from '../../api/_readingChecks.js';
 
 const base = { calendarType: 'solar', birth: '2000-01-01', birthTime: '12:00', timeUnknown: false };
+test('distinguishes a monthly branch from its main stem and keeps correct claims intact', () => {
+  const chart = calculateSaju({ ...base, birth: '1988-06-19' });
+  const summary = { slots: [], structure: chart.structure, markerNames: [] };
+  const read = foundation => renderReading(
+    { clean: { foundation, structureReading: '未丑冲과 丑戌刑, 丑戌未 삼형' } }, summary, chart.pillars[1]);
+  expect(chart.structure.foundation[0]).toContain('월지)는 오화, 그 안의 중심 글자(본기)는 정화');
+  expect(read('월지의 본기는 오화입니다.').foundation).toBe('월지는 오화이고 그 본기는 정화입니다.');
+  expect(read('월지 본기는 정화입니다.').foundation).toBe('월지 본기는 정화입니다.');
+  expect(read('월지 본기는 오화가 아닙니다.').foundation).toBe('월지 본기는 오화가 아닙니다.');
+  expect(read('강약').structureReading).toBe('미축충과 축술형, 축술미 삼형');
+});
+
+test('removes only standalone repeated sky headings after validation and preserves the dates', () => {
+  const sky = { positions: ['북교점 사수자리'], node: '진 노드', angles: ['달·태양 대립'],
+    turns: ['2027-01-03 · 목성 → 중천 사각', '2027-02-02 · 금성 → 달 삼각'] };
+  const clean = { cross: '두 관점', skyAngle: '「달·태양 대립」 의견이 갈려요.',
+    skyNode: '북교점 사수자리. 배움을 나눠요.', skyTurn0: '목성 → 중천 사각. 선택을 살펴요.',
+    skyTurn1: '금성 → 달 삼각은 별개의 주제예요.' };
+  const { cross } = renderReading({ clean }, { sky, slots: [], depth: 'deep', structure: calculateSaju(base).structure });
+  expect(cross).toContain('달·태양 대립\n의견이 갈려요.');
+  expect(cross).toContain('북교점 사수자리 · 진 노드\n배움을 나눠요.');
+  expect(cross).toContain(sky.turns[0] + '\n선택을 살펴요.');
+  expect(cross).toContain(clean.skyTurn1);
+  expect(clean.skyAngle).toContain('「달·태양 대립」');
+});
 test('accepts correct dates and catches a wrong annual link, year or cycle', () => {
   const years = [{ label: '2032', gan: '壬子', cycle: '乙卯 대운', links: ['일주 子午 충'] }];
   const check = (yearReading) => review({ yearReading }, { yearReading: '각 해' }, { years }).issues;

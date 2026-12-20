@@ -36,7 +36,7 @@ test('keeps a missing hour out of cycle claims and offers a three-pillar alterna
 
 test('explains the seasonal decision and refuses unsupported transformations', () => {
   const { structure } = calculateSaju({ calendarType: 'solar', birth: '1984-05-16', timeUnknown: true });
-  expect(structure.foundation.join(' ')).toMatch(/중심은 . 기운.*뿌리.*시주가 없어/);
+  expect(structure.foundation.join(' ')).toMatch(/월지\)는 사화.*본기\)는 병화.*금 기운을 직접 돕는 달은 아니에요.*뿌리.*시주가 없어/);
   expect(sourceIssue('foundation', '신강 후보입니다.', { structure })).toBeTruthy();
   expect(sourceIssue('foundation', '합화가 성립합니다.', { structure })).toBeTruthy();
   expect(sourceIssue('foundation', '합화는 아직 유보합니다.', { structure })).toBeUndefined();

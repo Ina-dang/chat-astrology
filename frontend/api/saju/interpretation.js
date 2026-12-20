@@ -304,7 +304,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 62 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 62.1 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -435,7 +435,7 @@ export default async function handler(req, res) {
       }
     }
     const display = prepareDisplay(checked, chartSummary);
-    const interpretation = renderReading(display, chartSummary);
+    const interpretation = renderReading(display, chartSummary, chart.pillars[1]);
     if (
       !['overview', 'strengths', 'balance', 'guidance', 'limitation', 'verdict', 'comparison'].every(
         (k) => interpretation[k],
