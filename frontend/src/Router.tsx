@@ -23,6 +23,7 @@ const router = createBrowserRouter(
   createRoutesFromElements(
     <Route path="/">
       <Route index element={<MainPage />} />
+      <Route path="admin/feedback" lazy={() => import('@/pages/admin/FeedbackAdmin')} />
       <Route path="book" element={<ReadingBook/>} />
       <Route path="privacy" element={<PrivacyPage />} />
       <Route path="sources" element={<SourcesPage />} />

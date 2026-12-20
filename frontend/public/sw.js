@@ -16,7 +16,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+  if (request.method !== 'GET' || url.origin !== location.origin ||
+      url.pathname.startsWith('/api/') || url.pathname.startsWith('/admin/')) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request)

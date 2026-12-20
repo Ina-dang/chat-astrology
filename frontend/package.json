@@ -43,6 +43,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "admin:key": "pwsh -NoProfile -File scripts/admin-key.ps1",
     "feedback": "node scripts/readFeedback.mjs",
     "quality": "node -e \"for(const f of ['matrix','regressions']) require('node:fs').accessSync('tests/saju/'+f+'.test.js')\" && vitest run --silent --maxWorkers=2 --minWorkers=1 --testTimeout=30000",
     "build": "npm run quality && tsc -p tsconfig.app.json && vite build",
