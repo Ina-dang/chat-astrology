@@ -153,7 +153,39 @@ export function clarifyStemCount(text, pillars) {
     return places.join('·') + '의 ' + god + particle;
   });
 }
-const godAt = new RegExp('([연년월일시][간지])(?:의|은|는|이|가)?\\s*(본기|천간|십성)?(?:은|는|이|가)?\\s*(' + gods + ')', 'g');
+// A branch can contain several gods. Only a claim about its main hidden
+// stem must match the first entry. A heavenly stem has one exact value.
+const position = '([연년월일시][간지])(?:의)?\\s*(본기|중심\\s*(?:글자|기운)|지장간|천간|십성)?';
+const positionedGod = new RegExp(position + '(?:의|은|는|이|가|에|:|·)?\\s*(' + gods + ')', 'g');
+const invertedGod = new RegExp('(' + gods + ')(?:이|가|은|는|을|를)\\s*' + position +
+  '(?=\\s*(?:입니다|이다|이에요|예요|이?라|으로|로\\s*(?:보|해석)|(?:이|가)?\\s*아(?:니|닙|님|닌)|[.!?]|$))', 'g');
+const replacement = new RegExp('^(?:이|가)?\\s*아니(?:라|고|며)\\s*(' + gods + ')|^(?:이|가)?\\s*아닌\\s*(' + gods + ')');
+
+function godClaimIssue(text, summary) {
+  const prose = text.replace(/태어난\s*달의\s*(?:아래\s*글자(?:의)?\s*)?(?=본기|중심\s*(?:기운|글자))/g, '월지의 ');
+  for (const pattern of [positionedGod, invertedGod]) {
+    for (const match of prose.matchAll(pattern)) {
+      const [label, detail, god] = pattern === positionedGod
+        ? match.slice(1) : [match[2], match[3], match[1]];
+      if (summary.timeKnown === false && label[0] === '시')
+        return '시각이 없어 시주와 시지의 속성을 판단할 수 없음';
+      const p = summary.pillars?.find(x => x.label === label[0].replace('연','년') + '주');
+      if (!p || label === '일간') continue;
+      const main = detail === '본기' || detail?.startsWith('중심');
+      const stem = label[1] === '간';
+      if ((stem && (main || detail === '지장간')) || (!stem && detail === '천간'))
+        return '천간과 지지의 본기 위치를 구분';
+      const expected = stem ? [p.tenGodStem] : (main ? p.hidden.slice(0,1) : p.hidden).map(([,name]) => name);
+      const tail = prose.slice(match.index + match[0].length).trimStart();
+      const denied = /^(?:이|가|은|는)?\s*아(?:니|닙|님|닌)/.test(tail) &&
+        !/^(?:이|가)?\s*아니라는\s*(?:말|주장)은\s*(?:틀|잘못)/.test(tail);
+      const alternate = tail.match(replacement);
+      if (expected.includes(god) === denied || (alternate && !expected.includes(alternate[1] ?? alternate[2])))
+        return main ? '본기는 해당 지지의 첫 번째 지장간에 표시된 십성만 사용'
+          : '천간과 지장간의 십성을 섞지 말고 해당 위치의 계산값만 사용';
+    }
+  }
+}
 function chartIssue(text, summary) {
   if (text.match(stemCount)) return '같은 십성이 여러 천간에 있으면 각 위치를 계산값대로 구분';
   if (summary.timeKnown === false &&
@@ -163,16 +195,8 @@ function chartIssue(text, summary) {
     if (summary.dayMaster && stem !== summary.dayMaster.name + summary.dayMaster.element)
       return '일간의 이름과 오행을 계산값에 맞춰 설명';
   }
-  for (const [, label, detail, god] of text.matchAll(godAt)) {
-    if (summary.timeKnown === false && label === '시지')
-      return '시각이 없어 시지의 본기를 판단할 수 없음';
-    const p = summary.pillars?.find((x) => x.label[0] === label[0].replace('연', '년'));
-    if (!p || label === '일간') continue;
-    if (detail === '본기' && label[1] === '지' && p.hidden[0]?.[1] !== god)
-      return '본기는 해당 지지의 첫 번째 지장간에 표시된 십성만 사용';
-    if (label[1] === '간' ? p.tenGodStem !== god : !p.hidden.some(([, name]) => name === god))
-      return '천간과 지장간의 십성을 섞지 말고 해당 위치의 계산값만 사용';
-  }
+  const issue = godClaimIssue(text,summary);
+  if (issue) return issue;
   for (const [, element, n] of text.matchAll(/(?:겉글자|겉에 드러난|표면의)\s*(?:중\s*)?([목화토금수])(?:은|는|이|가)?\s*(\d+)개/g)) {
     if (summary.visibleElements && summary.visibleElements[element] !== Number(n))
       return '겉에 표시된 오행 수는 visibleElements의 값으로만 설명';

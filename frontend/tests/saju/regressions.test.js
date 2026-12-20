@@ -32,6 +32,40 @@ const summary = {
 };
 const check = (key, value) => review({ [key]: value }, { [key]: '' }, summary);
 
+test.each([
+  ['월지의 본기는 식신입니다.', true],
+  ['월지의 본기는 편재입니다.', false],
+  ['편재가 월지의 본기입니다.', false],
+  ['월지의 본기는 편재가 아닙니다.', true],
+  ['월지의 본기는 식신이 아닙니다.', false],
+  ['월지의 중심 기운은 편재입니다.', false],
+  ['월지의 본기는 식신이 아니라 편재입니다.', false],
+  ['월지의 본기는 정재가 아니라 편재입니다.', false],
+  ['월지의 중심 글자는 편재가 아닌 식신입니다.', true],
+  ['월지 지장간의 편재도 봅니다.', true],
+  ['월지 지장간의 정재도 봅니다.', false],
+  ['월간의 십성은 정재입니다.', true],
+  ['편재를 월간의 십성으로 해석합니다.', false],
+  ['정재가 월간의 십성이 아닙니다.', false],
+  ['편재가 월지의 본기가 아닙니다.', true],
+  ['식신이 월지 본기가 아니라는 말은 틀립니다.', true],
+  ['편재가 월지 본기가 아니라는 말은 틀립니다.', false],
+  ['태어난 달의 중심 기운은 편재입니다.', false],
+  ['월간 정재와 월지 본기 식신이 다릅니다.', true],
+  ['월지 본기 식신이 월간 정재와 다릅니다.', true],
+  ['시지의 본기는 편재입니다.', true],
+  ['시지의 본기는 비견입니다.', false],
+])('compares positioned ten gods including corrections and inversions — %s', (text, valid) => {
+  const result = check('overview',text);
+  expect(!result.issues.overview).toBe(valid);
+});
+
+test('rejects a god assigned to an unknown hour in either order', () => {
+  const s = {...summary, timeKnown:false, pillars:summary.pillars.slice(0,3)};
+  for (const overview of ['시지의 중심 글자는 편재입니다.', '편재가 시간의 십성입니다.'])
+    expect(review({overview},{overview:''},s).issues.overview).toBeTruthy();
+});
+
 test('names repeated stem positions only when both the count and the named place agree', () => {
   const s = {...summary, pillars:summary.pillars.map((p,i) => ({...p, tenGodStem: i < 2 ? '정인' : '비견'}))};
   const run = text => review({overview:text}, {overview:''}, s);
