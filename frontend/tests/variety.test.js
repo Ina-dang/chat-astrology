@@ -3,7 +3,17 @@ import { expect, test } from 'vitest';
 import { calculateSaju } from '../api/_tools.js';
 import { review, fieldPlan } from '../api/_readingPlan.js';
 import { chapterSettings, repeatedPassages, narrative, yearFocus } from '../api/_readingVariety.js';
-import { matchingPositions, sourceIssue, yearClaim } from '../api/_readingChecks.js';
+import { clarifyStructure, matchingPositions, sourceIssue, yearClaim } from '../api/_readingChecks.js';
+
+test('separates bundled links by their actual pillars and keeps marker confidence conservative', () => {
+  const rows = ['년주·월주 甲己 천간합', '년주·일주 酉戌 해', '월주·시주 甲己 천간합', '丑戌未 삼형'];
+  const text = '시간·월주 합과 해가 있습니다. 화개살은 보조 단서입니다. [보통]';
+  const result = clarifyStructure(text, rows, ['화개살']);
+  expect(result).toBe('월주·시주의 천간합과 년주·일주의 해가 있습니다. 화개살은 보조 단서입니다. [낮음]');
+  expect(clarifyStructure(result, rows, ['화개살'])).toBe(result);
+  expect(clarifyStructure('월주와 일주의 합과 형 [보통]', rows, [])).toBe('원국의 합과 확인이 필요한 형 [보통]');
+  expect(clarifyStructure('천간합 [보통] 화개살 [낮음]', rows, ['화개살'])).toBe('천간합 [보통] 화개살 [낮음]');
+});
 
 test('checks calculated facts both before and after the position word', () => {
   const summary = {

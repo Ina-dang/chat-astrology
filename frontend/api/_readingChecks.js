@@ -26,6 +26,26 @@ function aspectIssue(key, text, sky) {
       !kinds.includes(kind) || kinds.some(k => k !== kind))
     return label + '만 설명하고 두 대상 이름과 각도명을 본문에 모두 명시';
 }
+// A compressed phrase may assign two different chart links to the same pair.
+// Only expand from the calculated pairs. Never guess which other pair was meant.
+export function clarifyStructure(text, relations, markers) {
+  const pairs = relations.map(row => row.split(' ')).filter(([pair]) => /^[년월일시]주·[년월일시]주$/.test(pair));
+  const bundled = /([연년월일시])[주간지]\s*[·와과]\s*([연년월일시])[주간지](?:의)?\s*(천간합|육합|합|충|형|파|해)\s*([과와·])\s*(천간합|육합|합|충|형|파|해)(?=[이가은는을를도\s.,]|$)/g;
+  const clarified = text.replace(bundled, (_, left, right, first, join, second) => {
+    const positions = [left, right].map(x => x === '연' ? '년' : x);
+    const describe = kind => {
+      const rows = pairs.filter(([, , label]) => kind === label || (kind === '합' && label?.endsWith('합')));
+      const match = rows.find(([pair]) => positions.every(p => pair.includes(p + '주')));
+      const row = match ?? (rows.length === 1 ? rows[0] : undefined);
+      if (row) return row[0] + '의 ' + row[2];
+      return rows.length ? '원국의 ' + kind : '확인이 필요한 ' + kind;
+    };
+    return describe(first) + (join === '·' ? '·' : join + ' ') + describe(second);
+  });
+  // A single shared confidence label must not overstate the marker reading.
+  return markers.length && !clarified.includes('[낮음]') ? clarified.replaceAll('[보통]', '[낮음]') : clarified;
+}
+
 const chapters = {
   careerOther: '직업 · 두 번째 분야',
   overview: '전체 흐름', strengths: '강점', balance: '약점', guidance: '생활 조언', verdict: '핵심 한마디',

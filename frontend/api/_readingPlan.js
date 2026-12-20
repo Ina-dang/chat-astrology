@@ -1,4 +1,4 @@
-import { matchingPositions, skySections, sourceIssue, yearClaim } from './_readingChecks.js';
+import { clarifyStructure, matchingPositions, skySections, sourceIssue, yearClaim } from './_readingChecks.js';
 import { chapterSettings, distinctSentences, narrative, repeatedPassages, yearFocus } from './_readingVariety.js';
 import { careerFields, careerScenes, trialQuestion } from './_careerScenes.js';
 
@@ -378,6 +378,10 @@ function annualFallback(row) {
 
 export function renderReading(reviewed, summary) {
   const data = { ...reviewed.clean };
+  if (data.structureReading)
+    data.structureReading = clarifyStructure(data.structureReading, summary.structure.relations, summary.markerNames);
+  if (summary.tone === 'roast' && data.personality)
+    data.personality = data.personality.replace(/(?:첫|두|세) 번째 (?:줄|문장)의 (?=명분|변명|핑계)/g, '');
   if (data.careerOther || data.career) {
     const paths = careerScenes(summary);
     if (paths.length) {
