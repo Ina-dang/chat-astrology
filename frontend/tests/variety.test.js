@@ -174,7 +174,7 @@ test('reserves distinct settings for general chapters without changing the topic
     expect(report.personality).toContain('확인 가능한 행동');
     expect(report.love).not.toContain('대사');
     const roast = fieldPlan({ ...summary, tone: 'roast' });
-    expect(roast.verdict).toContain('농담');
+    expect(roast.verdict).toBeUndefined();
     expect(roast.personality).toContain('상황극');
   }
 });

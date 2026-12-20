@@ -230,17 +230,17 @@ export function fieldPlan(summary) {
   };
   const probe = observation(summary);
   if (probe) {
-    fields.overview = probe.condition + ' → ' + probe.metric +
-      ' 증가. 원인과 별개의 환경 요인, 둘을 가를 관찰법만. 가설 재진술·명리 용어 생략.';
+    // Send causes only. The measured behavior and its direction are rendered once.
+    fields.overview = probe.causes + '. 두 원인이 작용하는 과정과 둘을 구별할 비교 방법만. 명리 용어 생략.';
     delete fields.verdict;
   }
   if (hasExchange(summary)) {
     fields.overview = '친구가 네 말과 다른 행동을 목격한 장면. 여기서만 쓸 소품 / ' +
       voice.openingScene;
     fields.balance = '네가 정한 규칙에 네가 먼저 걸린 순간. 당황한 행동으로 끝.';
-    const {anchor, consequence} = dialogueScene(summary);
-    fields.verdict = '친구의 반말 농담 한 줄. ‘' + anchor + '’ 필수. ' + consequence +
-      '. 네 행동만 찔러. 비유·해설 없이 대사만.';
+    // The punchline belongs to the same authored scene. Do not regenerate
+    // it independently, or include it in the model's character count.
+    delete fields.verdict;
   }
   if (summary.topic === 'career') {
     const work = careerFields(summary);
@@ -258,7 +258,7 @@ export function fieldPlan(summary) {
         const scene = dialogueScene(summary);
         const basis = scene.motive ? '월지 본기 ' + scene.god + '(' + scene.motive + ') 명시. ' : '';
         fields.personality = '상황극 뒤 해석만. ' + basis + '‘' + scene.anchor + '’에서 네 의도 → 상대가 치른 값(' +
-          scene.consequence + ') → 바꾼 뒤의 차이(' + scene.action + '). 대사·상황 요약 금지.';
+          scene.consequence + ') → 바꾼 뒤의 차이(' + scene.action + '). 이 버릇이 통할 때도 구분. 대사·상황 요약 금지.';
       }
       const daily = summary.pillars?.[2]?.hidden?.[0]?.[1];
       const yearly = summary.pillars?.[0]?.tenGodStem;
@@ -393,10 +393,10 @@ export function fieldPlan(summary) {
     // the same envelope even when the hour, stars or a career path are absent.
     const keys = Object.keys(fields);
     const deep = summary.depth === 'deep' && summary.topic === 'general';
-    if (hasExchange(summary)) budgets.personality = 220;
+    if (hasExchange(summary)) budgets.personality = 280;
     const flexible = keys.filter(k => !budgets[k]);
     const target = !deep ? 5500 : summary.context ? 5900 :
-      ({roast:summary.sky ? 4850 : 5000, direct:directSky ? 5900 : 5650, warm:summary.sky ? 5200 : 5500}[summary.tone] ?? 5900);
+      ({roast:5250, direct:directSky ? 5900 : 5650, warm:summary.sky ? 5200 : 5500}[summary.tone] ?? 5900);
     const fixed = keys.reduce((sum, k) => sum + (budgets[k] ?? 0), 0);
     const typical = Math.max(150, Math.round((target - fixed) / Math.max(1, flexible.length)));
     const scale = Math.min(1, target / (fixed + flexible.length * typical));
@@ -647,7 +647,8 @@ export function formatOpening(data, summary) {
   }
   if (summary.tone === 'roast') {
     if (data.personality && hasExchange(summary)) {
-      const { lines } = dialogueScene(summary);
+      const { lines, verdict } = dialogueScene(summary);
+      data.verdict = verdict + ' [낮음]';
       const exchange = lines.map(line => '“' + line + '”').join('\n');
       let analysis = data.personality.replace(/(^|\s)네는(?=\s)/g, '$1너는');
       for (const line of lines) {

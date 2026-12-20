@@ -177,7 +177,7 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
     expect(sent.instructions).toContain('모든 항목 마지막에 [보통] 또는 [낮음]');
     expect(sent.instructions).toMatch(/^personality → .*대사·상황 요약 금지/m);
     expect(sent.instructions.includes('총평 생략')).toBe(!includeStars);
-    expect(sizes.reduce((a,b) => a+b)).toBeLessThan(5200);
+    expect(sizes.reduce((a,b) => a+b)).toBeLessThan(5300);
   }
   expect(sizes.filter(n => n <= 40)).toEqual([]);
   expect(sent.instructions).toContain(chart.dayMaster.name + chart.dayMaster.element + ' 일간 · 월지 본기 ' +
@@ -599,6 +599,8 @@ test.each([cases[20], cases[21], cases[22], cases[23]])(
       }
       if (tone === 'roast') {
         expect(schema.required).toContain('personality');
+        expect(schema.required).not.toContain('verdict');
+        expect(data.verdict).toContain('[낮음]');
         expect(schema.required).not.toContain('friendRetort');
         expect(data.personality.split('\n\n')[0].split('\n')).toHaveLength(4);
         expect(data.personality.split('\n\n')[1]).toContain('personality');
@@ -615,7 +617,7 @@ test.each([cases[20], cases[21], cases[22], cases[23]])(
       illustrations.push(sent.instructions.match(/turningPoint → .*? \/ (.+?) \d+자$/m)?.[1]);
       expect(data.careerOptions).toHaveLength(2);
       readings.push(JSON.stringify([data.evidence, data.careerOptions, data.moreCareers, data.career.split('\n').slice(0, -1)]));
-      briefs.push(sent.instructions.split('\n').find(line => line.startsWith('verdict → ')));
+      briefs.push(sent.instructions.split('\n').find(line => line.startsWith('verdict → ')) ?? data.verdict);
     }
     expect(new Set(briefs).size).toBe(4);
     expect(new Set(inputs).size).toBe(1);

@@ -114,9 +114,10 @@ test('uses the month god for the conflict and the chart for variations, independ
       const plan = fieldPlan({...s, topic:'general',depth:'deep',slots:[],years:[],markerNames:[]});
       for (const cue of [god,scene.anchor,scene.motive,scene.action,scene.consequence])
         expect(plan.personality).toContain(cue);
-      expect(plan.verdict).toContain(scene.anchor);
-      expect(plan.verdict).toContain(scene.consequence);
-      expect(plan.verdict).not.toMatch(/도입|물건으로/);
+      expect(plan.verdict).toBeUndefined();
+      expect(scene.verdict).toContain(scene.anchor);
+      expect(scene.lines).not.toContain(scene.verdict);
+      expect(scene.verdict).not.toMatch(/도입|물건으로/);
       expect(scene.lines.every(line => /[.?!]$/.test(line))).toBe(true);
       setups.add(scene.lines[0]);
     }
@@ -141,6 +142,8 @@ test('separates the objective observation from causal prose and rejects internal
   const s = {...summary, topic:'general', depth:'deep', tone:'objective', years:[], slots:[], markerNames:[]};
   const fields = fieldPlan(s);
   expect(fields.overview).not.toMatch(/화면|결론은/);
+  expect(fields.overview).toContain('도구 변경');
+  expect(fields.overview).not.toContain('연습 간격이 길어지면');
   const run = overview => review({overview},{overview:fields.overview},s);
   for (const leak of ['결론은 화면 기준으로 보아야 합니다.', '결론은 늘 화면처럼 바깥 결과에서 확인됩니다.',
     '화면에 보이는 결과를 먼저 확인하고 원인을 찾습니다.','결론은 멀리 있지 않고, 바로 앞의 화면에서 보입니다.'])
