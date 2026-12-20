@@ -139,7 +139,14 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   expect(sent.text.format.schema.required).not.toContain('careerTitle');
   expect(sent.text.format.schema.required).not.toContain('careerTrial');
   expect(prompt.structure.symbols).toBeUndefined();
-  for (const path of careerScenes(prompt)) expect(JSON.stringify(sent)).not.toContain(path.trial);
+  for (const path of careerScenes(prompt)) {
+    expect(JSON.stringify(sent)).not.toContain(path.trial);
+    expect(result.careerOptions).toContainEqual({ title: path.title, alternatives: path.alternatives });
+    for (const option of path.alternatives) {
+      expect(JSON.stringify(sent)).not.toContain(option.trial);
+      expect(JSON.stringify(sent)).not.toContain(option.title);
+    }
+  }
   for (const key of sent.text.format.schema.required) {
     expect(sent.text.format.schema.properties[key]).toEqual({ type: 'string' });
     expect(sent.instructions.split('\n' + key + ' → ')).toHaveLength(2);

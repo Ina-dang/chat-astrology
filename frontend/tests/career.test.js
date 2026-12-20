@@ -18,10 +18,11 @@ test('each of 100 monthly combinations gives two different work settings, includ
     const paths = careerScenes(chart);
     expect(paths.map((p) => p.god)).toEqual([first, second]);
     expect(paths[0].domain).not.toBe(paths[1].domain);
-    for (const path of paths) domains.add(path.domain);
-    for (const branch of '子丑寅') {
+    for (const branch of '子丑寅卯辰巳午未申酉戌亥') {
       chart.pillars[2].hanja = '甲' + branch;
       for (const p of careerScenes(chart)) {
+        domains.add(p.domain);
+        expect(new Set([p.title, ...p.alternatives.map(x => x.title)]).size).toBe(6);
         titles.add(p.title);
         trials.add(p.trial);
         expect(JSON.stringify(careerFields(chart))).not.toContain(p.trial);
@@ -29,12 +30,12 @@ test('each of 100 monthly combinations gives two different work settings, includ
     }
     expect(careerScenes({ ...chart, context: { work: '비공개' }, tone: 'roast' })).toEqual(careerScenes(chart));
   }
-  expect(domains.size).toBe(20);
-  expect(titles.size).toBe(60);
-  expect(trials.size).toBe(60);
+  expect(domains.size).toBe(40);
+  expect(titles.size).toBe(120);
+  expect(trials.size).toBe(120);
 });
 
-test('rotates each stage example four times per twelve days and prevents mixing up the jobs', () => {
+test('rotates each example twice per twelve days and prevents mixing up the jobs', () => {
   const summary = pair('편관', '편인');
   const counts = {};
   for (const b of '子丑寅卯辰巳午未申酉戌亥') {
@@ -44,7 +45,7 @@ test('rotates each stage example four times per twelve days and prevents mixing 
     expect(careerFields(summary).career).toContain(stage.title);
     expect(review({ career: other.title }, { career: '' }, summary).issues.career).toBeTruthy();
   }
-  expect(counts).toEqual({ '무대 감독': 4, '공연 음향 기사': 4, '무대 조명 기사': 4 });
+  expect(counts).toEqual({ '무대 감독': 2, '공연 음향 기사': 2, '무대 조명 기사': 2, '응급의학과 의사': 2, '간호사': 2, '응급구조사': 2 });
 });
 
 test('uses the day branch as an alternate lens when the two monthly signs agree', () => {

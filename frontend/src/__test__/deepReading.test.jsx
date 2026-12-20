@@ -49,6 +49,7 @@ test('renders AI chapters with evidence and keeps optional combined and private 
           guidance: '생활',
           limitation: '제약',
           career: '첫 번째 길 · 독립 제작\n업무 장면\n\n두 번째 길 · 전시와 문화\n관객을 만나요.\n\n직접 비교해 보기\n작은 예시',
+          careerOptions: [{ title: '독립 제작', alternatives: [{ title: '편집자', domain: '출판', trial: '첫 장을 다듬어 보세요.' }] }],
           cross: '두 차트 해석',
           personal: '[입력한 상황]에 맞춘 답변',
           quality: {
@@ -94,6 +95,10 @@ test('renders AI chapters with evidence and keeps optional combined and private 
   expect(screen.getByText(/AI에 2회 요청/)).toBeVisible();
   await user.click(screen.getByText('일과 직업'));
   expect(screen.getByText('업무 장면')).toBeVisible();
+  const calls = mock.mock.calls.length;
+  await user.click(screen.getByText(/다른 직업 1개 보기/));
+  expect(screen.getByText(/첫 장을 다듬어/)).toBeVisible();
+  expect(mock).toHaveBeenCalledTimes(calls);
   for (const name of ['첫 번째 길 · 독립 제작', '두 번째 길 · 전시와 문화', '직접 비교해 보기'])
     expect(screen.getByRole('heading', { name })).toBeVisible();
   expect(JSON.stringify(sessionStorage)).not.toMatch(/private text|요약문|두 차트 해석/);

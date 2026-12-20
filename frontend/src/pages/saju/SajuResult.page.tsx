@@ -11,7 +11,7 @@ import { MasterKey, BalanceGuide, MarkerGuide } from './SajuGuide';
 import { TimeReport, type Comparison } from './TimeReport';
 import { ReadingGuide, Glossed, Term } from '@/components/reading/ReadingGuide';
 const sajuStorageKey = 'saju.input.v1';
-const interpretationStoragePrefix = 'saju.interpretation.v43';
+const interpretationStoragePrefix = 'saju.interpretation.v44';
 
 type SajuInput = Birth;
 
@@ -109,6 +109,10 @@ interface SajuInterpretation {
   };
   personality?: string;
   career?: string;
+  careerOptions?: {
+    title: string;
+    alternatives: { domain: string; title: string; trial: string }[];
+  }[];
   money?: string;
   love?: string;
   scene?: string;
@@ -782,6 +786,20 @@ const SajuResultPage = () => {
                               </p>
                             );
                           })}
+                          {source === 'career' && interpretation.careerOptions?.map(({ title, alternatives }) => (
+                            <details key={title} className="CareerOptions">
+                              <summary>다른 직업 {alternatives.length}개 보기 · {title} 관련</summary>
+                              <p>관심 가는 과제를 골라 20분 동안 체험해 보세요. 자격이 필요한 업무는 모의 활동으로 구성했어요.</p>
+                              <ul>
+                                {alternatives.map((option) => (
+                                  <li key={option.title}>
+                                    <strong>{option.title}</strong> · {option.domain}
+                                    <p>{option.trial}</p>
+                                  </li>
+                                ))}
+                              </ul>
+                            </details>
+                          ))}
                           {source && interpretation.evidence?.[source]?.length && (
                             <details className="ReadingEvidence">
                               <summary>이 장에 사용한 자료 보기</summary>

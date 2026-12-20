@@ -385,6 +385,19 @@
       h4 { color: $gold; }
     }
   }
+  .CareerOptions {
+    ul { margin: 0; padding: 0; list-style: none; }
+    li {
+      padding: dp(12) 0;
+      border-top: 1px solid $line;
+      color: $muted;
+      font-size: sp(14);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+      strong { color: $jade; font-size: sp(16); }
+      p { margin: dp(4) 0 0; }
+    }
+  }
   .Verdict,
   .NorthNote {
     padding: dp(18);

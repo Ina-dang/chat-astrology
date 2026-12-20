@@ -373,6 +373,7 @@ export function renderReading(reviewed, summary) {
   if (data.careerOther || data.career) {
     const paths = careerScenes(summary);
     if (paths.length) {
+      data.careerOptions = paths.map(({ title, alternatives }) => ({ title, alternatives }));
       data.career = [
         '두 분야는 적성을 직접 확인하기 위한 예시예요. 실제 직업이나 채용 가능성을 뜻하지 않아요.',
         ...paths.map(({ domain, title }, i) => {
