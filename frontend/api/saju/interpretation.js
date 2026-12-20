@@ -67,7 +67,7 @@ function deepInstructions(s) {
     roast: 'ROAST 10/10 친구 반말. 네 핑계로 남이 겪은 불편을 콕 찔러. 사물 의인화·억지 비유·훈계·인격·외모·정체성·취약성 조롱 금지.',
   }[s.tone];
   return [
-    '한국어 사주 종합 ' + (s.tone === 'warm' ? 4650 : 4800) + '자(4000~6000자). 장마다 새 장면, 긴 장은 원인과 결과 두 문단. 앞 장 요약 금지.',
+    '한국어 사주 종합 ' + (s.tone === 'warm' && !s.sky ? 4650 : 4800) + '자(4000~6000자). 장마다 새 장면, 긴 장은 원인과 결과 두 문단. 앞 장 요약 금지.',
     voice,
     ...(s.tone === 'roast' && !s.sky
       ? ['생활 장면은 동작·반응·손해 세 문장. practice와 reconcile은 각 칸 네 문장으로 끝내고 총평 생략. 명리 근거와 반례는 충분히.']
@@ -77,7 +77,8 @@ function deepInstructions(s) {
     s.timeKnown ? '' : '시주·대운 미상. 세 기둥으로만.',
     '직업은 직업 장, 실천은 guidance' + (['objective','roast'].includes(s.tone) ? '만.' : ', 도입 회수는 verdict만.') +
       ' time은 slots 순서대로 숫자 없이.',
-    'years 순서=연도,나이,천간십성,지지십성,대운. 해마다 다른 선택·포기한 대안·결과 세 문장. 숫자·간지 생략.',
+    'years 순서=연도,나이,천간십성,지지십성,대운. 해마다 다른 선택·포기한 대안·결과 세 문장. 숫자·간지 생략.' +
+      (s.tone === 'warm' && s.sky ? ' 연도별 본문은 한글로 행동부터 시작.' : ''),
     s.tone === 'roast'
       ? '제목·지시 생략. limitation 외 모든 항목 마지막에 [보통] 또는 [낮음] 하나씩 필수. 농담·대사·약한 가설은 [낮음].'
       : s.tone === 'objective'
@@ -350,7 +351,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 119.1 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 119.2 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(

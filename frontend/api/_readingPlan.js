@@ -269,7 +269,9 @@ export function fieldPlan(summary) {
         fields.reconcileAfter = '두 편이 한 달 뒤 합의를 시험하는 장면. 양보의 값이 달라지는 계기와 합의가 깨질 반례. 앞 장면 요약 금지.';
       }
       if (summary.timeKnown === false && summary.depth === 'deep') {
-        fields.unknownTime = '월간과 일지 본기 각각의 뜻 → 같은 부탁을 지인과 낯선 이가 했을 때 달라질 대답과 후속 행동 → 두 가설을 가를 관찰 기준. 시주·강약·용신·대운 추정 금지.';
+        const monthStem = summary.pillars?.[1]?.tenGodStem;
+        const pair = monthStem && daily ? '월간 ' + monthStem + ' · 일지 본기 ' + daily : '월간과 일지 본기';
+        fields.unknownTime = pair + ' 각각의 뜻 → 같은 부탁을 지인과 낯선 이가 했을 때 달라질 대답과 후속 행동 → 두 가설을 가를 관찰 기준. 시주·강약·용신·대운 추정 금지.';
       }
       const arc = arcStages(summary);
       if (arc.length) {
@@ -396,7 +398,7 @@ export function fieldPlan(summary) {
     if (hasExchange(summary)) budgets.personality = 280;
     const flexible = keys.filter(k => !budgets[k]);
     const target = !deep ? 5500 : summary.context ? 5900 :
-      ({roast:5250, direct:directSky ? 5900 : 5650, warm:summary.sky ? 5200 : 5500}[summary.tone] ?? 5900);
+      ({roast:5250, direct:directSky ? 5900 : 5650, warm:5500}[summary.tone] ?? 5900);
     const fixed = keys.reduce((sum, k) => sum + (budgets[k] ?? 0), 0);
     const typical = Math.max(150, Math.round((target - fixed) / Math.max(1, flexible.length)));
     const scale = Math.min(1, target / (fixed + flexible.length * typical));

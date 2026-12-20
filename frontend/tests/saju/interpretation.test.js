@@ -172,6 +172,10 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   expect(sent.instructions).toContain('용어는 첫 등장에만 쉬운 말로');
   expect(prompt.structure.relations).toEqual(chart.structure.relations.map(link => link.replace(/ \p{Script=Han}{2} /u,' ')));
   if (prompt.tone === 'warm') expect(sent.instructions).toContain('문단당 세 문장 이내');
+  if (prompt.tone === 'warm' && includeStars) {
+    expect(sent.instructions).toContain('연도별 본문은 한글로 행동부터 시작');
+    expect(sent.instructions).toContain('종합 4800자');
+  }
   if (prompt.tone === 'direct' && includeStars) expect(sent.instructions).toContain('뒤늦게 드러난 이득');
   if (prompt.tone === 'roast') {
     expect(sent.instructions).toContain('모든 항목 마지막에 [보통] 또는 [낮음]');
@@ -187,6 +191,8 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   if (!formation) expect(sent.instructions).not.toContain('합이 있어도');
   if (birth.timeUnknown) {
     expect(prompt.pillars).toHaveLength(3);
+    expect(sent.instructions).toContain('월간 ' + chart.pillars[1].tenGodStem +
+      ' · 일지 본기 ' + chart.pillars[2].tenGodBranches[0]);
     expect(prompt.years.every((y) => y[4] === null)).toBe(true);
   }
   const result = response.body.data;
