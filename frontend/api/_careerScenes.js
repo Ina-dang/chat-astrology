@@ -313,14 +313,28 @@ export function careerScenes(summary) {
   });
 }
 
+// Compare working conditions within the same occupation, not employability.
+const workConditions = {
+  비견: ['방법을 스스로 정할 재량', '매 단계에 필요한 사전 승인'],
+  겁재: ['기여도에 따라 나누는 성과', '불투명한 공로 배분'],
+  식신: ['숙련을 쌓을 연속 작업 시간', '잦은 업무 전환'],
+  상관: ['불편을 바로 고쳐 볼 권한', '개선 제안을 막는 관행'],
+  정재: ['투입과 보상의 예측 가능성', '계속 바뀌는 비용 기준'],
+  편재: ['새로운 조합을 시험할 여지', '동시에 감당할 기회의 수'],
+  정관: ['명확한 책임 범위', '권한 없는 책임'],
+  편관: ['긴급 상황의 우선순위 결정', '교대 없이 이어지는 긴장'],
+  정인: ['배운 것을 정리해 전할 시간', '인수인계 없는 투입'],
+  편인: ['가설을 깊이 파고들 시간', '근거를 찾기 전 내려야 하는 결론'],
+};
+
 export function careerFields(summary) {
   const paths = careerScenes(summary);
   if (paths.length !== 2) return {};
   const describe = (i) => {
     const { basis, god, domain, task, title } = paths[i];
-    return domain + ' 분야의 ' + title + '. ' + basis + ' ' + god + '에서 연상한 ' + task +
-      '. ' + (i ? '현장에서 마주칠 딜레마와 지치는 조건, 달리 해볼 방식을' : '실제 하루의 판단 하나, 결과물과 몰입할 조건을') +
-      ' 연결한다. 자격·취업을 예측하거나 실습을 제안하지 않는다.';
+    const [fit, cost] = workConditions[god];
+    return domain + ' · ' + title + ' · ' + basis + ' ' + god + ' → ' + task +
+      '. ' + fit + ' ↔ ' + cost + (i ? '. 막힌 상황을 풀 방법까지.' : '. 결과물의 차이까지.');
   };
   return {
     career: describe(0),

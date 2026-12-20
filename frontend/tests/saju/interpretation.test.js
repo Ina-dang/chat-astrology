@@ -127,13 +127,24 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   expect(result.quality.sources).toEqual({ personal: false, stars: includeStars });
   expect(result.turningPoint).toBeTruthy();
   expect(result.foundation).toBeTruthy();
+  expect(result.lifeArc).toBeTruthy();
+  expect(result.evidence.lifeArc).toHaveLength(4);
+  expect(prompt.structure.synthesis.primary).toBe(chart.structure.synthesis.primary);
+  expect(prompt.structure.synthesis.items).toBeUndefined();
+  expect(prompt.structure.synthesis.explanation).toBeUndefined();
+  expect(sent.instructions.split('같은 직무에서 몰입할 환경')).toHaveLength(2);
+  if (prompt.sky) {
+    expect(prompt.sky.positions.length).toBeLessThanOrEqual(3);
+    expect(JSON.stringify(prompt.sky.turns)).not.toMatch(/\d{4}-\d\d-/);
+    for (const position of prompt.sky.positions) expect(sent.instructions).not.toContain(position);
+  }
   expect(result.evidence.foundation).toEqual([...chart.structure.foundation, chart.structure.pattern, ...chart.structure.formations]);
   expect(prompt.structure.formations).toEqual(chart.structure.formations.slice(0, 1));
   expect(prompt.structure.foundation).toBeUndefined();
   expect(result.evidence.turningPoint[0]).toContain(prompt.pillars[1].hidden[0][1]);
   expect(result.evidence.turningPoint[1]).toContain(prompt.pillars[1].tenGodStem);
   expect(sent.instructions.match(/해마다 다른 선택/g)).toHaveLength(1);
-  expect(JSON.stringify(sent).length).toBeLessThan(20000);
+  expect(JSON.stringify(sent).length).toBeLessThan(15000);
   expect(result.quality.complete).toBe(true);
   expect(result.quality.annual).toEqual({ total: 5, written: 5, missing: [] });
   expect(result.quality.defaulted).toBeGreaterThan(0);

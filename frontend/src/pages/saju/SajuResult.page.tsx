@@ -11,7 +11,7 @@ import { MasterKey, BalanceGuide, MarkerGuide } from './SajuGuide';
 import { TimeReport, type Comparison } from './TimeReport';
 import { ReadingGuide, Glossed, Term } from '@/components/reading/ReadingGuide';
 const sajuStorageKey = 'saju.input.v1';
-const interpretationStoragePrefix = 'saju.interpretation.v51';
+const interpretationStoragePrefix = 'saju.interpretation.v55';
 
 type SajuInput = Birth;
 
@@ -109,6 +109,7 @@ interface SajuInterpretation {
   };
   personality?: string;
   foundation?: string;
+  lifeArc?: string;
   turningPoint?: string;
   career?: string;
   careerOptions?: {
@@ -766,6 +767,7 @@ const SajuResultPage = () => {
                     [topicLabel + ' · 한 달 동안 해볼 일', interpretation.experiment],
                     ['강점', interpretation.strengths],
                     ['약점과 반복되는 패턴', interpretation.balance],
+                    ['시기마다 바뀌는 역할', interpretation.lifeArc, 'lifeArc'],
                     ['시기별 변곡점 · 출생 연도 기준 나이', interpretation.timing, 'timing'],
                     [interpretation.personal ? '이번 주에 관찰할 점' : '생활 조언', interpretation.guidance],
                     ['관점과 이견', interpretation.comparison, 'comparison'],

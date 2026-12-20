@@ -59,6 +59,15 @@ export function selectPeriods(f, topic) {
 }
 export const isLong = (depth) => ['deep', 'focus'].includes(depth);
 
+// Compare one hypothesis across life stages, including stages already covered by an annual row.
+export function arcStages(summary) {
+  if (summary.topic !== 'general' || !isLong(summary.depth)) return [];
+  const stages = summary.slots.filter(row => ['성장기', '청년기', '중년기', '후년기'].includes(row.stage) && row.god);
+  if (stages.length < 3) return [];
+  const middle = stages.slice(1, -1).find(row => row.god !== stages[0].god) ?? stages[1];
+  return [stages[0], middle, stages.at(-1)];
+}
+
 // Keep calculated labels out of free text. A model can explain a choice but cannot change it.
 const lenses = {
   억부용신: '내 힘을 덜거나 보태는 관점',
@@ -145,6 +154,11 @@ export function fieldPlan(summary) {
   if (isLong(summary.depth)) {
     if (summary.topic === 'general') {
       fields.personality = voice.personality;
+      const arc = arcStages(summary);
+      if (arc.length) {
+        fields.lifeArc = arc.map(row => row.stage + ' ' + row.god).join(' → ') +
+          '. 같은 재능 하나가 친구와 배우기, 함께 맡기, 경험을 전하기로 달라지는 가상 이야기. 각 십성이 전환점에서 바꾸는 역할을 짚는다. 연도별 사건·조언·숫자 생략.';
+      }
       const month = summary.pillars?.[1];
       const inner = month?.hidden?.[0]?.[1];
       if (inner && month.tenGodStem) {
@@ -172,7 +186,8 @@ export function fieldPlan(summary) {
         ? 'formations의 한 사례에서 합과 합화의 차이, 전환 판단의 근거를 풀되 전환은 단정하지 않는다.'
         : '없는 합이나 뿌리를 만들지 않는다.');
     fields.structureReading =
-      '원국에서 서로 영향을 주는 관계 한 가지만 풀고 강약과 격국은 생략한다. ' +
+      (summary.structure?.relations.length ? '계산된 원국 관계 하나를 풀고 ' : '없는 관계는 만들지 말고 ') +
+      '강약과 격국은 생략한다. ' +
       (summary.structure?.relations.some((x) => x.endsWith('삼형')) ? '삼형이라는 단어와 의미를 포함. ' : '') +
       'markerNames 전부를 이름과 쉬운 뜻으로 풀고 한계를 밝힌다.';
     fields.balanceReading =
@@ -186,7 +201,7 @@ export function fieldPlan(summary) {
     });
   }
   for (const [key, setting] of Object.entries(chapterSettings(summary))) {
-    if (fields[key] && !(key === 'guidance' && summary.context)) fields[key] += ' 이 장에서만 쓸 소재 · ' + setting;
+    if (fields[key] && !(key === 'guidance' && summary.context)) fields[key] += ' / ' + setting;
   }
   if (summary.sky) {
     const master = summary.dayMaster;
@@ -195,17 +210,14 @@ export function fieldPlan(summary) {
       ? '일간 ' + master.name + master.element + ', 월지 본기 ' + god + ' · ' + yearFocus({ god }).title
       : '계산된 원국의 중심 기운';
     fields.cross =
-      '사주 근거는 ' + anchor + '. 첫 문장에서 이 일간과 십성을 이름까지 밝히고 생활 속 행동 하나로 풀이한다. ' +
-      '별자리 근거는 ' + summary.sky.positions.slice(0, 2).join(' / ') +
-      '. 이 배치를 각각 그대로 적고 사주 해석과 비교한다. 두 체계의 공통점과 차이, 관찰 질문으로 끝낸다.';
+      anchor + '. 일간과 십성 이름을 밝히고 sky.positions 첫 두 배치를 그대로 적어 한 행동을 양쪽에서 비교한다. 공통점·차이·관찰 기준.';
     if (isLong(summary.depth)) {
-      for (const [key, label] of Object.entries(skySections(summary.sky))) {
-        const subject = key.startsWith('skyTurn') ? label.split(' · ').at(-1) : label;
-        fields[key] = subject + ' · ' + (key === 'skyNode'
-          ? '이 배치를 배움이나 관계에서 시도할 과제로 풀어 쓴다.'
+      for (const key of Object.keys(skySections(summary.sky))) {
+        fields[key] = key === 'skyNode'
+          ? '북교점 배치를 배움이나 관계에서 시도할 과제로 풀이.'
           : key === 'skyAngle'
-            ? '이 두 대상 이름과 각도명을 모두 적고, 함께 드러나는 장면과 반례를 제시한다. 다른 천체는 제외한다.'
-            : '두 대상 이름과 각도명을 모두 적고 이 각도가 강조하는 주제를 세운과 비교한다. 다른 천체와 날짜는 제외한다.');
+            ? 'angles[0]이 드러나는 장면과 반례.'
+            : 'turns[' + key.slice(7) + ']의 주제를 세운과 비교.';
       }
     }
   }
@@ -214,20 +226,21 @@ export function fieldPlan(summary) {
       '[입력한 상황]으로 시작해 사실과 해석을 구분한다. 질문에 한 가지 실행 순서로 답하고, 순서가 달라질 조건과 대안을 제시한다. 목표는 확정된 사실로 간주하지 않는다. 원문은 복사하지 마라';
   summary.slots.forEach((row, i) => {
     if (matchingYear(summary, row) >= 0) return;
-    fields['time' + i] =
-      row.stage + ' · ' + row.scope + ' · 행동 하나와 관찰 기준. 연도·나이·간지는 본문에서 제외';
+    fields['time' + i] = row.scope + ' · ' + yearFocus(row).title + (row.links?.length ? ' · links 한 가지의 의미' : '');
   });
   if (isLong(summary.depth)) {
     const budgets = { verdict: 60, limitation: 140, foundation: 490, structureReading: 300, balanceReading: 220 };
     if (fields.turningPoint) budgets.turningPoint = 410;
-    if (fields.careerOther) Object.assign(budgets, { career: 210, careerOther: 210 });
+    if (fields.lifeArc) budgets.lifeArc = summary.sky ? 330 : 430;
+    if (!summary.sky) budgets.foundation = 590;
+    if (fields.careerOther) Object.assign(budgets, { career: 285, careerOther: 285 });
     summary.years?.forEach((_, i) => { budgets[annualKey(i)] = i ? 160 : 230; });
     if (summary.sky) {
       budgets.cross = 290;
       for (const key of Object.keys(skySections(summary.sky))) budgets[key] = 110;
     }
     if (summary.context) budgets.personal = 440;
-    for (const key of Object.keys(fields)) if (key.startsWith('time')) budgets[key] = 110;
+    for (const key of Object.keys(fields)) if (key.startsWith('time')) budgets[key] = summary.sky ? 110 : 155;
     const remaining = 5500 + (budgets.turningPoint ?? 0) - Object.values(budgets).reduce((sum, n) => sum + n, 0);
     const typical = Math.round(remaining / (Object.keys(fields).length - Object.keys(budgets).length));
     for (const k of Object.keys(fields)) fields[k] += ' · 약 ' + (budgets[k] ?? typical) + '자';

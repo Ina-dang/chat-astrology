@@ -54,6 +54,13 @@ test('uses the day branch as an alternate lens when the two monthly signs agree'
   expect(careerScenes(data)[1]).toMatchObject({ god: '식신', basis: '일지 본기' });
 });
 
+test('compares autonomy and friction for both specific jobs without generating exercises', () => {
+  const fields = careerFields(pair('비견', '정관'));
+  expect(fields.career).toMatch(/비견.*방법을 스스로 정할 재량.*사전 승인/);
+  expect(fields.careerOther).toMatch(/정관.*명확한 책임 범위.*권한 없는 책임/);
+  expect(JSON.stringify(fields)).not.toContain('20분');
+});
+
 test.each([['general', 'deep'], ['career', 'summary'], ['career', 'basic'], ['career', 'deep'], ['career', 'focus']])('combines the two readings and a tryout for %s %s', (topic, depth) => {
   const chart = calculateSaju({ calendarType: 'solar', birth: '1990-09-17', timeUnknown: true });
   const summary = {

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
 import { calculateSaju } from '../api/_tools.js';
-import { review, fieldPlan } from '../api/_readingPlan.js';
+import { review, fieldPlan, arcStages } from '../api/_readingPlan.js';
 import { chapterSettings, repeatedPassages, narrative, yearFocus } from '../api/_readingVariety.js';
 import { clarifyStructure, matchingPositions, sourceIssue, yearClaim } from '../api/_readingChecks.js';
 
@@ -157,6 +157,29 @@ test('deduplicates quoted advice across polite endings without losing negations 
   expect(review(sample, sample, {}).clean).toEqual({ ...sample, balance: '상황은 달라집니다.' });
   const repeated = { overview: phrase, balance: phrase + ' [낮음]' };
   expect(review(repeated, repeated, {}).issues.balance).toBeTruthy();
+});
+test('collapses equivalent advice but keeps changed conditions, polarity and duration', () => {
+  const sample = {
+    overview: '일주일 동안 아침 모임에서 서로 질문한 횟수를 기록해 보세요.',
+    money: '7일간 아침 모임에서 서로 질문한 횟수를 적어 두세요. 비용이 다르면 정산은 별개입니다.',
+    balance: '2일간 아침 모임에서 서로 질문한 횟수를 적어 두세요.',
+    love: '7일간 저녁 모임에서 서로 질문한 횟수를 적어 두세요.',
+    comparison: '7일간 아침 모임에서 서로 질문한 횟수를 적어 두지 마세요.',
+  };
+  expect(review(sample, sample, {}).clean).toEqual({ ...sample, money: '비용이 다르면 정산은 별개입니다.' });
+});
+
+test('uses three real life stages and excludes future and baseline duplicates', () => {
+  const slots = ['성장기', '청년기', '기준 연도', '가까운 미래', '중년기', '후년기'].map((stage, i) =>
+    ({ stage, god: i < 4 ? '정재' : '비견', label: String(1990 + 10 * i), links: [] }));
+  const chart = { slots, depth: 'deep', topic: 'general', markerNames: [] };
+  expect(arcStages(chart)).toEqual([slots[0], slots[4], slots[5]]);
+  expect(fieldPlan(chart).lifeArc).toContain('성장기 정재 → 중년기 비견 → 후년기 비견');
+  expect(sourceIssue('lifeArc', '성장기에는 비견', chart)).toBeTruthy();
+  expect(sourceIssue('lifeArc', '성장기에는 정재', chart)).toBeUndefined();
+  expect(sourceIssue('lifeArc', '2011년부터', chart)).toBeTruthy();
+  expect(arcStages({ ...chart, slots: slots.slice(0, 2) })).toEqual([]);
+  expect(fieldPlan({ ...chart, topic: 'study' }).lifeArc).toBeUndefined();
 });
 test('catches a copied year with a new introduction without penalizing a shared technical term', () => {
   const check = repeatedPassages();

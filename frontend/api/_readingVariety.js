@@ -27,6 +27,19 @@ export function repeatedPassages() {
   };
 }
 
+// Only fold equivalent Korean advice, never a bag of words. Preserve the order,
+// object, conditions and numbers. Negative or contrastive sentences keep exact keys.
+function adviceKey(text) {
+  if (/않|없|못|하지마|금지|제외|안하|다만|대신|반면|아니/.test(text)) return text;
+  if (!/(세요|시오|봅시다|해보기|바랍니다|좋습니다)$/.test(text)) return text;
+  return text
+    .replace(/일주일(?:간|동안)|7일(?:간|동안)/g, '7일동안')
+    .replace(/시작(?:하기)?전에/g, '시작전에')
+    .replace(/(?:우선순위|우선순서)를/g, '우선순위를')
+    .replace(/(?:메모해|적어|기록해)(?:두세요|보세요|보십시오|보기)$/g, '기록하기')
+    .replace(/(?:확인해|점검해|살펴)(?:보세요|보십시오|보기)$/g, '점검하기');
+}
+
 // Keep the first complete observation. Do not remove matching fragments inside a paragraph.
 export function distinctSentences(text, seen) {
   if (!text) return text;
@@ -35,11 +48,12 @@ export function distinctSentences(text, seen) {
   const added = new Set();
   for (const part of parts) {
     // Fold equivalent polite endings only. Keep numbers and negation intact.
-    const key = normalize(part.replace(/^\s*\d+[.)]\s*/, ''))
+    const original = normalize(part.replace(/^\s*\d+[.)]\s*/, ''));
+    const key = adviceKey(original
       .replace(/(?:해보세요|해보십시오|해보시기바랍니다)$/, '해보기')
-      .replace(/(?:합니다|해요)$/, '하다');
-    if (key.length >= 22 && (seen.has(key) || added.has(key))) continue;
-    if (key.length >= 22) added.add(key);
+      .replace(/(?:합니다|해요)$/, '하다'));
+    if (original.length >= 22 && (seen.has(key) || added.has(key))) continue;
+    if (original.length >= 22) added.add(key);
     kept.push(part);
   }
   if (!kept.length) return '';

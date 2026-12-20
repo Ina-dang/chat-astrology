@@ -48,6 +48,7 @@ export function clarifyStructure(text, relations, markers) {
 
 const chapters = {
   foundation: '일간의 힘과 격국',
+  lifeArc: '시기마다 바뀌는 역할',
   careerOther: '직업 · 두 번째 분야',
   overview: '전체 흐름', strengths: '강점', balance: '약점', guidance: '생활 조언', verdict: '핵심 한마디',
   comparison: '관점과 이견', limitation: '해석의 한계', career: '직업', money: '재물', love: '관계',
@@ -153,6 +154,13 @@ export function yearClaim(text, row) {
 // Only use deterministic checks here. Never put a user's input into a repair reason or log.
 export function sourceIssue(key, text, summary) {
   const { sky, context } = summary;
+  if (key === 'lifeArc') {
+    if (/\d+\s*(?:년|세)/.test(text)) return '시기별 숫자는 계산표에만 표시하고 단계마다 달라지는 역할을 설명';
+    for (const [, stage, god] of text.matchAll(new RegExp('(성장기|청년기|중년기|후년기)(?:의|에는|는|에)?\\s*(' + gods + ')', 'g'))) {
+      if (!summary.slots.some(row => row.stage === stage && row.god === god))
+        return '각 단계에 지정한 십성만 사용';
+    }
+  }
   if (key === 'foundation') {
     if (/합화(?:가|는|로)?\s*(?:성립합니다|됩니다|되었|확정|완성)/.test(text))
       return '합화는 후보 또는 유보로만 설명하고 전환을 확정하지 말 것';

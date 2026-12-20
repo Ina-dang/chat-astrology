@@ -1,5 +1,5 @@
 import { natal } from './_stars.js';
-import { annualBasis } from './_readingPlan.js';
+import { annualBasis, arcStages } from './_readingPlan.js';
 import { careerScenes } from './_careerScenes.js';
 
 const signs = '양 황소 쌍둥이 게 사자 처녀 천칭 전갈 사수 염소 물병 물고기'.split(' ');
@@ -117,6 +117,10 @@ export function references(summary) {
     money: pillars.map((p) => p.label + ' · ' + [p.tenGodStem, ...p.hidden.map((x) => x[1])].join(' / ')),
     love: ['일지 본기 ' + pillars[2].hidden[0][1], ...s.relations.filter((x) => x.includes('일주'))],
     comparison: [s.climate, s.pattern, s.synthesis.explanation],
+    lifeArc: [
+      '각 시기에서 고른 한 해의 단서예요. 그 시기 전체를 대표하거나 실제 경험을 뜻하지 않아요.',
+      ...arcStages(summary).map(row => row.stage + ' · ' + annualBasis(row)),
+    ],
     timing: [
       '출생 연도와의 차이로 나이를 표시해요. 각 구간에서 원국과의 글자 관계가 많은 시기를 우선해서 골랐어요. 대운은 그해 7월 1일 기준이에요.',
     ],
