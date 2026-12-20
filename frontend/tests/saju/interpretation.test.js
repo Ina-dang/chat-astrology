@@ -106,7 +106,7 @@ test.each(assessment)('limits prompt size and protects chapter coverage for $ton
   expect(facts).not.toMatch(/"context"|"personal"|"birth"|"place"|"question"/);
   expect(facts).not.toContain(input.birth);
   expect(payload.text.format.schema.required).toEqual(expect.arrayContaining([
-    'foundation','turningPoint','structureReading','balanceReading','career','careerOther','money','love',
+    'foundation','foundationCase','turningPoint','structureReading','balanceReading','career','careerOther','money','love',
   ]));
   if (input.tone === 'roast') {
     for (const cue of ['친구 반말','네 줄','동료의 매운 한마디','일을 키운 모순','공짜 노동','네 문자','인격·외모'])
@@ -179,6 +179,8 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   expect(result.quality.sources).toEqual({ personal: false, stars: includeStars });
   expect(result.turningPoint).toBeTruthy();
   expect(result.foundation).toBeTruthy();
+  expect(result.foundation).toContain('foundationCase');
+  expect(result.foundationCase).toBeUndefined();
   expect(result.lifeArc).toBeTruthy();
   expect(result.evidence.lifeArc).toHaveLength(4);
   expect(prompt.structure.synthesis.primary).toBe(chart.structure.synthesis.primary);

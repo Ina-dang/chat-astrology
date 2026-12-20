@@ -193,10 +193,43 @@ function foundationBrief(summary) {
         formation.includes('천간에 없음') ? '천간에 드러나지 않아 합화를 유보한 이유.' :
           '계절과 천간이 맞아 합화 검토 가능. 실제 전환은 미확정.')
     : '월지 본기만 보면 놓칠 일지의 단서와 비교.';
+  if (summary.depth === 'deep' && summary.topic === 'general' && !summary.context && summary.structure?.roots) {
+    const s = summary.structure;
+    const season = s.seasonSupport ? '계절의 도움' : '계절의 직접 도움 부족';
+    const rooted = summary.pillars?.filter(p => s.roots.includes(p.label)) ?? [];
+    const roots = !s.roots.length ? '뿌리 없음' :
+      !master || !rooted.length || rooted.some(p => !p.hiddenElements) ? '뿌리 있음' :
+        rooted.some(p => p.hiddenElements[0] === master.element) ? '본기에 뿌리' : '지장간 안쪽에만 뿌리';
+    const strength = summary.timeKnown === false ? '세 기둥만. 시주·강약 확정 금지.'
+      : '강약(감당할 힘)과 격국(쓰는 방식)을 구분.';
+    return anchor + '. ' + season + ' · ' + roots + '. 두 근거의 무게를 비교. ' +
+      strength + ' ' + patternBrief(summary) + '. ' + condition;
+  }
   return anchor + '에서 출발. ' + patternBrief(summary) +
     (summary.timeKnown === false ? '. 세 기둥으로 알 수 있는 범위만.' :
       '. 강약(감당할 힘)과 격국(쓰는 방식)이 한 사건에서 어떻게 맞물리다 부담으로 바뀌는지.') +
     ' ' + condition + ' 해석이 빗나갈 행동까지. 판정 목록 생략.';
+}
+
+// The task stays fixed across tones. Use a specific trade-off, not a second
+// recital of the strength and formation labels in the evidence panel.
+const tradeoffs = {
+  비견: '두 사람이 공동 작품의 마지막 수정을 맡을 때, 각자 기준과 최종 결정권',
+  겁재: '함께 딴 상을 나눌 때, 경쟁심과 기여의 인정',
+  식신: '매번 잘 되던 요리를 손님 수가 늘어도 해낼 때, 숙련과 반복의 한계',
+  상관: '오래된 관행을 공개적으로 지적할 때, 개선과 반발',
+  편재: '갑자기 빈 가게에 하루 장터를 열 때, 기회 포착과 감당할 범위',
+  정재: '모임 회비를 맡을 때, 꼼꼼함과 작은 예외의 비용',
+  편관: '폭우로 야외 행사를 옮길 때, 빠른 수습과 책임 집중',
+  정관: '대기 순번에 예외를 요청받을 때, 공정한 기준과 재량',
+  편인: '설명서와 실제 조립 결과가 다를 때, 새 단서와 끝없는 추측',
+  정인: '처음 길을 안내할 때, 익힌 지식과 현장 판단',
+};
+function foundationCase(summary) {
+  const god = summary.pillars?.[1]?.hidden?.[0]?.[1];
+  if (!tradeoffs[god]) return;
+  return god + ' · ' + tradeoffs[god] +
+    '. 같은 행동이 유리하다 부담되는 과정과 성향 대신 환경으로 설명할 반례. 앞 문단 요약 금지.';
 }
 
 export function fieldPlan(summary) {
@@ -274,6 +307,10 @@ export function fieldPlan(summary) {
       fields.experiment = '선택한 주제에 관한 4주간의 실천과 중단·수정할 기준을 주별로 제안';
     }
     fields.foundation = foundationBrief(summary);
+    if (summary.topic === 'general' && summary.depth === 'deep' && !summary.context && summary.structure?.roots) {
+      const example = foundationCase(summary);
+      if (example) fields.foundationCase = example;
+    }
     fields.structureReading =
       (summary.structure?.relations.length ? '계산된 원국 관계 하나를 풀고 ' : '없는 관계는 만들지 말고 ') +
       '강약과 격국은 생략한다. ' +
@@ -327,6 +364,10 @@ export function fieldPlan(summary) {
     if (fields.lifeArc) budgets.lifeArc = summary.sky ? 330 : 430;
     if (fields.unknownTime) budgets.unknownTime = 400;
     if (!summary.sky) budgets.foundation = 540;
+    if (fields.foundationCase) {
+      budgets.foundation = 460;
+      budgets.foundationCase = summary.tone === 'objective' || summary.tone === 'roast' ? 350 : 290;
+    }
     if (fields.practice) Object.assign(budgets, { practice: 290, practiceAfter: 260, reconcile: 290, reconcileAfter: 260 });
     if (fields.careerOther) Object.assign(budgets, { career: 285, careerOther: 285 });
     summary.years?.forEach((_, i) => { budgets[annualKey(i)] = i ? 160 : 230; });
@@ -336,7 +377,7 @@ export function fieldPlan(summary) {
     }
     if (summary.context) budgets.personal = 440;
     if (summary.sky && summary.depth === 'deep' && summary.topic === 'general' && ['direct','roast'].includes(summary.tone)) {
-      fields.foundation += summary.tone === 'roast' ? ' 반대 선택의 계기까지.' : ' 두 번째 문단은 정반대 선택의 계기.';
+      if (!fields.foundationCase) fields.foundation += ' 반대 선택의 계기까지.';
       if (fields.turningPoint) fields.turningPoint += ' 전후 각각 세 문장.';
       fields.money += ' 거래 전후 네 문장.';
     }
@@ -435,7 +476,7 @@ export function review(value, fields, summary) {
       issues[key] = slot.scope + ' · 연도와 나이를 쓰지 말 것';
     else if (repeated(str)) issues[key] = '다른 장을 거의 그대로 반복한 본문을 이 장 고유의 장면으로 다시 작성';
     else {
-      const body = key === 'foundation' || key === 'balanceReading' ? trimTableDirections(str) : str;
+      const body = key === 'foundation' || key === 'foundationCase' || key === 'balanceReading' ? trimTableDirections(str) : str;
       const distinct = distinctSentences(body, seen);
       if (!distinct.replace(/\[(보통|낮음)\]/g, '').trim()) {
         issues[key] = '다른 장에 없는 구체적인 장면과 판단을 제시';
@@ -488,6 +529,11 @@ export function prepareDisplay(checked, summary) {
     checked.chars -= checked.clean.foundation.length;
     delete checked.clean.foundation;
     checked.issues.foundation = '월령 또는 뿌리 위치가 계산표와 달라 서버 계산 근거만 표시';
+  }
+  if (checked.clean.foundationCase && (!checked.clean.foundation || conflictsWithRoots(checked.clean.foundationCase, summary.structure))) {
+    checked.chars -= checked.clean.foundationCase.length;
+    delete checked.clean.foundationCase;
+    checked.issues.foundationCase = '계산 근거와 대조할 수 없는 적용 사례를 제외';
   }
   const clean = {};
   let defaulted = 0;
@@ -597,7 +643,9 @@ export function renderReading(reviewed, summary, month) {
     if (data[next]) data[name] = [data[name], data[next]].filter(Boolean).join('\n\n');
     delete data[next];
   }
-  if (data.foundation) data.foundation = foundationProse(data.foundation, month);
+  if (data.foundation) data.foundation = foundationProse(
+    [data.foundation, data.foundationCase].filter(Boolean).join('\n\n'), month);
+  delete data.foundationCase;
   if (isLong(summary.depth) && !data.foundation && summary.structure?.foundation) {
     data.foundationOnly = true;
     data.foundation = 'AI 해석을 확인할 수 없어 계산 근거만 표시해요.';

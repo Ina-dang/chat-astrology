@@ -74,6 +74,7 @@ export function conflictsWithRoots(text, structure) {
 
 const chapters = {
   foundation: '일간의 힘과 격국',
+  foundationCase: '강약과 격국의 생활 사례',
   unknownTime: '세 기둥으로 비교하기',
   practice: '처음 배우는 방식', reconcile: '의견이 갈린 뒤',
   practiceAfter: '시범을 본 다음 날', reconcileAfter: '한 달 뒤의 합의',
@@ -192,7 +193,7 @@ export function sourceIssue(key, text, summary) {
         return '각 단계에 지정한 십성만 사용';
     }
   }
-  if (key === 'foundation') {
+  if (key === 'foundation' || key === 'foundationCase') {
     if (summary.structure?.formations?.[0]?.includes('전환 유보') &&
         /(?:합화|전환)(?:가|이|는|은)?\s*(?:멈추지 않|확실(?:하다|합니다|해요)|확정됐|계속 진행(?:된다|됩니다)|완료됐)/.test(text))
       return '합의 가능성은 있어도 실제 전환은 유보한 이유를 설명';

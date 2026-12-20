@@ -158,7 +158,7 @@ function promptFacts(summary, requested, repair) {
     structure: narrow ? undefined : {
       strength: structure.strength, pattern: structure.pattern, relations: structure.relations,
       seasonSupport: structure.seasonSupport, roots: structure.roots, climate: structure.climate,
-      formations: requested.foundation ? structure.formations.slice(0, 1) : undefined,
+      formations: requested.foundation || requested.foundationCase ? structure.formations.slice(0, 1) : undefined,
       synthesis: {
         primary: structure.synthesis.primary,
         roles: Object.fromEntries(structure.synthesis.items.map(item => [item.element, item.role])),
@@ -341,7 +341,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 99.1 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 102 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(

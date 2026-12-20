@@ -48,6 +48,10 @@ test('covers 1440 stem × month × hour/sky × voice combinations with injected 
           const result = renderReading(prepareDisplay(checked,s), s, chart.pillars[1]);
           expect(checked.issues, birth + ' ' + tone).toEqual({});
           expect(result.foundation).toContain(facts.월지본기);
+          expect(fields.foundationCase).toContain(facts.월지십성);
+          expect(fields.foundationCase).toContain('반례');
+          expect(result.foundation).toContain('foundationCase 선택');
+          expect(result.foundationCase).toBeUndefined();
           expect(result.unknownTime !== undefined).toBe(timeUnknown);
           expect(result.practiceAfter).toBeUndefined();
           expect(result.reconcileAfter).toBeUndefined();

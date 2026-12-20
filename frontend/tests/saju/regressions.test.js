@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
 import { calculateSaju } from '../../api/_tools.js';
-import { aspectScene, formatOpening, providerFields, review } from '../../api/_readingPlan.js';
+import { aspectScene, fieldPlan, formatOpening, prepareDisplay, providerFields, review } from '../../api/_readingPlan.js';
 import { chartFacts } from '../../api/_readingFacts.js';
 
 const chart = calculateSaju({ calendarType: 'solar', birth: '1988-06-19', birthTime: '14:30', timeUnknown: false });
@@ -43,6 +43,22 @@ test('preserves the reason, confidence, and opposite outcomes after folding a re
   formatOpening(lines, {...s,tone:'roast'});
   expect(lines.personality.split('\n')).toEqual(['“말 바꾸기”','“한마디 더”','“셋”','“넷”']);
   expect(lines.overview).toBe('녹음 파일이 중간에 끊겼어.');
+});
+
+test('uses root depth and keeps a second interpretation from surviving a rejected premise', () => {
+  const s = {...summary, depth:'deep', topic:'general', slots:[], years:[], markerNames:[]};
+  const inner = { ...s, structure:{ ...s.structure, roots:['년주'] },
+    pillars:s.pillars.map(p=>({...p,hiddenElements:['금',s.dayMaster.element]})) };
+  expect(fieldPlan(inner).foundation).toContain('안쪽에만');
+  inner.pillars[0].hiddenElements[0] = s.dayMaster.element;
+  expect(fieldPlan(inner).foundation).toContain('본기에 뿌리');
+  expect(fieldPlan({...s, depth:'basic'})).not.toHaveProperty('foundationCase');
+  expect(fieldPlan({...s, topic:'love'})).not.toHaveProperty('foundationCase');
+  const checked = {clean:{foundationCase:'반례입니다.'}, issues:{}, chars:6};
+  const result = prepareDisplay(checked,s);
+  expect(result.clean).not.toHaveProperty('foundationCase');
+  expect(checked.chars).toBe(0);
+  expect(check('foundationCase','합화가 성립합니다.').issues.foundationCase).toBeTruthy();
 });
 
 test('blocks invented markers, inverted negations and unsupported cycles outside the annual chapter', () => {
