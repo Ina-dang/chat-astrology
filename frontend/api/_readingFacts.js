@@ -53,6 +53,8 @@ function identityIssue(text, facts) {
   for (const pattern of [forward, reverse]) {
     for (const m of compact.matchAll(pattern)) {
       const [key, actual] = pattern === forward ? [m[1], m[2]] : [m[2], m[1]];
+      // 정인 is also the name of a ten god. Resolve pairs only in pillar positions.
+      if (key.endsWith('주') !== /[자축인묘진사오미신유술해]$/.test(actual)) continue;
       const rest = compact.slice(m.index + m[0].length);
       if (denial.test(rest)) {
         if (facts[key] === actual) return key + ' 계산값을 부정하지 않는다';
@@ -71,6 +73,20 @@ export function factIssue(key, text, summary) {
   if (facts) {
     const issue = identityIssue(text, facts);
     if (issue) return issue;
+    const symbols = new Set(summary.markerNames);
+    for (const [marker] of text.matchAll(/(?:도화|역마|홍염|화개|겁|재|천|지|월|망신|장성|반안|육해|현침|백호대|괴강|원진|귀문관|양인)살|(?:천을|태극|문창|문곡|학당|천덕|월덕)귀인|공망|천라지망/g)) {
+      if (!symbols.has(marker)) return '지정된 신살만 근거로 사용';
+    }
+    if (/삼형/.test(text) && !structure?.relations?.some(x=>x.endsWith('삼형')))
+      return '원국에서 확인되지 않은 삼형을 제외';
+    if (!/^(?:annual\d+|yearReading|time\d+|lifeArc)$/.test(key) && summary.years?.length) {
+      const rows = summary.years;
+      for (const [, label, name, unit] of text.matchAll(/(?:(\d{4})년(?:의|은|에는)?\s*)?([갑을병정무기경신임계][자축인묘진사오미신유술해])\s*(대운|세운)/g)) {
+        const row = label ? rows.find(r => r.label === label) : rows[0];
+        const pair = unit === '대운' ? row?.cycle : row?.gan;
+        if (!pair || koreanPair(pair) !== name) return '기준 연도와 대운·세운을 구분하고 간지는 생략';
+      }
+    }
   }
   if (!structure) return;
   if (structure.strength) {

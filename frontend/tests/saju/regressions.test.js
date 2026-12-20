@@ -13,6 +13,13 @@ const summary = {
 };
 const check = (key, value) => review({ [key]: value }, { [key]: '' }, summary);
 
+test('blocks invented markers, inverted negations and unsupported cycles outside the annual chapter', () => {
+  const s = { ...summary, markerNames: ['도화살'], years: [{ label: '2027', gan: '丁未', cycle: '壬戌 대운' }] };
+  const values = { personality:'월지의 본기는 정화가 아닙니다.', money:'정미 대운입니다.', career:'천을귀인이 보인다.',
+    love:'임술 세운입니다.', overview:'2027년 정미 세운과 임술 대운의 차이' };
+  expect(review(values, values, s).clean).toEqual({ overview:values.overview });
+});
+
 test('distinguishes branch, hidden stem and god across chapters, particle variants and inverted claims', () => {
   for (const key of ['foundation', 'turningPoint', 'personality', 'career', 'love', 'verdict']) {
     for (const value of ['월지의 본기는 오화입니다.', '월지의 본기는 오화로 봅니다.', '월지의 본기는 병화입니다.',

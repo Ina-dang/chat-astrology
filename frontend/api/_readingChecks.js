@@ -22,7 +22,8 @@ function aspectIssue(key, text, sky) {
   const [a, b, kind] = label.split(/·| → | /);
   const names = new Set([...text.matchAll(bodyPoint)].map(match => match[1]));
   const kinds = text.match(aspect) ?? [];
-  if (names.size !== 2 || !names.has(a) || !names.has(b) ||
+  if (names.size !== (a === b ? 1 : 2) || !names.has(a) || !names.has(b) ||
+      (a === b && !text.includes(label)) ||
       !kinds.includes(kind) || kinds.some(k => k !== kind))
     return label + '만 설명하고 두 대상 이름과 각도명을 본문에 모두 명시';
 }

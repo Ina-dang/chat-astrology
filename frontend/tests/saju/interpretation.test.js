@@ -32,7 +32,7 @@ function sampleFields(options) {
       k +
         (k === 'skyAngle' || k.startsWith('skyTurn') || k === 'cross' ? ' ' + anchors(k) : '') +
         (k === 'personal' ? '[입력한 상황]' : '') +
-        (k === 'structureReading' ? markers.replaceAll('·', ' ') + ' 삼형 ' : ' ') +
+        (k === 'structureReading' ? markers.replaceAll('·', ' ') + (lines.some(line => line.startsWith('structureReading → ') && line.includes('삼형')) ? ' 삼형 ' : ' ') : ' ') +
         '검토할 수 있는 사례입니다. '.repeat(k.startsWith('time') ? 6 : 20),
     ]),
   );
@@ -493,7 +493,8 @@ test('does not accept a longer revision that fails the same check or retry a thi
   const input = { ...validInput, depth: 'focus', topic: 'career' };
   const res = await request(input);
   expect(res.body.data.quality).toMatchObject({ complete: false, attempts: 2, repaired: false });
-  expect(res.body.data.structureReading).toBe('[낮음] 기존 해설');
+  expect(res.body.data.structureReading).toBeUndefined();
+  expect(res.body.data.quality.checks.some(x => !x.resolved)).toBe(true);
   expect(mock).toHaveBeenCalledTimes(2);
   expect((await request(input)).body.usage.cached).toBe(false);
 });

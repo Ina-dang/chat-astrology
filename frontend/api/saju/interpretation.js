@@ -313,7 +313,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 74 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 79 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -443,6 +443,12 @@ export default async function handler(req, res) {
       } catch {
         /* Return only verified sections when recovery times out. */
       }
+    }
+    // Incomplete sections can still have text (e.g. missing markers). Never
+    // publish that text as verified if the targeted repair could not fix it.
+    for (const key of Object.keys(checked.issues)) {
+      checked.chars -= checked.clean[key]?.length ?? 0;
+      delete checked.clean[key];
     }
     const display = prepareDisplay(checked, chartSummary);
     const interpretation = renderReading(display, chartSummary, chart.pillars[1]);
