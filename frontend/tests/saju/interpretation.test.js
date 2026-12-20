@@ -22,6 +22,7 @@ function providerOutput(interpretation) {
 function sampleFields(options) {
   const schema = JSON.parse(options.body).text.format.schema;
   const plan = JSON.parse(JSON.parse(options.body).input);
+  const markers = JSON.parse(options.body).instructions.match(/빠짐없이 쓴다 · (.+?) · 약/)?.[1] ?? '';
   return Object.fromEntries(
     schema.required.map((k) => [
       k,
@@ -31,7 +32,7 @@ function sampleFields(options) {
         (k === 'personal' ? '[입력한 상황]' : k === 'cross'
           ? '일간 ' + plan.dayMaster.name + plan.dayMaster.element + ' 월지 본기 ' +
             plan.pillars[1].hidden[0][1] + ' ' + plan.sky.positions.slice(0, 2).join(' ') : '') +
-        (k === 'structureReading' ? plan.markerNames.join(' ') + ' 삼형 ' : ' ') +
+        (k === 'structureReading' ? markers.replaceAll('·', ' ') + ' 삼형 ' : ' ') +
         '검토할 수 있는 사례입니다. '.repeat(k.startsWith('time') ? 6 : 20),
     ]),
   );
@@ -159,6 +160,8 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   expect(sent.text.format.schema.required).not.toContain('careerTitle');
   expect(sent.text.format.schema.required).not.toContain('careerTrial');
   expect(prompt.structure.symbols).toBeUndefined();
+  expect(prompt.markerNames).toBeUndefined();
+  expect(sent.instructions).not.toMatch(/sky\.positions|markerNames|links 한 가지/);
   for (const path of careerScenes(prompt)) {
     expect(JSON.stringify(sent)).not.toContain(path.trial);
     expect(result.careerOptions).toContainEqual({ title: path.title, alternatives: path.alternatives });

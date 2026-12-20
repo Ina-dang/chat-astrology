@@ -7,10 +7,19 @@ import { clarifyStructure, matchingPositions, sourceIssue, yearClaim } from '../
 
 test('explains the seasonal decision and refuses unsupported transformations', () => {
   const { structure } = calculateSaju({ calendarType: 'solar', birth: '1984-05-16', timeUnknown: true });
-  expect(structure.foundation.join(' ')).toMatch(/중심 기운.*뿌리.*시주가 없어/);
+  expect(structure.foundation.join(' ')).toMatch(/중심은 . 기운.*뿌리.*시주가 없어/);
   expect(sourceIssue('foundation', '신강 후보입니다.', { structure })).toBeTruthy();
   expect(sourceIssue('foundation', '합화가 성립합니다.', { structure })).toBeTruthy();
   expect(sourceIssue('foundation', '합화는 아직 유보합니다.', { structure })).toBeUndefined();
+});
+
+test('rejects reversals of calculated strength and invented exposed stems, and removes wire labels', () => {
+  const chart = { structure: { strength: '신강 후보', pattern: '투간 우선 후보 없음' } };
+  expect(sourceIssue('foundation', '강약은 유보한 편이 안전합니다.', chart)).toBeTruthy();
+  expect(sourceIssue('foundation', '실제 투간은 편재와 관성입니다.', chart)).toBeTruthy();
+  expect(sourceIssue('foundation', '신강 후보입니다. 격국은 유보합니다.', chart)).toBeUndefined();
+  const sample = { cross: 'sky.positions의 첫 두 배치는', time0: 'links의 의미' };
+  expect(review(sample, sample, { slots: [{}] }).clean).toEqual({ cross: '별자리 목록 첫 두 배치는', time0: '원국과의 관계 의미' });
 });
 
 test('varies life scenes across pillars even for one day master, independently of tone and free text', () => {

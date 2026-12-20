@@ -235,7 +235,7 @@ export function balance(pillars, relations, days) {
   });
   // Explain this engine's decision, including the cases where it deliberately abstains.
   const foundation = [
-    '태어난 달의 중심 기운은 ' + month.hiddenElements[0] + '이에요. 나를 나타내는 ' + self +
+    '태어난 달의 중심은 ' + month.hiddenElements[0] + ' 기운이에요. 나를 나타내는 ' + self +
       ' 기운을 ' + (season ? '받쳐 주는 달이에요.' : '직접 돕는 달은 아니에요.'),
     roots.length
       ? '아래 글자에서 나와 같은 기운이 뿌리를 내린 곳 · ' +

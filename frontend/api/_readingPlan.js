@@ -180,16 +180,18 @@ export function fieldPlan(summary) {
       fields.experiment = '선택한 주제에 관한 4주간의 실천과 중단·수정할 기준을 주별로 제안';
     }
     fields.foundation =
-      '두 문단. 일간을 밝히고 월령의 도움과 지지의 뿌리 위치를 구별해 왜 그 강약 후보인지 또는 왜 유보하는지 논증한다. ' +
-      '이어 월지 본기와 실제 투간의 차이로 격국이 성립하거나 흔들리는 조건을 짚고 어떤 행동 해석이 달라지는지 보여 준다. ' +
+      '일간 이름과 계산된 ‘' + summary.structure?.strength + '’를 명시하고 월령의 도움과 지지의 뿌리로 그 이유를 설명. ' +
+      (summary.structure?.pattern?.includes('투간 우선 후보 없음')
+        ? '월지에서 올라온 투간 후보가 없다. 월지 본기만으로 격국을 정하기 어려운 이유와 생활 속 의미를 짚는다. '
+        : '월지 본기와 투간으로 격국을 검토하되 격의 성립과 강약을 구별한다. ') +
       (summary.structure?.formations?.length
-        ? 'formations의 한 사례에서 합과 합화의 차이, 전환 판단의 근거를 풀되 전환은 단정하지 않는다.'
+        ? '계산된 합 한 사례로 합과 합화의 차이를 쉽게 설명하고 전환은 단정하지 않는다.'
         : '없는 합이나 뿌리를 만들지 않는다.');
     fields.structureReading =
       (summary.structure?.relations.length ? '계산된 원국 관계 하나를 풀고 ' : '없는 관계는 만들지 말고 ') +
       '강약과 격국은 생략한다. ' +
       (summary.structure?.relations.some((x) => x.endsWith('삼형')) ? '삼형이라는 단어와 의미를 포함. ' : '') +
-      'markerNames 전부를 이름과 쉬운 뜻으로 풀고 한계를 밝힌다.';
+      (summary.markerNames.length ? '각 이름과 쉬운 뜻을 빠짐없이 쓴다 · ' + summary.markerNames.join('·') : '신살은 생략한다.');
     fields.balanceReading =
       '계산표는 서버가 제공한다. 학설 이름·오행 판정을 반복하지 말고 종합 판단을 적용할 장면, 반례, 검증 방법만 일상어로 설명한다.';
     summary.years?.forEach((row, i) => {
@@ -210,14 +212,14 @@ export function fieldPlan(summary) {
       ? '일간 ' + master.name + master.element + ', 월지 본기 ' + god + ' · ' + yearFocus({ god }).title
       : '계산된 원국의 중심 기운';
     fields.cross =
-      anchor + '. 일간과 십성 이름을 밝히고 sky.positions 첫 두 배치를 그대로 적어 한 행동을 양쪽에서 비교한다. 공통점·차이·관찰 기준.';
+      anchor + '. 이 일간과 십성의 이름, 천체 목록 맨 앞 두 배치의 천체명과 별자리 이름을 반드시 쓰고 한 행동을 양쪽에서 비교한다. 공통점·차이·관찰 기준.';
     if (isLong(summary.depth)) {
       for (const key of Object.keys(skySections(summary.sky))) {
         fields[key] = key === 'skyNode'
           ? '북교점 배치를 배움이나 관계에서 시도할 과제로 풀이.'
           : key === 'skyAngle'
-            ? 'angles[0]이 드러나는 장면과 반례.'
-            : 'turns[' + key.slice(7) + ']의 주제를 세운과 비교.';
+            ? '출생 차트 각도가 드러나는 장면과 반례.'
+            : (key.endsWith('0') ? '첫' : '두') + ' 번째 이동 각도의 주제를 세운과 비교.';
       }
     }
   }
@@ -226,7 +228,7 @@ export function fieldPlan(summary) {
       '[입력한 상황]으로 시작해 사실과 해석을 구분한다. 질문에 한 가지 실행 순서로 답하고, 순서가 달라질 조건과 대안을 제시한다. 목표는 확정된 사실로 간주하지 않는다. 원문은 복사하지 마라';
   summary.slots.forEach((row, i) => {
     if (matchingYear(summary, row) >= 0) return;
-    fields['time' + i] = row.scope + ' · ' + yearFocus(row).title + (row.links?.length ? ' · links 한 가지의 의미' : '');
+    fields['time' + i] = row.scope + ' · ' + yearFocus(row).title;
   });
   if (isLong(summary.depth)) {
     const budgets = { verdict: 60, limitation: 140, foundation: 490, structureReading: 300, balanceReading: 220 };
@@ -282,7 +284,9 @@ export function review(value, fields, summary) {
   for (const key of Object.keys(fields)) {
     const raw =
       typeof value?.[key] === 'string' ? value[key].trim().replace(/\[\s*높음\s*\]/g, '[보통]') : '';
-    const str = key === 'structureReading' ? expandMarkers(raw, summary.markerNames ?? []) : raw;
+    const str = key === 'structureReading' ? expandMarkers(raw, summary.markerNames ?? []) :
+      key === 'personal' ? raw : raw.replace(/\b(?:sky\.)?positions\b(?:의)?/gi, '별자리 목록')
+        .replace(/\blinks\b(?:의)?/gi, '원국과의 관계').replace(/\s+\/\s+(?=[가-힣])/g, '\n\n');
     const slot = /^time\d+$/.test(key) ? summary.slots[Number(key.slice(4))] : null;
     const annual = /^(yearReading|annual\d+)$/.test(key)
       ? annualIssue(str, summary.years?.[key === 'yearReading' ? 0 : Number(key.slice(6))])
@@ -396,6 +400,8 @@ function annualFallback(row) {
 
 export function renderReading(reviewed, summary) {
   const data = { ...reviewed.clean };
+  if (isLong(summary.depth) && !data.foundation && summary.structure?.foundation)
+    data.foundation = 'AI 해석이 불완전해 계산 근거만 표시해요.\n\n' + summary.structure.foundation.join('\n');
   if (data.structureReading)
     data.structureReading = clarifyStructure(data.structureReading, summary.structure.relations, summary.markerNames);
   if (summary.tone === 'roast' && data.personality)

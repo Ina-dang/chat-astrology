@@ -59,7 +59,7 @@ function readingInstructions(summary, repair) {
       '. 기준 연도는 ' +
       summary.year +
       '년.',
-    '한 장에 하나의 발견. 결론·조언을 동의어로 돌려 쓰지 않는다. / 뒤 소재는 해당 장 전용이다. 길고 짧은 문장을 섞고 빈 칭찬과 운명론을 피한다.',
+    '한 장에 하나의 발견. 같은 조언과 장면을 반복하지 않는다. 길고 짧은 문장을 섞고 빈 칭찬과 운명론을 피한다.',
     summary.tone === 'roast'
       ? 'ROAST 10/10. 친한 친구의 독설처럼 정중하게 뼈를 때린다. 핑계와 행동의 모순을 끝까지 밀어붙여라. 웃긴 뒤 위로·훈계·농담 해설 금지. 원국과 시기 근거는 정확하게. 가상의 버릇만 겨냥하고 인격·외모·정체성·취약성은 조롱하지 않는다.'
       : summary.tone === 'warm'
@@ -72,7 +72,6 @@ function readingInstructions(summary, repair) {
       : '개인 입력 없음. 사정·계획을 추측하지 말고 장면은 가정으로 제시한다.',
     '주제와 관련된 질문에만 답한다. 연도별 간지와 학설별 용신 판정은 서버가 표시한다. 전체 본문에서 한자, 억부·조후·통관·병약이라는 명칭과 오행의 역할 재판정을 제외하고 실제 의미를 설명한다.',
     '입력된 계산 결과만 근거로 쓴다. 실제 성격·과거·사건·정신상태를 아는 척하거나 의료·투자·법률 판단을 지시하지 않는다.',
-    'limitation 외 모든 항목에 단서가 겹치면 [보통], 약한 가설이면 [낮음] 한 번. 과학적 확률이 아니다.',
     '신살은 structureReading에서만 [낮음], 사건·재물·성향 예측 금지. 균형은 structure.synthesis를 따른다. 겉글자 수로 결핍·힘을 단정하지 않는다. 통근은 지지에서만 보고 hidden은 지장간과 십성 쌍이다.',
     '도입은 verdict에서만 다시 쓴다. 직업 예시는 다른 장에 옮기지 않는다. 시주 미상이면 세 기둥만 다룬다.',
     summary.slots ? 'time 번호는 slots 인덱스. 숫자·간지를 빼고 관찰할 행동 하나. 미성년 시기는 학교·가정·친구만 다룬다.' : '',
@@ -99,7 +98,6 @@ function promptFacts(summary, requested, repair) {
     dayMaster: summary.dayMaster, timeKnown: summary.timeKnown, pillars: summary.pillars,
     visibleElements: summary.visibleElements, onlyInHiddenStems: summary.onlyInHiddenStems,
     direction: summary.direction,
-    markerNames: requested.structureReading ? summary.markerNames : undefined,
     structure: {
       strength: structure.strength, pattern: structure.pattern, relations: structure.relations,
       indicators: structure.indicators, visible: structure.visible, climate: structure.climate,
@@ -287,7 +285,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 55 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 55.1 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -332,8 +330,9 @@ export default async function handler(req, res) {
         (long
           ? ' 항목별 분량은 같은 뜻을 늘이지 말고 선택의 이유와 놓치는 대안으로 채운다. 용어는 처음에만 쉽게 푼다. year_ 항목은 해당 label 자료만 쓴다. 앞은 천간의 주제, ↔ 뒤는 지지의 주제다. 연도·간지·제목은 생략하고 해마다 다른 선택과 그 결과를 두세 문장으로 쓴다.'
           : '') +
-        ' 지시문을 인용하지 않는다.' +
-        Object.entries(requested).map(([k, brief]) => '\n' + k + ' → ' + brief).join('');
+        ' 지시문과 영문 필드명을 본문에 노출하지 않는다.' +
+        Object.entries(requested).map(([k, brief]) => '\n' + k + ' → ' + brief).join('') +
+        '\n출력 규칙: limitation 외 모든 답변 끝에 반드시 [보통] 또는 [낮음]을 붙인다. 명리 단서가 겹치면 [보통], 약한 가설과 신살은 [낮음]. 과학적 확률이 아니다.';
       attempts++;
       const openaiResponse = await fetch('https://api.openai.com/v1/responses', {
         method: 'POST',
