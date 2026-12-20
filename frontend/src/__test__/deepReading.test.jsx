@@ -4,12 +4,23 @@ import { userEvent } from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import axios from 'axios';
 import { SajuResultPage } from '../pages/saju';
+import { readingParagraph } from '../pages/saju/chapters';
 import { calculateSaju } from '../../api/_tools.js';
 
 afterEach(() => {
   vi.restoreAllMocks();
   sessionStorage.clear();
 });
+test('keeps dialogue breaks, distinct labels and user quotes while folding repeated labels', () => {
+  const reply = '첫마디 [보통]\n두 번째 [보통]\n반격 [보통]';
+  expect(readingParagraph(reply, 'personality')).toBe('첫마디\n두 번째\n반격 [보통]');
+  expect(readingParagraph(reply, 'personal')).toBe(reply);
+  const mixed = '근거 [보통] 가설 [낮음]';
+  expect(readingParagraph(mixed)).toBe(mixed);
+  expect(readingParagraph('「월지 본기 비견」와 「달」', 'cross')).toBe('「월지 본기 비견」과 「달」');
+  expect(readingParagraph('「월지 본기 편재」과 「달」', 'cross')).toBe('「월지 본기 편재」와 「달」');
+});
+
 test('excludes stale consent and unsubmitted answers from ordinary readings', async () => {
   const input = {
     birth: '2003-03-14', birthTime: '11:02', calendarType: 'solar', timeUnknown: false,

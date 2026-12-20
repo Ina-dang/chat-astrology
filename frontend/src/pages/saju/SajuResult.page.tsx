@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Footer, Headers, Sections, SharedButtons } from '@/components';
 import { getApiEndpoint, requestErrorMessage } from '@/tools';
-import { annualFortune, topics, currentYear, type Topic, type Birth } from './chapters';
+import { annualFortune, topics, currentYear, readingParagraph, type Topic, type Birth } from './chapters';
 import { AnnualReading } from './AnnualReading';
 import { SajuEvidence } from './SajuEvidence';
 import { MasterKey, BalanceGuide, MarkerGuide } from './SajuGuide';
@@ -804,7 +804,7 @@ const SajuResultPage = () => {
                             }
                             return (
                               <p key={i}>
-                                <Glossed text={part} extra={source === 'cross' ? '별자리' : undefined} />
+                                <Glossed text={readingParagraph(part, source)} extra={source === 'cross' ? '별자리' : undefined} />
                               </p>
                             );
                           })}

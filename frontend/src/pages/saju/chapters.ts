@@ -56,3 +56,16 @@ export function savedBirth(): Birth | null {
     return null;
   }
 }
+
+// Work on one displayed paragraph only. Keep the original model text for
+// verification and never merge judgments across chapters or confidence levels.
+export function readingParagraph(text: string, source?: string | null) {
+  if (source === 'personal') return text;
+  const prose = source === 'cross'
+    ? text.replace(/(월지 본기 [가-힣]+)(」?)[와과](?= 「)/g, (_, name: string, end: string) =>
+        name + end + ((name.charCodeAt(name.length - 1) - 0xac00) % 28 ? '과' : '와'))
+    : text;
+  const labels = prose.match(/\[(?:보통|낮음)\]/g);
+  if (!labels || labels.length < 2 || new Set(labels).size !== 1 || !prose.endsWith(labels[0])) return prose;
+  return prose.replace(/[ \t]*\[(?:보통|낮음)\][ \t]*/g, ' ').replace(/ *\n */g, '\n').trim() + ' ' + labels[0];
+}
