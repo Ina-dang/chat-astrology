@@ -137,6 +137,15 @@ function annualIssue(text, row) {
       return '해당 세운과 각 기둥의 관계를 그해 links에서만 확인하고 추측한 합충을 제외';
   }
 }
+function patternBrief(summary) {
+  const pattern = summary.structure?.pattern ?? '';
+  if (pattern.includes('월지 충')) return '월지 충 때문에 격국 후보의 성립을 유보하는 이유';
+  if (pattern.includes('투간 우선 후보 없음')) return '본기가 겉에 드러나지 않아 판단을 미루는 이유';
+  if (pattern.includes('본기가 드러나')) return '본기가 겉에도 나타나 같은 해석에 힘이 실리는 이유';
+  if (pattern.includes('성립 유보')) return '본기와 겉에 드러난 단서를 비교해 성립을 유보한 이유';
+  return '격국 후보가 유리해지는 조건';
+}
+
 function foundationBrief(summary) {
   const inner = summary.pillars?.[1]?.hidden?.[0]?.[1];
   const master = summary.dayMaster;
@@ -149,10 +158,10 @@ function foundationBrief(summary) {
           '계절과 천간이 맞아 합화 검토 가능. 실제 전환은 미확정.')
     : '월지 본기만 보면 놓칠 일지의 단서와 비교.';
   return anchor + '에서 출발. ' + (summary.facts
-    ? '명칭은 필요할 때만 {{일간}}·{{월지}}·{{월지본기}}로 참조. ' : '') + (summary.timeKnown === false
-    ? '세 기둥의 격국 후보가 유리한 선택과 시각이 없어 미룰 판단을 구분.'
-    : '강약(감당할 힘)과 격국(쓰는 방식)을 구분. 같은 힘이 도움이 되다가 부담이 되는 과정을 한 사례로 추적.') +
-    ' ' + condition + ' 실제로 이 풀이가 빗나갈 행동까지. 판정·뿌리 목록 반복 금지.';
+    ? '명칭은 {{일간}}·{{월지}}·{{월지본기}}(글자)로 참조. ' : '') + patternBrief(summary) +
+    (summary.timeKnown === false ? '. 세 기둥으로 알 수 있는 범위만.' :
+      '. 강약(감당할 힘)과 격국(쓰는 방식)이 한 사건에서 어떻게 맞물리다 부담으로 바뀌는지.') +
+    ' ' + condition + ' 해석이 빗나갈 행동까지. 판정 목록 생략.';
 }
 
 export function fieldPlan(summary) {
@@ -180,6 +189,12 @@ export function fieldPlan(summary) {
   if (isLong(summary.depth)) {
     if (summary.topic === 'general') {
       fields.personality = voice.personality;
+      const daily = summary.pillars?.[2]?.hidden?.[0]?.[1];
+      const yearly = summary.pillars?.[0]?.tenGodStem;
+      if (!summary.sky && summary.depth === 'deep' && daily && yearly) {
+        fields.practice = '일지 본기 ' + daily + '의 뜻에서 출발. 첫 실수 → 혼자 고치는 방식 → 시범을 본 뒤 달라지는 점과 한계. 두 문단.';
+        fields.reconcile = '년간 ' + yearly + '의 뜻에서 출발. 의견이 갈린 두 편이 다시 만나는 날. 누가 먼저 뭘 양보하고 누가 어떤 대가를 지는지, 화해가 깨질 반례까지 두 문단.';
+      }
       if (summary.timeKnown === false && summary.depth === 'deep') {
         fields.unknownTime = '월간과 일지 본기 각각의 뜻 → 같은 부탁을 지인과 낯선 이가 했을 때 달라질 대답과 후속 행동 → 두 가설을 가를 관찰 기준. 시주·강약·용신·대운 추정 금지.';
       }
@@ -265,7 +280,8 @@ export function fieldPlan(summary) {
     if (fields.turningPoint) budgets.turningPoint = 410;
     if (fields.lifeArc) budgets.lifeArc = summary.sky ? 330 : 430;
     if (fields.unknownTime) budgets.unknownTime = 400;
-    if (!summary.sky) budgets.foundation = 590;
+    if (!summary.sky) budgets.foundation = 540;
+    if (fields.practice) Object.assign(budgets, { practice: 410, reconcile: 410 });
     if (fields.careerOther) Object.assign(budgets, { career: 285, careerOther: 285 });
     summary.years?.forEach((_, i) => { budgets[annualKey(i)] = i ? 160 : 230; });
     if (summary.sky) {

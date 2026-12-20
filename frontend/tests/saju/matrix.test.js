@@ -29,6 +29,12 @@ test('covers 1440 stem × month × hour/sky × voice combinations with injected 
             dayMaster: chart.dayMaster, structure:chart.structure, markerNames:markers, timeKnown:!timeUnknown };
           seen.add([facts.일간, facts.월지, timeUnknown, !!sky, tone].join('/'));
           const fields = fieldPlan(s);
+          expect(Object.values(fields).reduce((n,f)=>n+Number(f.match(/약 (\d+)자$/)[1]),0)).toBeLessThanOrEqual(6000);
+          expect(!!fields.practice && !!fields.reconcile).toBe(!sky);
+          if (!sky) {
+            expect(fields.practice).toContain('일지 본기 ' + facts.일지십성);
+            expect(fields.reconcile).toContain('년간 ' + facts.년간십성);
+          }
           const sample = Object.fromEntries(Object.keys(fields).map(k=>[k,k+' 선택의 이유 [보통]']));
           sample.foundation = '월지는 {{월지}}이고 월지 본기는 {{월지본기}}입니다. [보통]';
           sample.structureReading = [...markers, ...(chart.structure.relations.some(x=>x.endsWith('삼형')) ? ['삼형'] : [])].join(' ')+' 참고 [낮음]';

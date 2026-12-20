@@ -178,6 +178,15 @@ test('reserves distinct settings for general chapters without changing the topic
     expect(roast.personality).toContain('상황극');
   }
 });
+test('ties the explanation to the calculated pattern and keeps the speakers and metric stable', () => {
+  const chart = { topic: 'general', depth: 'deep', slots: [], markerNames: [] };
+  for (const [pattern, cue] of [['월지 충으로 파격 검토', '월지 충 때문에'], ['투간 우선 후보 없음', '드러나지 않아'],
+    ['본기가 드러나 성격 검토','같은 해석'], ['성립 유보','단서를 비교']]) {
+    expect(fieldPlan({...chart, structure:{ pattern, relations:[] }}).foundation).toContain(cue);
+  }
+  expect(narrative({...chart, tone:'objective'}).ending).toContain('비교 방향 고정');
+  expect(narrative({...chart, tone:'roast'}).ending).toContain('뒤처리한 친구');
+});
 test('conditions the deep chapter on both monthly signs without inventing a conflict', () => {
   const chart = { topic: 'general', depth: 'deep', slots: [], markerNames: [],
     pillars: [{}, { hidden: [['갑', '비견']], tenGodStem: '비견' }, {}] };

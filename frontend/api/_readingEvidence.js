@@ -106,6 +106,10 @@ export function references(summary) {
       ...years.map((row) => [annualBasis(row), ...row.links, row.cycle?.trim()].filter(Boolean).join(' · ')),
     ],
     personality: [core, s.strength],
+    ...(!sky && summary.depth === 'deep' && summary.topic === 'general' && {
+      practice: ['일지 본기 · 태어난 날의 아래 글자에 담긴 중심 단서 · ' + pillars[2].hidden[0][1]],
+      reconcile: ['년간 · 태어난 해의 위 글자 · ' + pillars[0].tenGodStem],
+    }),
     turningPoint: [
       '월지 본기 · 태어난 달의 아래 글자에 담긴 중심 단서 · ' + pillars[1].hidden[0][1],
       '월간 · 태어난 달의 위 글자에서 읽는 단서 · ' + pillars[1].tenGodStem,
