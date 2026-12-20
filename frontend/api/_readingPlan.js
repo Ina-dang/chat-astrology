@@ -1,6 +1,7 @@
 import { clarifyStructure, conflictsWithRoots, matchingPositions, skySections, sourceIssue, yearClaim } from './_readingChecks.js';
 import { chapterSettings, distinctSentences, narrative, repeatedPassages, trimTableDirections, yearFocus } from './_readingVariety.js';
 import { careerFields, careerScenes, trialQuestion } from './_careerScenes.js';
+import { exploreCareers } from './_careerExploration.js';
 
 import { chartProse, factIssue, koreanPair, normalizeClaim } from './_readingFacts.js';
 export { koreanPair };
@@ -485,13 +486,13 @@ export function renderReading(reviewed, summary, month) {
   if (data.careerOther || data.career) {
     const paths = careerScenes(summary);
     if (paths.length) {
-      data.careerOptions = paths.map(({ title, alternatives }) => ({ title, alternatives }));
+      data.careerOptions = paths.map(({ title, basis, god, fit, cost }) => ({ title, basis, god, fit, cost }));
+      data.moreCareers = exploreCareers(summary, paths).map(p => p.title);
       data.career = [
         '두 분야는 적성을 직접 확인하기 위한 예시예요. 실제 직업이나 채용 가능성을 뜻하지 않아요.',
         ...paths.map(({ domain, title }, i) => {
           const part = i ? data.careerOther : data.career;
           return (i ? '두 번째 길 · ' : '첫 번째 길 · ') + domain + ' · ' + title + '\n' +
-            paths[i].reason + '\n' +
             (part || '이 분야의 해설은 확인이 필요합니다.');
         }),
         ['직접 비교해 보기', '각각 20분씩 해 보세요.',

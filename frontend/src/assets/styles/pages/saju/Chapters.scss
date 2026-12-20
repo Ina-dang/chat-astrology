@@ -390,29 +390,42 @@
   .CareerReading {
     border-top: 1px solid $line;
     padding-block: dp(14);
+    dl {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: dp(8) dp(14);
+      margin-block: dp(14);
+      line-height: 1.65;
+      font-size: sp(15);
+    }
+    dt, h5 { color: $jade; font-weight: 600; }
+    dd { margin: 0; overflow-wrap: anywhere; word-break: keep-all; }
+    h5 { margin: 0 0 dp(6); font-size: sp(15); }
     h4 {
       margin: 0 0 dp(6);
       color: $jade;
       font: 600 sp(17) / 1.45 $font-family-display;
     }
     p { margin: 0; }
-    &:last-of-type {
+    &:has(+ .CareerOptions) {
       padding-inline: dp(14);
       background: #fff8e980;
       h4 { color: $gold; }
     }
   }
   .CareerOptions {
-    ul { margin: 0; padding: 0; list-style: none; }
+    h4 { color: $jade; margin: dp(20) 0 dp(10); font: 600 sp(17) / 1.45 $font-family-display; }
+    ul {
+      margin: 0; padding: 0; list-style: none;
+      display: grid; gap: 0 dp(16);
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    }
     li {
       padding: dp(12) 0;
       border-top: 1px solid $line;
-      color: $muted;
-      font-size: sp(14);
+      font-size: sp(15);
       word-break: keep-all;
       overflow-wrap: anywhere;
-      strong { color: $jade; font-size: sp(16); }
-      p { margin: dp(4) 0 0; }
     }
   }
   .Verdict,

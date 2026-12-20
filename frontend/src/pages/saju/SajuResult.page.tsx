@@ -11,7 +11,7 @@ import { MasterKey, BalanceGuide, MarkerGuide } from './SajuGuide';
 import { TimeReport, type Comparison } from './TimeReport';
 import { ReadingGuide, Glossed, Term } from '@/components/reading/ReadingGuide';
 const sajuStorageKey = 'saju.input.v1';
-const interpretationStoragePrefix = 'saju.interpretation.v79';
+const interpretationStoragePrefix = 'saju.interpretation.v85';
 
 type SajuInput = Birth;
 
@@ -116,8 +116,12 @@ interface SajuInterpretation {
   career?: string;
   careerOptions?: {
     title: string;
-    alternatives: { domain: string; title: string; trial: string }[];
+    basis: string;
+    god: string;
+    fit: string;
+    cost: string;
   }[];
+  moreCareers?: string[];
   money?: string;
   love?: string;
   scene?: string;
@@ -795,10 +799,21 @@ const SajuResultPage = () => {
                           {content.split(/\n\s*\n/).map((part, i) => {
                             const [title, ...body] = part.split('\n');
                             if (source === 'career' && body.length && /^(첫 번째 길 · |두 번째 길 · |직접 비교해 보기$)/.test(title)) {
+                              const job = interpretation.careerOptions?.find(option => title.endsWith(' · ' + option.title));
                               return (
                                 <section key={i} className="CareerReading">
                                   <h4>{title}</h4>
-                                  <p><Glossed text={body.join('\n')} /></p>
+                                  {job && (
+                                    <>
+                                      <dl>
+                                        <dt>명리 근거</dt><dd><Glossed text={job.basis + ' · ' + job.god} /></dd>
+                                        <dt>몰입 조건</dt><dd>{job.fit}</dd>
+                                        <dt>소진 조건</dt><dd>{job.cost}</dd>
+                                      </dl>
+                                      <h5>적성 평가</h5>
+                                    </>
+                                  )}
+                                  <p><Glossed text={readingParagraph(body.join('\n'), source)} /></p>
                                 </section>
                               );
                             }
@@ -808,20 +823,14 @@ const SajuResultPage = () => {
                               </p>
                             );
                           })}
-                          {source === 'career' && interpretation.careerOptions?.map(({ title, alternatives }) => (
-                            <details key={title} className="CareerOptions">
-                              <summary>다른 직업 {alternatives.length}개 보기 · {title} 관련</summary>
-                              <p>관심 가는 과제를 골라 20분 동안 체험해 보세요. 자격이 필요한 업무는 모의 활동으로 구성했어요.</p>
-                              <ul>
-                                {alternatives.map((option) => (
-                                  <li key={option.title}>
-                                    <strong>{option.title}</strong> · {option.domain}
-                                    <p>{option.trial}</p>
-                                  </li>
-                                ))}
+                          {source === 'career' && !!interpretation.moreCareers?.length && (
+                            <section className="CareerOptions">
+                              <h4>더 탐색해 볼 직업 {interpretation.moreCareers.length}가지</h4>
+                              <ul aria-label="추가 직업">
+                                {interpretation.moreCareers.map(title => <li key={title}>{title}</li>)}
                               </ul>
-                            </details>
-                          ))}
+                            </section>
+                          )}
                           {source && source !== 'foundation' && interpretation.evidence?.[source]?.length && (
                             <details className="ReadingEvidence">
                               <summary>이 장에 사용한 자료 보기</summary>

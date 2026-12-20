@@ -310,9 +310,7 @@ export function careerScenes(summary) {
     const chosen = choices[(day + offset + i) % choices.length];
     const alternatives = choices.filter(x => x !== chosen).map(({ domain, title, trial }) => ({ domain, title, trial }));
     const [fit, cost] = workConditions[god];
-    const reason = basis + '의 ' + god + '에서 본 적성 단서 · ' + fit + '\n' +
-      '같은 직업에서도 지치기 쉬운 조건 · ' + cost;
-    return { basis, god, ...chosen, alternatives, reason };
+    return { basis, god, ...chosen, alternatives, fit, cost };
   });
 }
 
@@ -323,7 +321,7 @@ const workConditions = {
   식신: ['숙련을 쌓을 연속 작업 시간', '잦은 업무 전환'],
   상관: ['불편을 바로 고쳐 볼 권한', '개선 제안을 막는 관행'],
   정재: ['투입과 보상의 예측 가능성', '계속 바뀌는 비용 기준'],
-  편재: ['새로운 조합을 시험할 여지', '동시에 감당할 기회의 수'],
+  편재: ['새로운 조합을 시험할 여지', '한꺼번에 너무 많은 제안을 맡는 환경'],
   정관: ['명확한 책임 범위', '권한 없는 책임'],
   편관: ['긴급 상황의 우선순위 결정', '교대 없이 이어지는 긴장'],
   정인: ['배운 것을 정리해 전할 시간', '인수인계 없는 투입'],

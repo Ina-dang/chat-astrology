@@ -112,7 +112,7 @@ export function references(summary) {
     ],
     career: [
       ...careerScenes(summary).map((p) => p.basis + ' ' + p.god + '에서 떠올린 ' + p.domain + ' · ' + p.task),
-      '각 상징에서 두 분야와 여섯 가지 직업을 떠올렸어요. 명식에 따라 먼저 보이는 예시가 달라져요. 적성 순위는 없어요.',
+      '추가 직업은 연·월·일 세 기둥의 단서와 서로 다른 업무 환경을 고려해 골랐어요. 순서가 적성 순위를 뜻하지 않아요.',
     ],
     money: pillars.map((p) => p.label + ' · ' + [p.tenGodStem, ...p.hidden.map((x) => x[1])].join(' / ')),
     love: ['일지 본기 ' + pillars[2].hidden[0][1], ...s.relations.filter((x) => x.includes('일주'))],

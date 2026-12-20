@@ -187,7 +187,9 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   expect(sent.instructions).not.toMatch(/sky\.positions|markerNames|links 한 가지/);
   for (const path of careerScenes(prompt)) {
     expect(JSON.stringify(sent)).not.toContain(path.trial);
-    expect(result.careerOptions).toContainEqual({ title: path.title, alternatives: path.alternatives });
+    expect(result.careerOptions).toContainEqual({ title:path.title, basis:path.basis, god:path.god, fit:path.fit, cost:path.cost });
+    expect(result.moreCareers).toHaveLength(5);
+    for (const title of result.moreCareers) expect(JSON.stringify(sent)).not.toContain(title);
     for (const option of path.alternatives) {
       expect(JSON.stringify(sent)).not.toContain(option.trial);
       expect(JSON.stringify(sent)).not.toContain(option.title);
@@ -542,11 +544,8 @@ test.each([cases[20], cases[21], cases[22], cases[23]])(
       expect(requestedTone).toBe(tone);
       inputs.push(JSON.stringify(facts));
       illustrations.push(sent.instructions.match(/turningPoint → .*? \/ (.+?) · 약/)?.[1]);
-      for (const { reason } of careerScenes(facts)) {
-        expect(data.career.split(reason)).toHaveLength(2);
-        expect(sent.instructions).not.toContain(reason);
-      }
-      readings.push(JSON.stringify([data.evidence, data.career.split('\n').slice(0, -1)]));
+      expect(data.careerOptions).toHaveLength(2);
+      readings.push(JSON.stringify([data.evidence, data.careerOptions, data.moreCareers, data.career.split('\n').slice(0, -1)]));
       briefs.push(sent.instructions.split('\n').find(line => line.startsWith('verdict → ')));
     }
     expect(new Set(briefs).size).toBe(4);

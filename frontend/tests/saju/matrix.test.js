@@ -42,7 +42,8 @@ test('covers 1440 stem × month × hour/sky × voice combinations with injected 
           expect(checked.issues, birth + ' ' + tone).toEqual({});
           expect(result.foundation).toContain(facts.월지본기);
           expect(result.unknownTime !== undefined).toBe(timeUnknown);
-          const stable = JSON.stringify([result.careerOptions, result.yearReading, result.timing, result.foundation]);
+          expect(new Set([...result.careerOptions.map(x=>x.title), ...result.moreCareers]).size).toBe(7);
+          const stable = JSON.stringify([result.careerOptions, result.moreCareers, result.yearReading, result.timing, result.foundation]);
           baseline ??= stable;
           expect(stable).toBe(baseline);
           const bad = { personality:'월지의 본기는 '+wrong+'입니다.', money:'월지의 본기는 '+facts.월지+'로 봅니다.',
