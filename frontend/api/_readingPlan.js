@@ -144,6 +144,22 @@ function annualIssue(text, row) {
       return '해당 세운과 각 기둥의 관계를 그해 links에서만 확인하고 추측한 합충을 제외';
   }
 }
+function foundationBrief(summary) {
+  const inner = summary.pillars?.[1]?.hidden?.[0]?.[1];
+  const master = summary.dayMaster;
+  const anchor = master && inner ? master.name + master.element + ' 일간 · 월지 본기 ' + inner : '일간과 월지 본기';
+  const formation = summary.structure?.formations?.[0];
+  const condition = formation
+    ? '합이 있어도 합화를 단정 못 하는 이유를 ' +
+      (formation.includes('충 동반') ? '충 동반' : formation.includes('계절 불일치') ? '계절 불일치' :
+        formation.includes('천간에 없음') ? '천간에 나타나지 않음' : '계절과 천간 조건') + '에 연결.'
+    : '월지 본기만 보면 놓칠 일지의 단서와 비교.';
+  return anchor + '에서 출발. ' + (summary.timeKnown === false
+    ? '세 기둥의 격국 후보가 유리한 선택과 시각이 없어 미룰 판단을 구분.'
+    : '강약(감당할 힘)과 격국(쓰는 방식)을 구분. 같은 힘이 도움이 되다가 부담이 되는 과정을 한 사례로 추적.') +
+    ' ' + condition + ' 실제로 이 풀이가 빗나갈 행동까지. 판정·뿌리 목록 반복 금지.';
+}
+
 export function fieldPlan(summary) {
   const voice = narrative(summary);
   const fields = {
@@ -155,7 +171,7 @@ export function fieldPlan(summary) {
       ? '개인 일정과 의사결정 순서는 personal에서만 제시한다. 여기서는 누구나 할 수 있는 관찰 질문과 확인 방법만 쓴다.'
       : voice.guidance,
     verdict: voice.ending,
-    limitation: '불확실성과 검증 한계',
+    limitation: '전통 해석의 검증 한계와 누락된 정보의 영향',
   };
   if (summary.topic === 'career') {
     const work = careerFields(summary);
@@ -170,7 +186,7 @@ export function fieldPlan(summary) {
     if (summary.topic === 'general') {
       fields.personality = voice.personality;
       if (summary.timeKnown === false && summary.depth === 'deep') {
-        fields.unknownTime = '시간 미상. 월간과 일지 본기로 보는 두 관점을 한 장면에 적용한다. 익숙한 사람 앞과 낯선 사람 앞의 반응을 가정하고 어느 관점이 맞는지 가를 관찰 질문을 남긴다. 시주·강약·용신·대운 추정 금지.';
+        fields.unknownTime = '월간과 일지 본기 각각의 뜻 → 같은 부탁을 지인과 낯선 이가 했을 때 달라질 대답과 후속 행동 → 두 가설을 가를 관찰 기준. 시주·강약·용신·대운 추정 금지.';
       }
       const arc = arcStages(summary);
       if (arc.length) {
@@ -180,11 +196,11 @@ export function fieldPlan(summary) {
       const month = summary.pillars?.[1];
       const inner = month?.hidden?.[0]?.[1];
       if (inner && month.tenGodStem) {
-        fields.turningPoint = '월지 본기 ' + inner + '와 월간 ' + month.tenGodStem + '. ' +
+        fields.turningPoint = '월지 본기 ' + inner + ' · 월간 ' + month.tenGodStem + '. ' +
           (inner === month.tenGodStem
-            ? '두 자리에 같은 단서가 있어도 행동이 달라질 수 있는 이유를 짚는다. 횟수를 확신의 근거로 삼지 않는다.'
-            : '두 단서가 각각 어떤 선택을 지지하는지 일상어로 풀고 둘 사이의 갈등이나 보완을 설명한다.') +
-          ' 한 장면에서 조건 하나만 바꾸기 전후의 선택과 비용을 추적한다. 명리보다 상황으로 더 잘 설명될 반례로 끝낸다.';
+            ? '같은 단서라도 평소 지키는 기준과 남에게 드러나는 행동을 구별. 중복을 확신으로 읽지 않는다.'
+            : '각 단서가 지지하는 선택과 둘의 갈등이나 보완을 짚는다.') +
+          ' 조건 하나만 바꾼 전후의 선택·이득·숨은 비용과 환경만으로 설명되는 반례.';
       }
       Object.assign(fields, careerFields(summary));
       fields.career ??= '직업을 단정하지 말고 어떤 작업이 잘 맞을지 예시로 설명한다.';
@@ -197,21 +213,15 @@ export function fieldPlan(summary) {
       fields.alternative = '선택한 주제에서 전통 해석이 빗나갈 반례와 대안의 장단점';
       fields.experiment = '선택한 주제에 관한 4주간의 실천과 중단·수정할 기준을 주별로 제안';
     }
-    fields.foundation = '계산표 바로 아래에 쓸 풀이. 일간과 월지 본기의 이름을 써서 ' +
-      (summary.timeKnown === false
-        ? '세 기둥에서 드러난 격국 후보가 어떤 선택으로 이어질 수 있는지, 시각이 없어 어떤 결론을 미뤄야 하는지 설명한다. '
-        : '강약은 감당할 힘, 격국은 그 힘을 쓰는 방식이라는 차이를 한 사례로 보인다. ') +
-      (summary.structure?.formations?.length
-        ? '합의 끌림과 실제 합화가 다른 이유를 계산 조건 하나에 연결한다. '
-        : '월지 본기만 보는 해석의 한계를 한 가지 짚는다. ') +
-      '월령의 도움 여부·뿌리 위치·투간 목록은 위 표에만 둔다. 판정을 다시 쓰지 않는다.';
+    fields.foundation = foundationBrief(summary);
     fields.structureReading =
       (summary.structure?.relations.length ? '계산된 원국 관계 하나를 풀고 ' : '없는 관계는 만들지 말고 ') +
       '강약과 격국은 생략한다. ' +
       (summary.structure?.relations.some((x) => x.endsWith('삼형')) ? '삼형이라는 단어와 의미를 포함. ' : '') +
       (summary.markerNames.length ? '각 이름과 쉬운 뜻을 빠짐없이 쓴다 · ' + summary.markerNames.join('·') : '신살은 생략한다.');
     fields.balanceReading =
-      '계산표는 서버가 제공한다. 학설 이름·오행 판정을 반복하지 말고 종합 판단을 적용할 장면, 반례, 검증 방법만 일상어로 설명한다.';
+      summary.timeKnown === false ? '세 기둥에서 엇갈리는 단서를 생활에서 구별할 방법. 균형 확정 금지.' :
+        '종합 판단을 생활 습관에 적용. 부족할 때와 과할 때의 다른 징후, 조절 후 확인할 변화.';
     summary.years?.forEach((row, i) => {
       const { scene, secondary } = yearFocus(row);
       const focus = row.age < 19 ? '학교·가족·친구 관계에서만 ' + scene :
@@ -253,7 +263,7 @@ export function fieldPlan(summary) {
       ' · ' + yearFocus(row).title;
   });
   if (isLong(summary.depth)) {
-    const budgets = { verdict: 60, limitation: 140, foundation: 490, structureReading: 300, balanceReading: 220 };
+    const budgets = { verdict: 60, limitation: 120, foundation: 490, structureReading: 300, balanceReading: 260 };
     if (fields.turningPoint) budgets.turningPoint = 410;
     if (fields.lifeArc) budgets.lifeArc = summary.sky ? 330 : 430;
     if (fields.unknownTime) budgets.unknownTime = 400;
@@ -266,10 +276,16 @@ export function fieldPlan(summary) {
     }
     if (summary.context) budgets.personal = 440;
     for (const key of Object.keys(fields)) if (key.startsWith('time')) budgets[key] = summary.sky ? 110 : 155;
-    const remaining = 5500 + (budgets.turningPoint ?? 0) + (budgets.unknownTime ?? 0) -
-      Object.values(budgets).reduce((sum, n) => sum + n, 0);
-    const typical = Math.round(remaining / (Object.keys(fields).length - Object.keys(budgets).length));
-    for (const k of Object.keys(fields)) fields[k] += ' · 약 ' + (budgets[k] ?? typical) + '자';
+    // Reserve room for causal explanations. Scale only active chapters to fit
+    // the same envelope even when the hour, stars or a career path are absent.
+    const keys = Object.keys(fields);
+    const deep = summary.depth === 'deep' && summary.topic === 'general';
+    const flexible = keys.filter(k => !budgets[k]);
+    const target = deep ? 5900 : 5500;
+    const fixed = keys.reduce((sum, k) => sum + (budgets[k] ?? 0), 0);
+    const typical = Math.max(150, Math.round((target - fixed) / Math.max(1, flexible.length)));
+    const scale = Math.min(1, target / (fixed + flexible.length * typical));
+    for (const k of keys) fields[k] += ' · 약 ' + Math.round((budgets[k] ?? typical) * scale) + '자';
   }
   return fields;
 }

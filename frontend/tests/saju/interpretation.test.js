@@ -120,6 +120,18 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   expect(Boolean(prompt.sky)).toBe(includeStars);
   if (birth.window) expect(sent.instructions).not.toMatch(/\nsky(?:Turn|Angle)/);
   expect(prompt.pillars.map((p) => p.hanja)).toEqual(chart.pillars.map((p) => p.hanja));
+  expect(prompt.years.map(y => [y.label, y.god, y.branchGod, y.age])).toEqual(
+    chart.fortune.years.map(y => [y.label, y.god, y.branchGod, y.age]));
+  expect([...prompt.slots, ...prompt.years].some(row => row.links || row.gan)).toBe(false);
+  const sizes = [...sent.instructions.matchAll(/ · 약 (\d+)자/g)].map(m => Number(m[1]));
+  expect(sizes).toHaveLength(sent.text.format.schema.required.length);
+  expect(sizes.reduce((a, b) => a + b)).toBeLessThanOrEqual(6000);
+  expect(Math.min(...sizes)).toBeGreaterThan(40);
+  expect(sent.instructions).toContain(chart.dayMaster.name + chart.dayMaster.element + ' 일간 · 월지 본기 ' +
+    chart.pillars[1].tenGodBranches[0]);
+  const formation = chart.structure.formations[0];
+  if (formation?.includes('충 동반')) expect(sent.instructions).toContain('충 동반에 연결');
+  if (!formation) expect(sent.instructions).not.toContain('합이 있어도');
   if (birth.timeUnknown) {
     expect(prompt.pillars).toHaveLength(3);
     expect(prompt.years.every((y) => !y.cycle)).toBe(true);
