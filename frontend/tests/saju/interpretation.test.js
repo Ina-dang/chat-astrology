@@ -28,7 +28,9 @@ function sampleFields(options) {
       k +
         (k === 'skyAngle' ? ' ' + plan.sky.angles[0] : '') +
         (k.startsWith('skyTurn') ? ' ' + plan.sky.turns[Number(k.at(-1))].split(' · ').at(-1) : '') +
-        (k === 'personal' ? '[입력한 상황]' : k === 'cross' ? '사주 일간과 ' + plan.sky.positions.slice(0, 2).join(' ') : '') +
+        (k === 'personal' ? '[입력한 상황]' : k === 'cross'
+          ? '일간 ' + plan.dayMaster.name + plan.dayMaster.element + ' 월지 본기 ' +
+            plan.pillars[1].hidden[0][1] + ' ' + plan.sky.positions.slice(0, 2).join(' ') : '') +
         (k === 'structureReading' ? plan.markerNames.join(' ') + ' 삼형 ' : ' ') +
         '검토할 수 있는 사례입니다. '.repeat(k.startsWith('time') ? 6 : 20),
     ]),

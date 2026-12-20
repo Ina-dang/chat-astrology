@@ -250,7 +250,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 41 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: '41.1' });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -304,7 +304,7 @@ export default async function handler(req, res) {
       const instructions =
         readingInstructions(prompt, repair) +
         (useSky
-          ? ' 별자리 근거는 cross와 sky로 시작하는 항목에서만 활용한다. cross는 사주의 일간 또는 월지와 출생 차트의 천체 이름·별자리 두 쌍을 구분해 적고 공통점과 차이를 대조한다. 상승점과 중천은 점성술에만 속한다. 날짜는 서버가 표시하니 쓰지 않는다. changed에 있는 항목이나 누락된 하우스는 추측하지 않는다.'
+          ? ' 별자리 근거는 cross와 sky로 시작하는 항목에서만 활용한다. cross에서 사주와 점성술을 나란히 비교한다. 상승점과 중천은 점성술에만 속한다. 날짜는 서버가 표시하니 쓰지 않는다. changed에 있는 항목이나 누락된 하우스는 추측하지 않는다.'
           : '') +
         (useContext
           ? ' personal에서만 사용자가 밝힌 조건과 질문에 답한다. 다른 항목에는 context가 없다고 가정하고 직종·지역·금액·계획을 인용하거나 추측하지 않는다.'

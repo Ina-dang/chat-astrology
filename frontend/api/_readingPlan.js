@@ -177,10 +177,15 @@ export function fieldPlan(summary) {
     if (fields[key] && !(key === 'guidance' && summary.context)) fields[key] += ' 이 장에서만 쓸 소재 · ' + setting;
   }
   if (summary.sky) {
+    const master = summary.dayMaster;
+    const god = summary.pillars?.[1]?.hidden?.[0]?.[1];
+    const anchor = master && god
+      ? '일간 ' + master.name + master.element + ', 월지 본기 ' + god + ' · ' + yearFocus({ god }).title
+      : '계산된 원국의 중심 기운';
     fields.cross =
-      '일간 또는 월지라는 말을 쓰고 다음 배치를 각각 그대로 언급한다. ' +
-      summary.sky.positions.slice(0, 2).join(' / ') +
-      '. 두 천체를 묶어 생략하지 않는다. 공통점, 차이점, 실제 행동으로 구분할 방법을 제시한다.';
+      '사주 근거는 ' + anchor + '. 첫 문장에서 이 일간과 십성을 이름까지 밝히고 생활 속 행동 하나로 풀이한다. ' +
+      '별자리 근거는 ' + summary.sky.positions.slice(0, 2).join(' / ') +
+      '. 이 배치를 각각 그대로 적고 사주 해석과 비교한다. 두 체계의 공통점과 차이, 관찰 질문으로 끝낸다.';
     if (isLong(summary.depth)) {
       for (const [key, label] of Object.entries(skySections(summary.sky))) {
         const subject = key.startsWith('skyTurn') ? label.split(' · ').at(-1) : label;
@@ -235,6 +240,15 @@ function expandMarkers(text, names) {
     (match, term, suffix = '') => names.includes(term + '살') ? term + '살' + (particles[suffix] ?? suffix) : match);
 }
 
+function hasChartAnchor(text, summary) {
+  const master = summary.dayMaster;
+  const god = summary.pillars?.[1]?.hidden?.[0]?.[1];
+  if (!master || !god) return false;
+  const compact = text.replace(/[\s·,()“”‘’]/g, '');
+  return compact.includes(master.name + master.element) && compact.includes(god) &&
+    !/(일간|월지)(?:이?라는말|또는월지)/.test(compact);
+}
+
 export function review(value, fields, summary) {
   const seen = new Set();
   const repeated = repeatedPassages();
@@ -287,13 +301,14 @@ export function review(value, fields, summary) {
       used.add(str);
     }
   }
-  const chars = Object.values(clean).join('').length;
   if (summary.sky && clean.cross) {
     if (
       matchingPositions(clean.cross, summary.sky) < Math.min(2, summary.sky.positions.length) ||
-      !/(일간|월지|월령|비견|십성|일주|신강|신약|겁재|[정편][관인재]|식신|상관|오행|통근)/.test(clean.cross)
-    )
-      issues.cross = '일간이나 월지 등 구체적인 사주 근거와 천체 이름·별자리 두 쌍을 함께 명시';
+      !hasChartAnchor(clean.cross, summary)
+    ) {
+      issues.cross = '실제 일간 이름과 월지 본기 십성을 모두 넣고 별자리 두 배치와 비교';
+      delete clean.cross;
+    }
   }
   if (summary.context && clean.personal && !clean.personal.includes('[입력한 상황]'))
     issues.personal = '[입력한 상황]과 해석을 분리해 표시';
@@ -308,7 +323,7 @@ export function review(value, fields, summary) {
     )
       issues.structureReading = '원국의 삼형 의미와 한계를 설명';
   }
-  return { clean, issues, chars };
+  return { clean, issues, chars: Object.values(clean).join('').length };
 }
 
 export function qualityNotices(reviewed) {
@@ -376,7 +391,7 @@ export function renderReading(reviewed, summary) {
     delete data.careerTrial;
   }
   if (summary.sky) {
-    const parts = [data.cross];
+    const parts = [data.cross || '사주와 별자리의 비교 근거가 부족해 이 문단은 제외했어요.'];
     if (summary.sky.range) parts.push('출생 시각에 따라 달라지는 위치, 각도와 변곡일은 제외했어요.');
     if (isLong(summary.depth)) {
       for (const [key, label] of Object.entries(skySections(summary.sky))) {

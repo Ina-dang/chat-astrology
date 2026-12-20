@@ -13,6 +13,20 @@ test('accepts correct dates and catches a wrong annual link, year or cycle', () 
   for (const value of ['2031년', '계축 세운', '임자 대운', '일주의 충·파가 보입니다.', '일주의 충·파까지'])
     expect(check(value).yearReading).toBeTruthy();
 });
+test('requires actual chart facts even when both sky placements are correct', () => {
+  const summary = {
+    dayMaster: { name: '정', element: '화' },
+    pillars: [{ label: '년주' }, { label: '월주', hidden: [['갑', '정인']] }],
+    sky: { positions: ['태양 게자리', '달 물병자리'], changed: [] },
+  };
+  const check = text => review({ cross: text + ' 태양 게자리와 달 물병자리를 비교합니다.' }, { cross: '' }, summary);
+  for (const text of ['일간 또는 월지라는 말로 보면', '일간이라는 말로 보면', '일간 정화', '일간 정화와 편재']) {
+    expect(check(text).issues.cross).toBeTruthy();
+    expect(check(text).clean.cross).toBeUndefined();
+  }
+  expect(check('일간 정화와 월지 본기 정인').issues).toEqual({});
+});
+
 test('keeps pillars, roots and astrological angles distinct', () => {
   const summary = { pillars: [{ label: '월주', tenGodStem: '정재', hidden: [['갑', '정관']] }], sky: {} };
   expect(sourceIssue('cross', '원국의 상승점은', summary)).toBeTruthy();
