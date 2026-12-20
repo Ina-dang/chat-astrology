@@ -3,7 +3,25 @@ import { expect, test } from 'vitest';
 import { calculateSaju } from '../../api/_tools.js';
 import { aspectScene, fieldPlan, formatOpening, prepareDisplay, providerFields, review } from '../../api/_readingPlan.js';
 import { chartFacts } from '../../api/_readingFacts.js';
-import { dialogueScene } from '../../api/_readingVariety.js';
+import { dialogueScene, distinctSentences, warmParagraphs } from '../../api/_readingVariety.js';
+
+test('breaks warm prose at complete sentences without clipping text, labels or dialogue', () => {
+  const line = '서로 역할을 결정하기 전에 시간이 얼마나 남았는지 먼저 확인하고 일정에 여유가 있으면 같이 정해 보세요. '.repeat(5) + '[낮음]';
+  const parts = warmParagraphs(line).split('\n\n');
+  expect(parts).toHaveLength(2);
+  expect(parts.join(' ')).toBe(line);
+  expect(warmParagraphs('“' + line + '”')).toBe('“' + line + '”');
+  expect(warmParagraphs('짧은 한 줄이에요.')).toBe('짧은 한 줄이에요.');
+});
+
+test('retains confidence when repeated conclusions disappear and never folds a reversal', () => {
+  const seen = new Set();
+  const fact = '최종 결정을 담당할 사람과 수정 순서를 먼저 정하는 일';
+  distinctSentences('핵심은 ' + fact + '이라는 점이에요.', seen);
+  expect(distinctSentences('이번에는 여유가 있어요. 중요한 건 ' + fact + '이라는 점입니다. [낮음]', seen))
+    .toBe('이번에는 여유가 있어요. [낮음]');
+  expect(distinctSentences('반면 중요한 건 ' + fact + '이라는 점입니다.', seen)).toContain('반면');
+});
 
 const chart = calculateSaju({ calendarType: 'solar', birth: '1988-06-19', birthTime: '14:30', timeUnknown: false });
 const summary = {

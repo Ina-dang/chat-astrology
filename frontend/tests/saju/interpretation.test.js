@@ -109,7 +109,7 @@ test.each(assessment)('limits prompt size and protects chapter coverage for $ton
     'foundation','foundationCase','turningPoint','structureReading','balanceReading','career','careerOther','money','love',
   ]));
   if (input.tone === 'roast') {
-    for (const cue of ['친구 반말','친구 답 한마디만','동료의 매운 한마디','일을 키운 모순','실제 잃은 걸','네 문자','인격·외모','직전 핑계'])
+    for (const cue of ['친구 반말','친구 답 한마디만','동료의 매운 한마디','더 만든 작업','실제 잃은 걸','네 문자','인격·외모','직전 핑계'])
       expect(instructions).toContain(cue);
   } else expect(instructions).not.toMatch(/ROAST|동료의 매운 한마디|네 문자/);
   expect(res.body.data.quality).toMatchObject({firstComplete:true,annual:{written:5}});
@@ -165,6 +165,13 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   const sizes = [...sent.instructions.matchAll(/ (\d+)자$/gm)].map(m => Number(m[1]));
   expect(sizes).toHaveLength(sent.text.format.schema.required.length);
   expect(sizes.reduce((a, b) => a + b)).toBeLessThanOrEqual(6000);
+  expect(sent.instructions).toContain('용어는 첫 등장에만 쉬운 말로');
+  expect(prompt.structure.relations).toEqual(chart.structure.relations.map(link => link.replace(/ \p{Script=Han}{2} /u,' ')));
+  if (prompt.tone === 'warm') expect(sent.instructions).toContain('문단당 세 문장 이내');
+  if (prompt.tone === 'roast') {
+    expect(sent.instructions).toMatch(/^friendRetort → .* \[낮음\] 28자$/m);
+    expect(sizes.reduce((a,b) => a+b)).toBeLessThan(4750);
+  }
   const dialogue = sent.text.format.schema.required.includes('friendRetort');
   expect(sizes.filter(n => n <= 40)).toEqual(dialogue ? [28] : []);
   expect(sent.instructions).toContain(chart.dayMaster.name + chart.dayMaster.element + ' 일간 · 월지 본기 ' +

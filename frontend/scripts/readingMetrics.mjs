@@ -17,17 +17,26 @@ export function readingMetrics(rows) {
   const n = rows.length;
   const sizes = [];
   const byTone = new Map(['direct','warm','objective','roast'].map(tone => [tone, []]));
+  const budgets = new Map([...byTone.keys()].map(tone => [tone, { n:0, tokens:0, over:0, missing:0 }]));
   let first = 0, complete = 0, inRange = 0, tokens = 0, missing = 0;
   for (const row of rows) {
+    const budget = budgets.get(row?.tone);
+    if (budget) budget.n++;
     const q = row?.data?.quality;
     const u = row?.usage;
     if (!u || u.cached !== false || !q || q.sources?.personal !== false ||
         ![u.inputTokens, u.outputTokens].every(v => Number.isSafeInteger(v) && v > 0)) {
       missing++;
+      if (budget) budget.missing++;
       continue;
     }
     // The server totals include the repair. Never add usage.repair twice.
-    tokens += u.inputTokens + u.outputTokens;
+    const used = u.inputTokens + u.outputTokens;
+    tokens += used;
+    if (budget) {
+      budget.tokens += used;
+      if (used > 6000) budget.over++;
+    }
     if (!q.complete) continue;
     complete++;
     if (q.firstComplete && q.attempts === 1 && !q.repaired) first++;
@@ -41,6 +50,8 @@ export function readingMetrics(rows) {
     n, first, complete, inRange, missing, firstRate: first / n,
     characters: lengths(sizes), missingLength: complete - sizes.length,
     toneLengths: Object.fromEntries([...byTone].map(([tone, list]) => [tone, lengths(list)])),
+    toneTokens: Object.fromEntries([...budgets].map(([tone, b]) => [tone, b.n && !b.missing
+      ? {n:b.n, mean:b.tokens/b.n, over:b.over} : null])),
     tokens: missing ? null : tokens,
     mean: missing ? null : tokens / n,
     meetsTargets: n >= 20 && complete === n && first * 100 >= 95 * n && tokens <= 6000 * n,

@@ -49,6 +49,7 @@ function adviceKey(text) {
 function conclusionKey(text) {
   if (/않|없|못|아니|반면|대신|다만|금지/.test(text)) return text;
   return text
+    .replace(/^(?:중요한것은|핵심은|중요한건)(.{15,})(?:이라는점입니다|이라는점이에요|이라는것입니다)$/, '$1')
     .replace(/^(?:다시말하면|다시말해|요컨대|즉|정리하자면|한마디로|결국|바꿔말하면|정리하면)/, '')
     .replace(/(?:역할분담을|각자의역할을|서로의역할을)(?=먼저정|우선정|정해)/g, '각자의역할을')
     .replace(/(?:결정하기전에|결정을내리기전에)/g, '결정전에')
@@ -89,7 +90,29 @@ export function distinctSentences(text, seen) {
   }
   if (!kept.length) return '';
   for (const key of added) seen.add(key);
-  return kept.length === parts.length ? text : kept.join('\n');
+  if (kept.length === parts.length) return text;
+  // A repeated final sentence can carry the only confidence marker.
+  const body = kept.join('\n').replace(/\n(?=\[(보통|낮음)\]$)/, ' ');
+  const tag = text.match(/\[(보통|낮음)\]\s*$/)?.[0];
+  return tag && !/\[(보통|낮음)\]/.test(body) ? body + ' ' + tag : body;
+}
+
+// Split long, uninterrupted prose at sentence boundaries only. Leave dialogue,
+// numbers and existing line breaks alone. This never alters measured length.
+export function warmParagraphs(text) {
+  return text.split('\n').map(line => {
+    if (line.length < 250 || /["“”‘’]/.test(line)) return line;
+    const parts = line.split(/(?<=[.!?。]) +(?=[가-힣])/u);
+    if (parts.length < 4) return line;
+    const groups = Math.ceil(parts.length / 3);
+    const result = [];
+    for (let i = 0; i < groups; i++) {
+      const start = Math.round(i * parts.length / groups);
+      const end = Math.round((i + 1) * parts.length / groups);
+      result.push(parts.slice(start, end).join(' '));
+    }
+    return result.join('\n\n');
+  }).join('\n');
 }
 
 const themes = {

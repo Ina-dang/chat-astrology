@@ -35,3 +35,11 @@ test('separates short, long and unmeasured completions from first pass and token
     toneLengths:{roast:{n:2,sd:1000.5,short:1},objective:{n:2,long:1},direct:null},
   });
 });
+test('reports per-tone costs including repairs and withholds incomplete averages', () => {
+  const rows = [row(), row(2), row()].map((r,i) => ({...r, tone:i===2 ? 'warm' : 'roast'}));
+  rows[0].usage.outputTokens += 10;
+  rows[2].usage.cached = true;
+  expect(readingMetrics(rows).toneTokens).toEqual({
+    roast:{n:2,mean:6005,over:1}, warm:null, direct:null, objective:null,
+  });
+});

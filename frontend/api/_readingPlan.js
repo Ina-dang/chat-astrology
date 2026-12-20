@@ -1,5 +1,5 @@
 import { clarifyStemCount, clarifyStructure, conflictsWithRoots, matchingPositions, skySections, sourceIssue, yearClaim } from './_readingChecks.js';
-import { chapterSettings, dialogueScene, distinctSentences, narrative, observation, repeatedPassages, trimTableDirections, yearFocus } from './_readingVariety.js';
+import { chapterSettings, dialogueScene, distinctSentences, narrative, observation, repeatedPassages, trimTableDirections, warmParagraphs, yearFocus } from './_readingVariety.js';
 import { careerFields, careerScenes, trialQuestion } from './_careerScenes.js';
 import { exploreCareers } from './_careerExploration.js';
 
@@ -114,7 +114,7 @@ export function providerFields(requested, summary, issues) {
     summary.topic === 'general' && !summary.context && requested.personality;
   const situation = dialogue && dialogueScene(summary);
   const brief = dialogue && '나/친구/나 “' + situation.lines.join('” “') +
-    '” 친구 답 한마디만. 직전 핑계에 받아쳐 / ' + situation.consequence + ' · 약 ' + retortSize + '자';
+    '” 친구 답 한마디만. 직전 핑계에 받아쳐 / ' + situation.consequence + ' [낮음] · 약 ' + retortSize + '자';
   const rename = (obj) => Object.fromEntries(keys.map(k => dialogue && k === 'personality'
     ? ['friendRetort', obj === requested ? brief : obj[k]]
     : [wire(k), obj[k]]));
@@ -199,7 +199,7 @@ function foundationBrief(summary) {
         rooted.some(p => p.hiddenElements[0] === master.element) ? '본기에 뿌리' : '지장간 안쪽에만 뿌리';
     const strength = summary.timeKnown === false ? '세 기둥만. 시주·강약 확정 금지.'
       : '강약(감당할 힘)과 격국(쓰는 방식)을 구분.';
-    return anchor + '. ' + season + ' · ' + roots + '. 두 근거의 무게를 비교. ' +
+    return anchor + '. ' + season + ' · ' + roots + '. 계절과 뿌리 중 무엇이 더 버팀목인지 쉽게 비교. ' +
       strength + ' ' + patternBrief(summary) + '. ' + condition;
   }
   return anchor + '에서 출발. ' + patternBrief(summary) +
@@ -244,13 +244,13 @@ export function fieldPlan(summary) {
   };
   const probe = observation(summary);
   if (probe) {
-    fields.overview = probe.hypothesis + ' 이 가설의 이유와 다른 원인 하나만. 가설 문장 복사 금지.';
+    fields.overview = probe.hypothesis + ' 결론은 화면에 있음. 이유부터 시작해 다른 원인 하나까지.';
     delete fields.verdict;
   }
   if (summary.topic === 'general' && summary.tone === 'roast' && summary.depth === 'deep' && !summary.context) {
     fields.overview = '친구 눈앞에서 네 말과 손이 따로 노는 순간. 들킨 직후의 표정까지. ' +
       voice.openingScene;
-    fields.verdict = '도입의 물건에 빗대 친구가 툭 던지는 한 줄 농담. 대사만.';
+    fields.verdict = '도입에서 친구가 겪은 손해로 끝내는 한 줄 농담 [낮음].';
   }
   if (summary.topic === 'career') {
     const work = careerFields(summary);
@@ -294,7 +294,7 @@ export function fieldPlan(summary) {
       fields.money = '숙련이 보상으로 이어지는 과정과 대가를 놓칠 조건. 소득 추정 금지.';
       fields.love = ({
         objective: '두 의사소통 방식에 따른 반응과 구분 기준.',
-        roast: '네 문자와 상대가 읽은 뜻을 자막처럼 나란히. 네 다음 행동으로 변명을 박살내라.',
+        roast: '네 문자와 상대가 읽은 뜻. 말과 다른 다음 행동으로 끝.',
         warm: '서운함을 숨긴 대사와 같은 뜻을 솔직하게 건네는 대사 한 쌍. 듣는 쪽의 다른 해석까지.',
         direct: '한마디를 아껴 커지는 오해와 먼저 꺼낼 말. 누가 언제 말하는지 분명하게.',
       })[summary.tone] ?? '관계의 오해를 풀 두 가지 대화 방식.';
@@ -320,8 +320,9 @@ export function fieldPlan(summary) {
       const { scene, secondary } = yearFocus(row);
       const focus = row.age < 19 ? '학교·가족·친구 관계에서만 ' + scene :
         row.age >= 65 ? '일상·취미·경험 나눔에서 ' + scene : scene;
+      const packed = summary.depth === 'deep' && summary.topic === 'general' && !summary.context;
       fields[annualKey(i)] =
-        row.god + ' · ' + focus + (secondary && row.branchGod !== row.god ? ' ↔ ' + secondary : '');
+        (packed ? '' : row.god + ' · ') + focus + (secondary && row.branchGod !== row.god ? ' ↔ ' + secondary : '');
     });
   }
   for (const [key, setting] of Object.entries(chapterSettings(summary))) {
@@ -393,7 +394,8 @@ export function fieldPlan(summary) {
       budgets.personality = dialogueScene(summary).lines.join(' ').length + retortSize;
     }
     const flexible = keys.filter(k => !budgets[k]);
-    const target = banter ? 4700 : deep ? 5900 : 5500;
+    const target = !deep ? 5500 : summary.context ? 5900 :
+      ({roast:4700, direct:5650, warm:summary.sky ? 5200 : 5500}[summary.tone] ?? 5900);
     const fixed = keys.reduce((sum, k) => sum + (budgets[k] ?? 0), 0);
     const typical = Math.max(150, Math.round((target - fixed) / Math.max(1, flexible.length)));
     const scale = Math.min(1, target / (fixed + flexible.length * typical));
@@ -646,6 +648,13 @@ export function formatOpening(data, summary) {
 
 export function renderReading(reviewed, summary, month) {
   const data = { ...reviewed.clean };
+  if (summary.tone === 'warm' && summary.depth === 'deep' && summary.topic === 'general' && !summary.context) {
+    // Timelines and career cards use blank lines as structural delimiters.
+    for (const key of ['overview','strengths','balance','personality','comparison','guidance','love','money',
+      'foundation','foundationCase','turningPoint','structureReading','balanceReading','lifeArc','unknownTime']) {
+      if (data[key]) data[key] = warmParagraphs(data[key]);
+    }
+  }
   formatOpening(data, summary);
   for (const name of ['practice','reconcile']) {
     const next = name + 'After';
