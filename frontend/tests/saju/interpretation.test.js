@@ -109,7 +109,7 @@ test.each(assessment)('limits prompt size and protects chapter coverage for $ton
     'foundation','foundationCase','turningPoint','structureReading','balanceReading','career','careerOther','money','love',
   ]));
   if (input.tone === 'roast') {
-    for (const cue of ['친구 반말','네 줄','동료의 매운 한마디','일을 키운 모순','공짜 노동','네 문자','인격·외모'])
+    for (const cue of ['친구 반말','네 줄','동료의 매운 한마디','일을 키운 모순','실제 잃은 걸','네 문자','인격·외모','내 허세만','각자 한마디만'])
       expect(instructions).toContain(cue);
   } else expect(instructions).not.toMatch(/ROAST|동료의 매운 한마디|네 문자/);
   expect(res.body.data.quality).toMatchObject({firstComplete:true,annual:{written:5}});
@@ -165,7 +165,8 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   const sizes = [...sent.instructions.matchAll(/ (\d+)자$/gm)].map(m => Number(m[1]));
   expect(sizes).toHaveLength(sent.text.format.schema.required.length);
   expect(sizes.reduce((a, b) => a + b)).toBeLessThanOrEqual(6000);
-  expect(Math.min(...sizes)).toBeGreaterThan(40);
+  const dialogue = sent.text.format.schema.required.includes('myBoast');
+  expect(sizes.filter(n => n <= 40)).toEqual(dialogue ? [18,28,14,24] : []);
   expect(sent.instructions).toContain(chart.dayMaster.name + chart.dayMaster.element + ' 일간 · 월지 본기 ' +
     chart.pillars[1].tenGodBranches[0]);
   const formation = chart.structure.formations[0];

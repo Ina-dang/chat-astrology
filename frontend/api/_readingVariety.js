@@ -235,7 +235,7 @@ const voices = {
   },
   roast: {
     opening: '네 변명 한마디 → 물건에 남은 증거 → 뒤처리한 친구의 한 방.',
-    ending: '도입에서 뒤처리한 친구가 변명 속 단어를 돌려주는 한 줄 농담. 역할 고정.',
+    ending: '도입에서 뒤처리한 친구가 변명 속 단어를 돌려주는 한 줄 농담. 대사만.',
     personality: '상황극 네 줄. 자랑 → 친구의 물증 → 말 바꾸기 → 친구가 첫 자랑의 단어로 반격. 화자명·해설 생략.',
     balance: '네가 핑계를 대다 스스로 들키는 순간을 한 줄로 쏴라.',
     comparison: '장점이 통할 반례부터. 그럴싸한 자기평가를 목격자의 한마디로 깨라.',
@@ -263,6 +263,18 @@ export function narrative(summary) {
 }
 
 // Give chapters their own settings so that one motif doesn't become a fictitious biography.
+const exchanges = [
+  ['취미 수업에서 낯선 피드백을 들을 때', '수정 환영한다더니 벌써 원본으로 복구'],
+  ['새 운동을 배울 때', '살살 한다더니 전적부터 기록'],
+  ['보드게임 규칙을 익힐 때', '대충 놀자더니 진 뒤에만 설명서 정독'],
+  ['노래방에서 첫 곡을 고를 때', '한 곡만 부른다더니 예약 목록 독점'],
+  ['방 탈출 도중 힌트를 받을 때', '혼자 풀었다더니 힌트 세 장이 주머니에'],
+];
+
+export function dialogueScene(summary) {
+  return exchanges[sceneIndex(summary, 'personality', exchanges.length)].join(' / ');
+}
+
 export function chapterSettings(summary) {
   if (summary.topic !== 'general') return {};
   const main = summary.pillars?.[1]?.hidden?.[0]?.[1];
@@ -273,7 +285,7 @@ export function chapterSettings(summary) {
     }),
     strengths: ['처음 온 사람을 맞이할 때', '동아리에서 도구가 부족할 때', '친구에게 새 기술을 가르칠 때', '분실물 주인을 찾을 때', '이삿짐 상자에 표시를 남길 때'],
     balance: ['공동 주방에서 뒷정리를 나눌 때', '한정된 자리를 배정할 때', '여럿이 저녁 메뉴를 고를 때', '같이 쓸 우산을 고를 때', '늦은 친구를 기다릴 때'],
-    personality: ['취미 수업에서 낯선 피드백을 들을 때', '새 운동을 배울 때', '보드게임 규칙을 익힐 때', '노래방에서 첫 곡을 고를 때', '방 탈출 도중 힌트를 받을 때'],
+    personality: exchanges.map(([scene]) => scene),
     comparison: ['책을 빌려주고 돌려받을 때', '오래 미뤄 둔 물건을 처분할 때', '같이 산 물건을 나눠 쓸 때', '예약 취소로 한 자리가 빌 때'],
     turningPoint: dilemmas[main] ?? ['같이 준비하던 여행의 일정이 하루 줄었을 때', '모임 장소를 갑자기 바꿔야 할 때'],
     money: ['시간과 재료비가 드는 부탁', '유료 구독의 실제 사용 횟수', '중고 물품의 수리비와 교체비', '무료 시범과 추가 요청의 경계'],

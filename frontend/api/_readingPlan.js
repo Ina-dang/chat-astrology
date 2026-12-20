@@ -1,5 +1,5 @@
 import { clarifyStructure, conflictsWithRoots, matchingPositions, skySections, sourceIssue, yearClaim } from './_readingChecks.js';
-import { chapterSettings, distinctSentences, narrative, observation, repeatedPassages, trimTableDirections, yearFocus } from './_readingVariety.js';
+import { chapterSettings, dialogueScene, distinctSentences, narrative, observation, repeatedPassages, trimTableDirections, yearFocus } from './_readingVariety.js';
 import { careerFields, careerScenes, trialQuestion } from './_careerScenes.js';
 import { exploreCareers } from './_careerExploration.js';
 
@@ -95,6 +95,7 @@ function balanceBasis(structure) {
 
 const annualKey = (index) => index === 0 ? 'yearReading' : 'annual' + index;
 const speakers = ['myBoast','friendEvidence','myExcuse','friendRetort'];
+const turnSizes = [18, 28, 14, 24];
 function restoreDialogue(result) {
   const turns = speakers.map(key => result[key]);
   if (turns.some(line => typeof line !== 'string')) return '';
@@ -113,13 +114,13 @@ export function providerFields(requested, summary, issues) {
   const dialogue = summary.tone === 'roast' && summary.depth === 'deep' &&
     summary.topic === 'general' && !summary.context && requested.personality;
   const brief = dialogue && [
-    '상황극 네 줄. 말만 한 줄씩. 나의 허세 / ' + chapterSettings(summary).personality,
-    '친구가 같은 현장에서 물증을 들이대는 대사',
-    '내가 급히 둘러대는 대사',
-    '친구가 첫 허세의 단어로 비꼬는 짧은 대사',
+    '상황극 네 줄 / ' + dialogueScene(summary) + '. 여기엔 내 허세만',
+    '친구가 눈앞의 증거로 따져 묻기',
+    '내가 방금 들은 말에 얼버무리기',
+    '친구가 내 첫 단어를 비틀어 받아치기',
   ];
   const rename = (obj) => Object.fromEntries(keys.flatMap(k => dialogue && k === 'personality'
-    ? speakers.map((key,i) => [key, obj === requested ? brief[i] + ' · 약 42자' : obj[k]])
+    ? speakers.map((key,i) => [key, obj === requested ? brief[i] + ' · 약 ' + turnSizes[i] + '자' : obj[k]])
     : [[wire(k), obj[k]]]));
   return {
     fields: rename(requested),
@@ -251,9 +252,9 @@ export function fieldPlan(summary) {
     delete fields.verdict;
   }
   if (summary.topic === 'general' && summary.tone === 'roast' && summary.depth === 'deep' && !summary.context) {
-    fields.overview = '네가 댄 변명과 정반대 물증. 결국 친구에게 떠넘긴 뒤처리를 장면으로. ' +
+    fields.overview = '친구 눈앞에서 네 말과 손이 따로 노는 순간. 들킨 직후의 표정까지. ' +
       voice.openingScene;
-    fields.verdict = '일을 떠안은 친구가 너에게 직접 쏘는 한 줄 농담. 대사만.';
+    fields.verdict = '도입의 물건에 빗대 친구가 툭 던지는 한 줄 농담. 대사만.';
   }
   if (summary.topic === 'career') {
     const work = careerFields(summary);
@@ -383,13 +384,17 @@ export function fieldPlan(summary) {
     }
     if (summary.tone === 'roast' && summary.topic === 'general') {
       if (fields.turningPoint) fields.turningPoint += ' 끝에 네가 자초한 대가 한 방.';
-      fields.money += ' 네 공짜 노동으로 이득 본 쪽이 한마디.';
+      fields.money += ' 아꼈다고 우긴 값과 실제 잃은 걸 대조.';
     }
     for (const key of Object.keys(fields)) if (key.startsWith('time')) budgets[key] = summary.sky ? 110 : 155;
     // Reserve room for causal explanations. Scale only active chapters to fit
     // the same envelope even when the hour, stars or a career path are absent.
     const keys = Object.keys(fields);
     const deep = summary.depth === 'deep' && summary.topic === 'general';
+    // The four spoken turns share a small allowance. Leave the rest for prose.
+    if (deep && !summary.context && summary.tone === 'roast' && fields.personality) {
+      budgets.personality = turnSizes.reduce((sum, n) => sum + n, 0);
+    }
     const flexible = keys.filter(k => !budgets[k]);
     const target = deep ? 5900 : 5500;
     const fixed = keys.reduce((sum, k) => sum + (budgets[k] ?? 0), 0);
