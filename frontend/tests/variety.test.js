@@ -20,6 +20,18 @@ test('excludes a mislocated root and unsupported seasonal help without counting 
   expect(checked.issues.foundation).toContain('계산표');
   expect(result.foundation).not.toContain(invalid);
   expect(result.foundation).toContain('계산 근거만 표시');
+  expect(result.foundationOnly).toBe(true);
+});
+
+test('keeps a missing hour out of cycle claims and offers a three-pillar alternative', () => {
+  const summary = { timeKnown: false, topic: 'general', depth: 'deep', slots: [], markerNames: [] };
+  const fields = fieldPlan(summary);
+  expect(fields.unknownTime).toContain('월간과 일지 본기');
+  expect(fields.foundation).toContain('세 기둥');
+  for (const text of ['갑진 대운이 옵니다.', '대운은 순행합니다.', '대운은 8세부터 시작해요.'])
+    expect(sourceIssue('unknownTime', text, summary)).toBeTruthy();
+  expect(sourceIssue('unknownTime', '대운의 시작을 유보합니다.', summary)).toBeUndefined();
+  expect(fieldPlan({ ...summary, timeKnown: true }).unknownTime).toBeUndefined();
 });
 
 test('explains the seasonal decision and refuses unsupported transformations', () => {

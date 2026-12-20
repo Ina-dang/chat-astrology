@@ -67,6 +67,7 @@ export function conflictsWithRoots(text, structure) {
 
 const chapters = {
   foundation: '일간의 힘과 격국',
+  unknownTime: '세 기둥으로 비교하기',
   lifeArc: '시기마다 바뀌는 역할',
   careerOther: '직업 · 두 번째 분야',
   overview: '전체 흐름', strengths: '강점', balance: '약점', guidance: '생활 조언', verdict: '핵심 한마디',
@@ -173,6 +174,8 @@ export function yearClaim(text, row) {
 // Only use deterministic checks here. Never put a user's input into a repair reason or log.
 export function sourceIssue(key, text, summary) {
   const { sky, context } = summary;
+  if (summary.timeKnown === false && /(?:[갑을병정무기경신임계][자축인묘진사오미신유술해]|\d+세부터)\s*대운|대운(?:은|이)?\s*(?:순행|역행|\d+세)/.test(text))
+    return '시각이 없어 대운의 방향·시작 나이·간지는 추정하지 않는다';
   if (key === 'lifeArc') {
     if (/\d+\s*(?:년|세)/.test(text)) return '시기별 숫자는 계산표에만 표시하고 단계마다 달라지는 역할을 설명';
     for (const [, stage, god] of text.matchAll(new RegExp('(성장기|청년기|중년기|후년기)(?:의|에는|는|에)?\\s*(' + gods + ')', 'g'))) {

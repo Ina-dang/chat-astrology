@@ -234,6 +234,9 @@ export function balance(pillars, relations, days) {
     roots: pillars.flatMap((p) => p.hiddenElements),
   });
   // Explain this engine's decision, including the cases where it deliberately abstains.
+  const exposedAt = exposed < 0 ? [] : pillars
+    .filter(p => p.key !== 'day' && p.stem.hanja === month.hiddenStems[exposed][2])
+    .map(p => p.label);
   const foundation = [
     '태어난 달의 중심은 ' + month.hiddenElements[0] + ' 기운이에요. 나를 나타내는 ' + self +
       ' 기운을 ' + (season ? '받쳐 주는 달이에요.' : '직접 돕는 달은 아니에요.'),
@@ -242,10 +245,19 @@ export function balance(pillars, relations, days) {
         roots.map(p => p.label + (p.hiddenElements[0] === self ? ' 중심' : ' 안쪽')).join(', ')
       : '확인한 아래 글자에서 나와 같은 기운의 뿌리를 찾지 못했어요.',
     incomplete ? '시주가 없어 강약 판단을 보류해요.' :
-      '나답서가 일간을 제외하고 센 도움은 ' + backing + '개예요. ' +
+      '일간 외에 나를 돕는 겉글자는 ' + backing + '개예요. ' +
       (strong ? '달의 도움과 뿌리까지 있어 신강 후보로 봐요.' :
         weak ? '달의 도움이 없고 뿌리도 약해 신약 후보로 봐요.' :
           '달의 도움, 뿌리, 글자 수가 한 방향을 가리키지 않아 판단을 보류해요.'),
+    '태어난 달의 중심 글자로 보면 ' + month.tenGodBranches[0] + ' 중심이에요. ' +
+      (exposed < 0
+        ? '그 달에 숨은 글자가 일간을 제외한 위 글자에서 보이지 않아 투간 기준의 후보는 없어요.'
+        : month.hiddenStems[exposed] + ' 글자가 ' + exposedAt.join('·') + ' 위에도 보여요. ' +
+          (exposed === 0 ? '투간 기준으로도 같은 후보예요.' :
+            '겉에 드러난 글자를 먼저 보는 투간 기준에서는 ' + month.tenGodBranches[exposed] + ' 중심으로 해석이 달라져요.')),
+    ...(relations.some(r => r.includes('월주') && r.endsWith(' 충'))
+      ? ['태어난 달의 아래 글자가 다른 자리와 충을 이뤄요. 그래서 격국의 후보가 보여도 그대로 성립하는지는 따로 살펴요.'] : []),
+    ...(incomplete ? ['위 내용은 연·월·일 세 기둥에 한정돼요. 시각에 따라 뿌리와 투간이 달라질 수 있어요. 대운의 시작과 방향은 표시하지 않아요.'] : []),
   ];
   return { strength: verdict, seasonSupport: season, foundation, indicators, pattern, climate: weather, formations, choices, synthesis };
 }

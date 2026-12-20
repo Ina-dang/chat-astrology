@@ -11,7 +11,7 @@ import { MasterKey, BalanceGuide, MarkerGuide } from './SajuGuide';
 import { TimeReport, type Comparison } from './TimeReport';
 import { ReadingGuide, Glossed, Term } from '@/components/reading/ReadingGuide';
 const sajuStorageKey = 'saju.input.v1';
-const interpretationStoragePrefix = 'saju.interpretation.v59';
+const interpretationStoragePrefix = 'saju.interpretation.v62';
 
 type SajuInput = Birth;
 
@@ -109,6 +109,8 @@ interface SajuInterpretation {
   };
   personality?: string;
   foundation?: string;
+  foundationOnly?: boolean;
+  unknownTime?: string;
   lifeArc?: string;
   turningPoint?: string;
   career?: string;
@@ -754,6 +756,7 @@ const SajuResultPage = () => {
                     ['입력한 상황과 질문에 대한 답', interpretation.personal, 'personal'],
                     ['사주와 별자리 함께 읽기', interpretation.cross, 'cross'],
                     ['일간의 힘과 격국은 어떻게 읽었을까?', interpretation.foundation, 'foundation'],
+                    ['태어난 시간을 모를 때 · 세 기둥으로 비교하기', interpretation.unknownTime, 'unknownTime'],
                     ['원국과 신살의 의미', interpretation.structureReading, 'structureReading'],
                     ['나에게 필요한 기운', interpretation.balanceReading, 'balanceReading'],
                     ['기준 연도부터 5년의 흐름', interpretation.yearReading, 'yearReading'],
@@ -776,6 +779,19 @@ const SajuResultPage = () => {
                       content && (
                         <details key={label}>
                           <summary>{label}</summary>
+                          {source === 'foundation' && interpretation.evidence?.foundation?.length && (
+                            <>
+                              <section className="FoundationFacts">
+                                <h4>명식에서 확인한 근거</h4>
+                                <ul>
+                                  {interpretation.evidence.foundation.map((fact, index) => (
+                                    <li key={index}><Glossed text={fact} /></li>
+                                  ))}
+                                </ul>
+                              </section>
+                              {!interpretation.foundationOnly && <h4 className="FoundationMeaning">AI가 풀어 본 의미</h4>}
+                            </>
+                          )}
                           {content.split(/\n\s*\n/).map((part, i) => {
                             const [title, ...body] = part.split('\n');
                             if (source === 'career' && body.length && /^(첫 번째 길 · |두 번째 길 · |직접 비교해 보기$)/.test(title)) {
@@ -806,7 +822,7 @@ const SajuResultPage = () => {
                               </ul>
                             </details>
                           ))}
-                          {source && interpretation.evidence?.[source]?.length && (
+                          {source && source !== 'foundation' && interpretation.evidence?.[source]?.length && (
                             <details className="ReadingEvidence">
                               <summary>이 장에 사용한 자료 보기</summary>
                               {interpretation.evidence[source].map((item, i) => (

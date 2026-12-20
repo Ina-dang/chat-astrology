@@ -85,13 +85,14 @@ function readingInstructions(summary, repair) {
       : '개인 입력 없음. 사정·계획을 추측하지 말고 장면은 가정으로 제시한다.',
     '주제와 관련된 질문에만 답한다. 연도별 간지와 학설별 용신 판정은 서버가 표시한다. 전체 본문에서 한자, 억부·조후·통관·병약이라는 명칭과 오행의 역할 재판정을 제외하고 실제 의미를 설명한다.',
     '입력된 계산 결과만 근거로 쓴다. 실제 성격·과거·사건·정신상태를 아는 척하거나 의료·투자·법률 판단을 지시하지 않는다.',
-    '신살은 structureReading에서만 [낮음], 사건·재물·성향 예측 금지. 균형은 structure.synthesis를 따른다. 겉글자 수로 결핍·힘을 단정하지 않는다. 통근은 지지에서만 보고 hidden은 지장간과 십성 쌍이다.',
-    '도입은 verdict에서만 다시 쓴다. 직업 예시는 다른 장에 옮기지 않는다. 시주 미상이면 세 기둥만 다룬다.',
+    '신살은 structureReading에서만 [낮음], 사건·재물·성향 예측 금지. 균형은 structure.synthesis를 따른다. 겉글자 수로 강약을 단정하지 않는다. hidden 맨 앞이 지지 본기다.',
+    '도입은 verdict에서만 다시 쓴다. 직업 예시는 다른 장에 옮기지 않는다.',
+    summary.timeKnown ? '' : '시주 미상. 연월일 세 기둥의 조건별 해석만 제시하고 출생 시각과 대운은 추정하지 않는다.',
     summary.slots ? 'time 번호는 slots 인덱스. 숫자·간지를 빼고 관찰할 행동 하나. 미성년 시기는 학교·가정·친구만 다룬다.' : '',
     '판단이 유보된 항목은 확정하지 않는다. 속설과 허구의 인용을 배제한다.',
     '실천 순서와 구체적인 결정 기준은 ' + (summary.context ? 'personal' : 'guidance') +
       '에 모은다. 운세로 결정을 미루게 하지 않는다.',
-    'limitation은 전통 해석의 한계. 시주가 없으면 그 영향, 대운이 없으면 필요한 정보를 명시한다.',
+    'limitation은 전통 해석의 한계와 누락된 정보의 영향.',
     repair
       ? 'repair에 지정된 항목만 수정한다. 개별 항목의 설명을 따르고 전체 해석을 다시 쓰지 않는다.'
       : '모든 항목을 합해 한글 약 ' + lengths[summary.depth] + ' 분량을 목표로 한다.',
@@ -106,8 +107,11 @@ function promptFacts(summary, requested, repair) {
   const periodRepair = !timeline && keys.some(k => /^time\d+$/.test(k));
   const narrow = repair && keys.every(k => /^(?:time\d+|year_\d+|cross|skyAngle|skyNode|skyTurn\d+)$/.test(k));
   const useSky = keys.some(k => k === 'cross' || k.startsWith('sky'));
-  const period = ({ label, god, branchGod, gan, age, links, cycle }) =>
-    ({ label, god, branchGod, gan, age, links, cycle });
+  const period = ({ label, gan, god, branchGod, age, links, cycle }) => ({
+    label, gan, god, branchGod, age,
+    links: links?.length ? links.map(link => link.replace(/ \p{Script=Han}{2} /u, ' ')) : undefined,
+    cycle: cycle?.trim() || undefined,
+  });
   return {
     topic: summary.topic, tone: summary.tone, depth: summary.depth, year: summary.year,
     dayMaster: summary.dayMaster, timeKnown: summary.timeKnown,
@@ -117,7 +121,7 @@ function promptFacts(summary, requested, repair) {
     direction: timeline ? summary.direction : undefined,
     structure: narrow ? undefined : {
       strength: structure.strength, pattern: structure.pattern, relations: structure.relations,
-      indicators: structure.indicators, visible: structure.visible, climate: structure.climate,
+      seasonSupport: structure.seasonSupport, roots: structure.roots, climate: structure.climate,
       formations: requested.foundation ? structure.formations.slice(0, 1) : undefined,
       synthesis: {
         primary: structure.synthesis.primary,
@@ -300,7 +304,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 59 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 62 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -441,6 +445,7 @@ export default async function handler(req, res) {
     const complete = Object.keys(checked.issues).length === 0;
     const quality = {
       complete,
+      firstComplete: attempts === 1 && complete,
       repaired,
       characters: checked.chars,
       defaulted: display.defaulted,
@@ -462,6 +467,12 @@ export default async function handler(req, res) {
         model: calls[0].model,
         inputTokens: total('input_tokens'),
         outputTokens: total('output_tokens'),
+        ...(attempts > 1 && {
+          repair: {
+            inputTokens: calls[1]?.usage?.input_tokens ?? null,
+            outputTokens: calls[1]?.usage?.output_tokens ?? null,
+          },
+        }),
         cached: false,
       },
     };

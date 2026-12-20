@@ -61,7 +61,7 @@ test('renders AI chapters with evidence and keeps optional combined and private 
             sources: { stars: true, personal: true },
             checks: [{ chapter: '2030년', reason: '누락된 항목을 작성', resolved: true }],
           },
-          evidence: { cross: ['달의 위치를 확인한 자료'] },
+          evidence: { foundation: ['태어난 달의 중심 글자'], cross: ['달의 위치를 확인한 자료'] },
         };
     return { data: { code: 'OK', data } };
   });
@@ -100,6 +100,9 @@ test('renders AI chapters with evidence and keeps optional combined and private 
   const foundation = screen.getByText('일간의 힘과 격국은 어떻게 읽었을까?').parentElement;
   expect(foundation.querySelector('p')).toBeVisible();
   expect(foundation).toHaveTextContent('월령의 도움과 뿌리 위치');
+  expect(within(foundation).getByRole('heading', { name: '명식에서 확인한 근거' })).toBeVisible();
+  expect(within(foundation).getByRole('heading', { name: 'AI가 풀어 본 의미' })).toBeVisible();
+  expect(within(foundation).getAllByText('태어난 달의 중심 글자')).toHaveLength(1);
   await user.click(screen.getByText('시기마다 바뀌는 역할'));
   expect(screen.getByText('배웠던 놀이를 나중에 가르쳐 보는 이야기')).toBeVisible();
   await user.click(screen.getByText('선택이 달라지는 순간'));

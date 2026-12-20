@@ -370,6 +370,23 @@
     white-space: pre-line;
     line-height: 1.8;
   }
+  .FoundationFacts {
+    padding: dp(16);
+    background: #fff8e980;
+    border-block: 1px solid $line;
+    h4 { color: $gold; margin: 0 0 dp(8); }
+    ul {
+      margin: 0;
+      padding-inline-start: dp(18);
+      line-height: 1.75;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+      font-size: sp(15);
+    }
+    li + li { margin-top: dp(8); }
+    li::marker { color: $gold; }
+  }
+  .FoundationMeaning { margin: dp(18) 0 dp(6); color: $jade; }
   .CareerReading {
     border-top: 1px solid $line;
     padding-block: dp(14);

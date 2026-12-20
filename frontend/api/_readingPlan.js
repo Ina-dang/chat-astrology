@@ -166,6 +166,9 @@ export function fieldPlan(summary) {
   if (isLong(summary.depth)) {
     if (summary.topic === 'general') {
       fields.personality = voice.personality;
+      if (summary.timeKnown === false && summary.depth === 'deep') {
+        fields.unknownTime = '시간 미상. 월간과 일지 본기로 보는 두 관점을 한 장면에 적용한다. 익숙한 사람 앞과 낯선 사람 앞의 반응을 가정하고 어느 관점이 맞는지 가를 관찰 질문을 남긴다. 시주·강약·용신·대운 추정 금지.';
+      }
       const arc = arcStages(summary);
       if (arc.length) {
         fields.lifeArc = arc.map(row => row.stage + ' ' + row.god).join(' → ') +
@@ -191,14 +194,14 @@ export function fieldPlan(summary) {
       fields.alternative = '선택한 주제에서 전통 해석이 빗나갈 반례와 대안의 장단점';
       fields.experiment = '선택한 주제에 관한 4주간의 실천과 중단·수정할 기준을 주별로 제안';
     }
-    fields.foundation =
-      '일간 이름과 계산된 ‘' + summary.structure?.strength + '’를 명시하고 월령의 도움과 지지의 뿌리로 그 이유를 설명. ' +
-      (summary.structure?.pattern?.includes('투간 우선 후보 없음')
-        ? '월지에서 올라온 투간 후보가 없다. 월지 본기만으로 격국을 정하기 어려운 이유와 생활 속 의미를 짚는다. '
-        : '월지 본기와 투간으로 격국을 검토하되 격의 성립과 강약을 구별한다. ') +
+    fields.foundation = '계산표 바로 아래에 쓸 풀이. 일간과 월지 본기의 이름을 써서 ' +
+      (summary.timeKnown === false
+        ? '세 기둥에서 드러난 격국 후보가 어떤 선택으로 이어질 수 있는지, 시각이 없어 어떤 결론을 미뤄야 하는지 설명한다. '
+        : '강약은 감당할 힘, 격국은 그 힘을 쓰는 방식이라는 차이를 한 사례로 보인다. ') +
       (summary.structure?.formations?.length
-        ? '계산된 합 한 사례로 합과 합화의 차이를 쉽게 설명하고 전환은 단정하지 않는다.'
-        : '없는 합이나 뿌리를 만들지 않는다.');
+        ? '합의 끌림과 실제 합화가 다른 이유를 계산 조건 하나에 연결한다. '
+        : '월지 본기만 보는 해석의 한계를 한 가지 짚는다. ') +
+      '월령의 도움 여부·뿌리 위치·투간 목록은 위 표에만 둔다. 판정을 다시 쓰지 않는다.';
     fields.structureReading =
       (summary.structure?.relations.length ? '계산된 원국 관계 하나를 풀고 ' : '없는 관계는 만들지 말고 ') +
       '강약과 격국은 생략한다. ' +
@@ -250,6 +253,7 @@ export function fieldPlan(summary) {
     const budgets = { verdict: 60, limitation: 140, foundation: 490, structureReading: 300, balanceReading: 220 };
     if (fields.turningPoint) budgets.turningPoint = 410;
     if (fields.lifeArc) budgets.lifeArc = summary.sky ? 330 : 430;
+    if (fields.unknownTime) budgets.unknownTime = 400;
     if (!summary.sky) budgets.foundation = 590;
     if (fields.careerOther) Object.assign(budgets, { career: 285, careerOther: 285 });
     summary.years?.forEach((_, i) => { budgets[annualKey(i)] = i ? 160 : 230; });
@@ -259,7 +263,8 @@ export function fieldPlan(summary) {
     }
     if (summary.context) budgets.personal = 440;
     for (const key of Object.keys(fields)) if (key.startsWith('time')) budgets[key] = summary.sky ? 110 : 155;
-    const remaining = 5500 + (budgets.turningPoint ?? 0) - Object.values(budgets).reduce((sum, n) => sum + n, 0);
+    const remaining = 5500 + (budgets.turningPoint ?? 0) + (budgets.unknownTime ?? 0) -
+      Object.values(budgets).reduce((sum, n) => sum + n, 0);
     const typical = Math.round(remaining / (Object.keys(fields).length - Object.keys(budgets).length));
     for (const k of Object.keys(fields)) fields[k] += ' · 약 ' + (budgets[k] ?? typical) + '자';
   }
@@ -423,8 +428,8 @@ function annualFallback(row) {
 export function renderReading(reviewed, summary) {
   const data = { ...reviewed.clean };
   if (isLong(summary.depth) && !data.foundation && summary.structure?.foundation) {
-    data.foundation = 'AI 해석을 확인할 수 없어 계산 근거만 표시해요.\n\n' +
-      summary.structure.foundation.join('\n') + '\n\n격국을 보는 두 관점\n' + summary.structure.pattern;
+    data.foundationOnly = true;
+    data.foundation = 'AI 해석을 확인할 수 없어 계산 근거만 표시해요.';
   }
   if (data.structureReading)
     data.structureReading = clarifyStructure(data.structureReading, summary.structure.relations, summary.markerNames);

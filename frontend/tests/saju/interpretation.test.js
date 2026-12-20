@@ -143,7 +143,14 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
     sky.turns.slice(0, 2).forEach((turn, i) =>
       expect(sent.instructions).toContain('skyTurn' + i + ' → 「' + turn.split(' · ').at(-1) + '」'));
   }
-  expect(result.evidence.foundation).toEqual([...chart.structure.foundation, chart.structure.pattern, ...chart.structure.formations]);
+  expect(result.evidence.foundation).toEqual([...chart.structure.foundation, ...chart.structure.formations]);
+  expect(result.evidence.foundation.join(' ')).toContain('투간');
+  expect(prompt.structure.seasonSupport).toBe(chart.structure.seasonSupport);
+  expect(prompt.structure.roots).toEqual(chart.structure.roots);
+  expect(prompt.structure.indicators).toBeUndefined();
+  expect(result.quality.firstComplete).toBe(true);
+  expect(Boolean(result.unknownTime)).toBe(Boolean(birth.timeUnknown));
+  if (birth.timeUnknown) expect(result.evidence.unknownTime.join(' ')).toContain('세 기둥');
   expect(prompt.structure.formations).toEqual(chart.structure.formations.slice(0, 1));
   expect(prompt.structure.foundation).toBeUndefined();
   expect(result.evidence.turningPoint[0]).toContain(prompt.pillars[1].hidden[0][1]);
@@ -420,6 +427,8 @@ test('repairs an age-inappropriate time and a missing section only, counting bot
   ]);
   expect(res.body.data.timing).not.toContain('계약');
   expect(res.body.usage.inputTokens).toBe(60);
+  expect(res.body.usage.repair).toEqual({ inputTokens: 30, outputTokens: 10 });
+  expect(res.body.data.quality.firstComplete).toBe(false);
 });
 function sizedReading(opts, size) {
   const data = Object.fromEntries(Object.entries(sampleFields(opts)).map(([k, v]) => [k, v.slice(0, 90).trim()]));
@@ -488,6 +497,7 @@ test('reports failed repair without publishing the response text or guessing tok
     checks: [{ chapter: '2030년', resolved: false }, { chapter: '2032년', resolved: false }],
   });
   expect(res.body.usage.inputTokens).toBeNull();
+  expect(res.body.usage.repair).toEqual({ inputTokens: null, outputTokens: null });
   expect(res.body.data.yearReading.match(/계산표로 살펴볼 질문/g)).toHaveLength(2);
   expect(res.body.data.quality.annual).toEqual({ total: 5, written: 3, missing: ['2030', '2032'] });
   expect(JSON.stringify(res.body)).not.toMatch(/opaque server detail|1980년으로 변경/);

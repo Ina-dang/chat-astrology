@@ -89,7 +89,7 @@ export function references(summary) {
     pillars[1].tenGodStem;
   const evidence = {
     overview: [core, s.strength, s.pattern],
-    foundation: [...s.foundation, s.pattern, ...s.formations],
+    foundation: [...s.foundation, ...s.formations],
     structureReading: [
       s.strength,
       ...s.indicators,
@@ -125,6 +125,9 @@ export function references(summary) {
       '출생 연도와의 차이로 나이를 표시해요. 각 구간에서 원국과의 글자 관계가 많은 시기를 우선해서 골랐어요. 대운은 그해 7월 1일 기준이에요.',
     ],
   };
+  if (!summary.timeKnown && summary.depth === 'deep' && summary.topic === 'general')
+    evidence.unknownTime = [core, '일지 본기 · ' + pillars[2].hidden[0][1],
+      '시주가 없어 전체 강약·용신·대운은 유보해요. 아래 비교는 세 기둥의 단서만 사용해요.'];
   if (context)
     evidence.personal = [
       '사용자가 직접 입력한 항목 · ' +
