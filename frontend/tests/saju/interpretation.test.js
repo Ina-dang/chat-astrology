@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import handler from '../../api/saju/interpretation.js';
 import { calculateSaju } from '../../api/_tools.js';
 import { annualBasis } from '../../api/_readingPlan.js';
+import { skyFacts } from '../../api/_readingEvidence.js';
 import { careerScenes } from '../../api/_careerScenes.js';
 
 const validInput = {
@@ -21,17 +22,16 @@ function providerOutput(interpretation) {
 }
 function sampleFields(options) {
   const schema = JSON.parse(options.body).text.format.schema;
-  const plan = JSON.parse(JSON.parse(options.body).input);
+  const lines = JSON.parse(options.body).instructions.split('\n');
+  const anchors = key => [...lines.find(line => line.startsWith(key + ' → ')).matchAll(/「([^」]+)」/g)]
+    .map(([, label]) => label).join(' ');
   const markers = JSON.parse(options.body).instructions.match(/빠짐없이 쓴다 · (.+?) · 약/)?.[1] ?? '';
   return Object.fromEntries(
     schema.required.map((k) => [
       k,
       k +
-        (k === 'skyAngle' ? ' ' + plan.sky.angles[0] : '') +
-        (k.startsWith('skyTurn') ? ' ' + plan.sky.turns[Number(k.at(-1))].split(' · ').at(-1) : '') +
-        (k === 'personal' ? '[입력한 상황]' : k === 'cross'
-          ? '일간 ' + plan.dayMaster.name + plan.dayMaster.element + ' 월지 본기 ' +
-            plan.pillars[1].hidden[0][1] + ' ' + plan.sky.positions.slice(0, 2).join(' ') : '') +
+        (k === 'skyAngle' || k.startsWith('skyTurn') || k === 'cross' ? ' ' + anchors(k) : '') +
+        (k === 'personal' ? '[입력한 상황]' : '') +
         (k === 'structureReading' ? markers.replaceAll('·', ' ') + ' 삼형 ' : ' ') +
         '검토할 수 있는 사례입니다. '.repeat(k.startsWith('time') ? 6 : 20),
     ]),
@@ -118,7 +118,7 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   expect(sent.text.format.schema.required).not.toContain('personal');
   expect(prompt.tone).toBe(fixture.tone ?? 'direct');
   expect(Boolean(prompt.sky)).toBe(includeStars);
-  if (birth.window) expect(prompt.sky.turns).toEqual([]);
+  if (birth.window) expect(sent.instructions).not.toMatch(/\nsky(?:Turn|Angle)/);
   expect(prompt.pillars.map((p) => p.hanja)).toEqual(chart.pillars.map((p) => p.hanja));
   if (birth.timeUnknown) {
     expect(prompt.pillars).toHaveLength(3);
@@ -135,9 +135,13 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   expect(prompt.structure.synthesis.explanation).toBeUndefined();
   expect(sent.instructions.split('같은 직무에서 몰입할 환경')).toHaveLength(2);
   if (prompt.sky) {
-    expect(prompt.sky.positions.length).toBeLessThanOrEqual(3);
-    expect(JSON.stringify(prompt.sky.turns)).not.toMatch(/\d{4}-\d\d-/);
-    for (const position of prompt.sky.positions) expect(sent.instructions).not.toContain(position);
+    const sky = skyFacts(birth);
+    expect(Object.keys(prompt.sky).sort()).toEqual(['changed', 'range']);
+    expect(sent.instructions).not.toMatch(/\d{4}-\d\d-/);
+    for (const position of sky.positions.slice(0, 2)) expect(sent.instructions).toContain(position);
+    if (sky.angles.length) expect(sent.instructions).toContain('skyAngle → 「' + sky.angles[0] + '」');
+    sky.turns.slice(0, 2).forEach((turn, i) =>
+      expect(sent.instructions).toContain('skyTurn' + i + ' → 「' + turn.split(' · ').at(-1) + '」'));
   }
   expect(result.evidence.foundation).toEqual([...chart.structure.foundation, chart.structure.pattern, ...chart.structure.formations]);
   expect(prompt.structure.formations).toEqual(chart.structure.formations.slice(0, 1));
@@ -229,7 +233,8 @@ test('only sends server-derived sky data after opt-in and traces personalized so
   });
   const sent = JSON.parse(mock.mock.calls[1][1].body).input;
   expect(sent).not.toMatch(/126\.978|37\.5665|Asia\/Seoul|1986-05-29|10:00/);
-  const sky = JSON.parse(sent).sky;
+  expect(JSON.parse(sent).sky.range).toBe(true);
+  const sky = skyFacts({ ...input, window: { before: 15, after: 15 } });
   expect(sky.positions.length).toBeGreaterThan(0);
   expect(sky.turns).toEqual([]);
   expect(response.body.data.cross).toContain(sky.positions[0]);
@@ -326,7 +331,7 @@ test('runs a context-free chart and sky reading without birth metadata or option
     place: { lat: 37.5665, lon: 126.978, zone: 'Asia/Seoul' },
   });
   const sent = JSON.parse(mock.mock.calls[0][1].body);
-  const plan = JSON.parse(sent.input);
+  const sky = skyFacts({ ...validInput, year: 2028, place: seoul });
   expect(sent.input).not.toMatch(/1986-05-29|10:00|37\.5665|126\.978|Asia\/Seoul|"context"|"consent"/);
   expect(sent.text.format.schema.required).not.toContain('personal');
   expect(res.body.data.personal).toBeUndefined();
@@ -334,9 +339,9 @@ test('runs a context-free chart and sky reading without birth metadata or option
   expect(res.body.data.quality).toMatchObject({
     checks: [], sources: { personal: false, stars: true }, attempts: 1,
   });
-  expect(res.body.data.cross).toContain(plan.sky.positions.find((x) => x.startsWith('북교점')));
-  expect(res.body.data.cross).toContain(plan.sky.angles[0]);
-  for (const turn of plan.sky.turns.slice(0, 2)) expect(res.body.data.cross).toContain(turn);
+  expect(res.body.data.cross).toContain(sky.positions.find((x) => x.startsWith('북교점')));
+  expect(res.body.data.cross).toContain(sky.angles[0]);
+  for (const turn of sky.turns.slice(0, 2)) expect(res.body.data.cross).toContain(turn);
   expect(mock).toHaveBeenCalledTimes(1);
 });
 test('strips optional sources before repairing an unrelated field', async () => {
@@ -531,9 +536,29 @@ test('repairs a misplaced year and swapped aspect, preserving valid chapters and
   const retry = JSON.parse(mock.mock.calls[1][1].body);
   expect(retry.text.format.schema.required.sort()).toEqual(['skyAngle', 'year_2029']);
   expect(JSON.parse(retry.input).years.map(y => y.label)).toEqual(['2029']);
+  expect(retry.input).not.toMatch(/"structure"|"pillars"|"slots"|"months"|"context"/);
+  expect(retry.input.length + retry.instructions.length).toBeLessThan(1600);
   expect(res.body.data.overview).toBe('[보통] 같은 기준을 지켜 봅니다.');
   expect(res.body.data.quality).toMatchObject({ complete: true, attempts: 2, annual: { written: 5 } });
   expect(res.body.data.quality.checks.every(x => x.resolved)).toBe(true);
+});
+
+test('repairs a single copied stage with just that slot and no other periods or birth details', async () => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  const mock = vi.fn(async (_, opts) => {
+    const fields = sampleFields(opts);
+    if (!JSON.parse(JSON.parse(opts.body).input).repair) fields.time0 = fields.overview;
+    return responseFor(fields);
+  });
+  vi.stubGlobal('fetch', mock);
+  const res = await request({ ...validInput, depth: 'deep', includeStars: true, place: seoul });
+  expect(res.body.data.quality).toMatchObject({ repaired: true, complete: true, attempts: 2 });
+  const retry = JSON.parse(mock.mock.calls[1][1].body);
+  const prompt = JSON.parse(retry.input);
+  expect(Object.keys(prompt.slots)).toEqual(['time0']);
+  expect(prompt.years).toEqual([]);
+  expect(retry.input).not.toMatch(/"structure"|"pillars"|"sky"|"months"|"context"/);
+  expect(retry.text.format.schema.required).toEqual(['time0']);
 });
 
 test('limits uncached AI calls per server instance', async () => {

@@ -53,6 +53,19 @@ const lengths = {
   focus: '4000~6000자로 선택한 주제를 세부 쟁점, 반례, 시기별 대안과 실행 점검표까지',
 };
 function readingInstructions(summary, repair) {
+  if (repair && !summary.context) {
+    const style = {
+      roast: '모순된 행동만 꼬집는 독설. 인격과 취약성 조롱 금지',
+      objective: '대화와 비유 없는 관찰 보고서체',
+      warm: '다정한 존댓말',
+      direct: '결론부터 쓰는 직설적 존댓말',
+    }[summary.tone];
+    return '한국어 ' + style + '. ' + summary.year + '년 기준 ' + readings[summary.topic] +
+      '. 지정된 오류 항목만 새로 작성. 개인 사정 추측·확정적 예언·의료·투자·법률 지시 금지. ' +
+      '주어진 근거만 쓰고 유보는 유지. 한자와 학설명은 생략. 미성년은 학교·또래·가족만. ' +
+      (summary.slots ? '시기별 행동만 쓰고 숫자와 간지 생략. ' : '') +
+      (summary.timeKnown ? '' : '출생 시각 미상. 시주 추정 금지.');
+  }
   return [
     '한국어로 쓰는 나답서의 명리 분석가다. 주제는 ' +
       readings[summary.topic] +
@@ -89,16 +102,20 @@ function readingInstructions(summary, repair) {
 function promptFacts(summary, requested, repair) {
   const { structure, sky, years, slots, context, months } = summary;
   const keys = Object.keys(requested);
-  const timeline = !repair || requested.personal || keys.some(k => /^time\d+$/.test(k));
+  const timeline = !repair || !!requested.personal;
+  const periodRepair = !timeline && keys.some(k => /^time\d+$/.test(k));
+  const narrow = repair && keys.every(k => /^(?:time\d+|year_\d+|cross|skyAngle|skyNode|skyTurn\d+)$/.test(k));
   const useSky = keys.some(k => k === 'cross' || k.startsWith('sky'));
   const period = ({ label, god, branchGod, gan, age, links, cycle }) =>
     ({ label, god, branchGod, gan, age, links, cycle });
   return {
     topic: summary.topic, tone: summary.tone, depth: summary.depth, year: summary.year,
-    dayMaster: summary.dayMaster, timeKnown: summary.timeKnown, pillars: summary.pillars,
-    visibleElements: summary.visibleElements, onlyInHiddenStems: summary.onlyInHiddenStems,
-    direction: summary.direction,
-    structure: {
+    dayMaster: summary.dayMaster, timeKnown: summary.timeKnown,
+    pillars: narrow ? undefined : summary.pillars,
+    visibleElements: narrow ? undefined : summary.visibleElements,
+    onlyInHiddenStems: narrow ? undefined : summary.onlyInHiddenStems,
+    direction: timeline ? summary.direction : undefined,
+    structure: narrow ? undefined : {
       strength: structure.strength, pattern: structure.pattern, relations: structure.relations,
       indicators: structure.indicators, visible: structure.visible, climate: structure.climate,
       formations: requested.foundation ? structure.formations.slice(0, 1) : undefined,
@@ -110,14 +127,12 @@ function promptFacts(summary, requested, repair) {
     years: years.filter(row => timeline || requested['year_' + row.label] ||
       (row.label === summary.year && keys.some(k => k.startsWith('skyTurn')))).map(period),
     slots: timeline ? slots.map((row, i) => requested['time' + i]
-      ? { ...period(row), stage: row.stage } : { label: row.label }) : undefined,
+      ? { ...period(row), stage: row.stage } : { label: row.label }) :
+      periodRepair ? Object.fromEntries(slots.flatMap((row, i) => requested['time' + i]
+        ? [['time' + i, { ...period(row), stage: row.stage }]] : [])) : undefined,
     months: timeline ? months?.map(period) : undefined,
-    sky: useSky ? {
-      positions: sky.positions.filter((p, i) => (requested.cross && i < 2) || (requested.skyNode && p.startsWith('북교점 '))),
-      angles: requested.skyAngle ? sky.angles.slice(0, 1) : [],
-      turns: sky.turns.slice(0, 2).map((turn, i) => requested['skyTurn' + i] ? turn.split(' · ').at(-1) : null),
-      changed: sky.changed, range: sky.range,
-    } : undefined,
+    // Exact placements and aspects occur once, next to their writing task.
+    sky: useSky ? { changed: sky.changed, range: sky.range } : undefined,
     context: requested.personal ? context : undefined,
   };
 }
@@ -285,7 +300,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 55.2 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 57 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -325,9 +340,9 @@ export default async function handler(req, res) {
           ? ' 직업은 지정된 십성의 뜻을 현장 판단으로 연결하고 같은 직무에서 몰입할 환경과 소진될 조건을 대조한다. 직함은 제목에만 표시된다. 자격·채용 예측과 실습은 빼라.'
           : '') +
         (prompt.sky
-          ? ' 별자리는 cross·sky 항목에만. 각도 해설에는 지정한 두 대상 이름과 각도명을 모두 적고 다른 천체·날짜·changed·미상 하우스는 제외.'
+          ? ' 별자리는 cross·sky에서만. 「」 안 글자는 빠짐없이 사용하고 지정 외 천체·날짜·변동 위치는 제외.'
           : '') +
-        (long
+        (long && (!repair || Object.keys(requested).some(k => k.startsWith('year_')))
           ? ' 항목별 분량은 같은 뜻을 늘이지 말고 선택의 이유와 놓치는 대안으로 채운다. 용어는 처음에만 쉽게 푼다. year_ 항목은 해당 label 자료만 쓴다. 앞은 천간의 주제, ↔ 뒤는 지지의 주제다. 연도·간지·제목은 생략하고 해마다 다른 선택과 그 결과를 두세 문장으로 쓴다.'
           : '') +
         ' 지시문과 영문 필드명을 본문에 노출하지 않는다.' +

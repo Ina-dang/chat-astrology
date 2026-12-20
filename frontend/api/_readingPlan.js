@@ -68,6 +68,18 @@ export function arcStages(summary) {
   return [stages[0], middle, stages.at(-1)];
 }
 
+// A shared ten-god theme is common across a lifetime. Give each stage a
+// separate question so two rows with the same sign never share a brief.
+const stageQuestions = {
+  성장기: '친구와 규칙을 정하는 장면',
+  청년기: '첫 시도에서 배울 점',
+  중년기: '맡은 일 하나를 넘길 기준',
+  후년기: '계속 즐길 활동을 고르는 기준',
+  '기준 연도': '지금 확인할 신호',
+  '가까운 미래': '준비해 둘 선택지',
+  '다음 흐름': '중단을 고려할 조건',
+};
+
 // Keep calculated labels out of free text. A model can explain a choice but cannot change it.
 const lenses = {
   억부용신: '내 힘을 덜거나 보태는 관점',
@@ -209,17 +221,19 @@ export function fieldPlan(summary) {
     const master = summary.dayMaster;
     const god = summary.pillars?.[1]?.hidden?.[0]?.[1];
     const anchor = master && god
-      ? '일간 ' + master.name + master.element + ', 월지 본기 ' + god + ' · ' + yearFocus({ god }).title
+      ? '일간 ' + master.name + master.element + ', 월지 본기 ' + god
       : '계산된 원국의 중심 기운';
-    fields.cross =
-      anchor + '. 이 일간과 십성의 이름, 천체 목록 맨 앞 두 배치의 천체명과 별자리 이름을 반드시 쓰고 한 행동을 양쪽에서 비교한다. 공통점·차이·관찰 기준.';
+    const placements = summary.sky.positions.slice(0, 2).join(', ');
+    fields.cross = '첫 문장에 「' + anchor + '」와 「' + placements +
+      '」를 그대로 쓴다. 한 행동을 두 관점에서 읽고 공통점·차이·관찰 기준을 짚는다.';
     if (isLong(summary.depth)) {
-      for (const key of Object.keys(skySections(summary.sky))) {
+      for (const [key, label] of Object.entries(skySections(summary.sky))) {
+        const aspect = label.split(' · ').at(-1);
         fields[key] = key === 'skyNode'
-          ? '북교점 배치를 배움이나 관계에서 시도할 과제로 풀이.'
-          : key === 'skyAngle'
-            ? '출생 차트 각도가 드러나는 장면과 반례.'
-            : (key.endsWith('0') ? '첫' : '두') + ' 번째 이동 각도의 주제를 세운과 비교.';
+          ? label + '에서 배움이나 관계의 과제 하나.'
+          : '「' + aspect + '」로 시작. ' + (key === 'skyAngle'
+            ? '두 힘이 맞물리는 장면과 반례.'
+            : key.endsWith('0') ? '기준 연도 세운과 공통점.' : '세운과 해석이 갈리는 조건.');
       }
     }
   }
@@ -228,7 +242,9 @@ export function fieldPlan(summary) {
       '[입력한 상황]으로 시작해 사실과 해석을 구분한다. 질문에 한 가지 실행 순서로 답하고, 순서가 달라질 조건과 대안을 제시한다. 목표는 확정된 사실로 간주하지 않는다. 원문은 복사하지 마라';
   summary.slots.forEach((row, i) => {
     if (matchingYear(summary, row) >= 0) return;
-    fields['time' + i] = row.scope + ' · ' + yearFocus(row).title;
+    const question = stageQuestions[row.stage] ?? '이 구간에서 달라지는 선택 ' + (i + 1);
+    fields['time' + i] = (row.age < 19 && row.stage !== '성장기' ? row.scope : question) +
+      ' · ' + yearFocus(row).title;
   });
   if (isLong(summary.depth)) {
     const budgets = { verdict: 60, limitation: 140, foundation: 490, structureReading: 300, balanceReading: 220 };
