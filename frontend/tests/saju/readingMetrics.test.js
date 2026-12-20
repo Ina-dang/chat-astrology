@@ -23,3 +23,15 @@ test('cache hits, missing responses, personal input and missing token totals fai
   batch[3].data.quality.sources.personal = true;
   expect(readingMetrics(batch)).toMatchObject({n:4, missing:4, first:0, mean:null, meetsTargets:false});
 });
+test('separates short, long and unmeasured completions from first pass and tokens', () => {
+  const rows = [3999, 4000, 6000, 6001, null].map((n, i) => {
+    const r = row();
+    r.data.quality.characters = n;
+    return {...r, tone: i % 2 ? 'objective' : 'roast'};
+  });
+  expect(readingMetrics([...rows,null])).toMatchObject({
+    n:6, first:5, inRange:2, missing:1, missingLength:1,
+    characters:{n:4,mean:5000,min:3999,max:6001,short:1,long:1},
+    toneLengths:{roast:{n:2,sd:1000.5,short:1},objective:{n:2,long:1},direct:null},
+  });
+});

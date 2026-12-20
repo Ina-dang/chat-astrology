@@ -1,8 +1,22 @@
 // Aggregate one row per scheduled request, including failures. Never count a
 // cache hit or incomplete token accounting as a successful live benchmark.
+function lengths(values) {
+  if (!values.length) return null;
+  const mean = values.reduce((sum, n) => sum + n, 0) / values.length;
+  const variance = values.reduce((sum, n) => sum + (n - mean) ** 2, 0) / values.length;
+  return {
+    n: values.length, mean, sd: Math.sqrt(variance),
+    min: Math.min(...values), max: Math.max(...values),
+    short: values.filter(n => n < 4000).length,
+    long: values.filter(n => n > 6000).length,
+  };
+}
+
 export function readingMetrics(rows) {
   if (!rows.length) throw Error('EMPTY_SAMPLE');
   const n = rows.length;
+  const sizes = [];
+  const byTone = new Map(['direct','warm','objective','roast'].map(tone => [tone, []]));
   let first = 0, complete = 0, inRange = 0, tokens = 0, missing = 0;
   for (const row of rows) {
     const q = row?.data?.quality;
@@ -17,10 +31,16 @@ export function readingMetrics(rows) {
     if (!q.complete) continue;
     complete++;
     if (q.firstComplete && q.attempts === 1 && !q.repaired) first++;
-    if (q.characters >= 4000 && q.characters <= 6000) inRange++;
+    if (Number.isSafeInteger(q.characters) && q.characters > 0) {
+      sizes.push(q.characters);
+      byTone.get(row.tone)?.push(q.characters);
+      if (q.characters >= 4000 && q.characters <= 6000) inRange++;
+    }
   }
   return {
     n, first, complete, inRange, missing, firstRate: first / n,
+    characters: lengths(sizes), missingLength: complete - sizes.length,
+    toneLengths: Object.fromEntries([...byTone].map(([tone, list]) => [tone, lengths(list)])),
     tokens: missing ? null : tokens,
     mean: missing ? null : tokens / n,
     meetsTargets: n >= 20 && complete === n && first * 100 >= 95 * n && tokens <= 6000 * n,
