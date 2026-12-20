@@ -181,7 +181,7 @@ export function fieldPlan(summary) {
   const voice = narrative(summary);
   const fields = {
     overview: voice.opening,
-    strengths: '남들이 놓친 단서와 그걸 알아챈 행동, 그 덕에 달라지는 상대의 다음 선택',
+    strengths: '남들이 놓친 단서 → 알아챈 행동 → 상대의 다음 선택',
     balance: voice.balance ?? '좋은 의도가 역효과를 내는 순간과 미리 알아챌 신호',
     comparison: voice.comparison,
     guidance: summary.context
@@ -216,23 +216,23 @@ export function fieldPlan(summary) {
       const arc = arcStages(summary);
       if (arc.length) {
         fields.lifeArc = arc.map(row => row.stage + ' ' + row.god).join(' → ') +
-          '. 같은 재능을 처음 배운 날에서 넘겨주는 날까지 세 장면. 매번 십성이 바꾸는 역할과 지난 방식이 통하지 않는 이유. 연도·숫자·조언 생략.';
+          '. 같은 재능을 배우고 쓰고 넘기는 세 장면. 십성이 바꾼 역할과 옛 방식의 한계. 숫자·조언 생략.';
       }
       const month = summary.pillars?.[1];
       const inner = month?.hidden?.[0]?.[1];
       if (inner && month.tenGodStem) {
         fields.turningPoint = '월지 본기 ' + inner + ' · 월간 ' + month.tenGodStem + '. ' +
           (inner === month.tenGodStem
-            ? '같은 단서라도 평소 지키는 기준과 남에게 드러나는 행동을 구별. 중복을 확신으로 읽지 않는다.'
-            : '각 단서가 지지하는 선택과 둘의 갈등이나 보완을 짚는다.') +
-          ' 조건 하나만 바꾼 전후의 선택·이득·숨은 비용과 환경만으로 설명되는 반례.';
+            ? '같은 단서의 내적 기준과 겉행동을 구분. 확신 과장 금지.'
+            : '둘의 갈등이나 보완.') +
+          ' 조건 하나만 바꾼 전후의 선택·이득·비용과 환경만으로 설명되는 반례.';
       }
       Object.assign(fields, careerFields(summary));
       fields.career ??= '직업을 단정하지 말고 어떤 작업이 잘 맞을지 예시로 설명한다.';
-      fields.money = '재물 · 시간을 들여 익힌 것이 어떤 과정을 거쳐 보상으로 이어지는지, 대가를 못 받는 조건과 비교한다. 실제 소득은 추정하지 않는다.';
+      fields.money = '숙련이 보상으로 이어지는 과정과 대가를 놓칠 조건. 소득 추정 금지.';
       fields.love = ({
         objective: '두 의사소통 방식에 따른 반응과 구분 기준.',
-        roast: '본인이 보낸 말과 상대가 받은 뜻을 자막처럼 나란히. 변명을 무너뜨릴 행동으로 끝.',
+        roast: '네 문자와 상대가 읽은 뜻을 자막처럼 나란히. 네 다음 행동으로 변명을 박살내라.',
         warm: '서운함을 숨긴 대사와 같은 뜻을 솔직하게 건네는 대사 한 쌍. 듣는 쪽의 다른 해석까지.',
         direct: '한마디를 아껴 커지는 오해와 먼저 꺼낼 말. 누가 언제 말하는지 분명하게.',
       })[summary.tone] ?? '관계의 오해를 풀 두 가지 대화 방식.';
@@ -304,9 +304,13 @@ export function fieldPlan(summary) {
     }
     if (summary.context) budgets.personal = 440;
     if (summary.sky && summary.depth === 'deep' && summary.topic === 'general' && ['direct','roast'].includes(summary.tone)) {
-      fields.foundation += ' 두 문단. 두 번째는 같은 인물이 정반대로 선택하는 순간과 그 이유.';
-      fields.turningPoint &&= fields.turningPoint + ' 전후 각각 세 문장.';
-      fields.money += ' 누가 시간을 쓰고 누가 이익을 가져가는지 거래 전후를 네 문장으로.';
+      fields.foundation += ' 두 번째 문단은 정반대 선택의 계기.';
+      if (fields.turningPoint) fields.turningPoint += ' 전후 각각 세 문장.';
+      fields.money += ' 거래 전후 네 문장.';
+    }
+    if (summary.tone === 'roast' && summary.topic === 'general') {
+      if (fields.turningPoint) fields.turningPoint += ' 끝에 네가 자초한 대가 한 방.';
+      fields.money += ' 네 공짜 노동으로 이득 본 쪽이 한마디.';
     }
     for (const key of Object.keys(fields)) if (key.startsWith('time')) budgets[key] = summary.sky ? 110 : 155;
     // Reserve room for causal explanations. Scale only active chapters to fit

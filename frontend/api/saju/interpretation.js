@@ -64,7 +64,7 @@ function deepInstructions(s) {
     direct: '직설적 존댓말. 대가부터 짧게, 추상어는 동작으로.',
     warm: '다정한 존댓말. 마음을 헤아리고 부담 적은 행동을 묻는다. 빈 위로 금지.',
     objective: '관찰 보고서. 예측과 반례의 지표·방향 일치. 속마음·대사·비유·명령·가짜 관측치 금지.',
-    roast: 'ROAST 10/10. 친구 반말로 가상의 핑계를 행동으로 깨라. 인격·외모·정체성·취약성 조롱, 훈계·위로 금지.',
+    roast: 'ROAST 10/10. 끝까지 친구 반말. 생활 장마다 핑계를 물증으로 뒤집고 짧게 찔러라. 인격·외모·정체성·취약성 조롱, 훈계·위로 금지.',
   }[s.tone];
   return [
     '한국어 사주 종합 4600자(4000~6000자). 장마다 다른 가상 장면과 발견. 긴 장은 두 문단.',
@@ -81,7 +81,7 @@ function readingInstructions(summary, repair) {
   if (streamlined(summary, repair)) return deepInstructions(summary);
   if (repair && !summary.context) {
     const style = {
-      roast: '모순된 행동만 꼬집는 독설. 인격과 취약성 조롱 금지',
+      roast: 'ROAST 10/10 친구 반말. 모순된 행동만 짧게 찔러라. 인격·외모·정체성·취약성 조롱 금지',
       objective: '대화와 비유 없는 관찰 보고서체',
       warm: '다정한 존댓말',
       direct: '결론부터 쓰는 직설적 존댓말',
@@ -339,7 +339,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 95 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 98 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(

@@ -76,6 +76,45 @@ afterEach(() => {
 
 // Only invented cases. Keep the provider mocked even when a local API key is present.
 const seoul = { lat: 37.5665, lon: 126.978, zone: 'Asia/Seoul' };
+// Synthetic fixtures only. Never send a live request from the build.
+const assessment = [
+  ['warm','1964-02-29','',false], ['objective','1988-06-19','14:30',false,{solarTime:true}],
+  ['roast','2001-11-15','09:05',true,{calendarType:'lunar',place:{lat:35.1796,lon:129.0756,zone:'Asia/Seoul'}}],
+  ['direct','1986-05-29','10:00',false], ['roast','1994-06-03','14:15',true,{place:{lat:40.7128,lon:-74.006,zone:'America/New_York'}}],
+  ['warm','1974-09-19','12:00',true,{window:{before:5,after:5}}],
+  ['objective','1984-12-23','10:00',true,{place:{lat:-33.87,lon:151.21,zone:'Australia/Sydney'}}],
+  ['direct','2000-02-29','23:35',true,{dayStart:23}], ['roast','1955-11-20','12:20',false],
+  ['warm','2006-08-25','08:15',true,{node:'mean'}], ['objective','1990-04-08','',false],
+  ['direct','1972-09-14','',false], ['roast','1998-01-26','17:35',false,{calendarType:'lunar'}],
+  ['warm','1980-01-01','00:01',false], ['objective','1996-10-21','09:00',true,{solarTime:true}],
+  ['direct','1995-08-08','15:19',true,{calendarType:'lunar'}],
+].map(([tone,birth,birthTime,includeStars,options],i)=>({
+  ...validInput, depth:'deep', year:2027, topic:'general', place:seoul, solarTime:false,
+  gender:i < 3 || i%2 === 0 ? 'male' : 'female', tone,birth,birthTime,includeStars,timeUnknown:!birthTime,...options,
+}));
+test.each(assessment)('limits prompt size and protects chapter coverage for $tone $birth', async input => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  const mock = vi.fn(async (_,opts)=>responseFor(sampleFields(opts)));
+  vi.stubGlobal('fetch',mock);
+  const res = await request(input);
+  expect(res.body.code).toBe('OK');
+  expect(mock).toHaveBeenCalledTimes(1);
+  const payload = JSON.parse(mock.mock.calls[0][1].body);
+  const {instructions, input:facts} = payload;
+  // Text length catches regressions offline. The online target uses billed tokens.
+  expect(instructions.length + facts.length).toBeLessThan(4800);
+  expect(facts).not.toMatch(/"context"|"personal"|"birth"|"place"|"question"/);
+  expect(facts).not.toContain(input.birth);
+  expect(payload.text.format.schema.required).toEqual(expect.arrayContaining([
+    'foundation','turningPoint','structureReading','balanceReading','career','careerOther','money','love',
+  ]));
+  if (input.tone === 'roast') {
+    for (const cue of ['친구 반말','네 줄','동료의 매운 한마디','일을 키운 모순','공짜 노동','네 문자','인격·외모'])
+      expect(instructions).toContain(cue);
+  } else expect(instructions).not.toMatch(/ROAST|동료의 매운 한마디|네 문자/);
+  expect(res.body.data.quality).toMatchObject({firstComplete:true,annual:{written:5}});
+});
+
 const cases = [
   ...Array.from({ length: 20 }, (_, i) => ({
     birth: '1996-05-' + String(i + 1).padStart(2, '0'),

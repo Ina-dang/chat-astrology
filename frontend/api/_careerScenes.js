@@ -335,7 +335,9 @@ export function careerFields(summary) {
     const { domain, basis, god, task, title } = paths[i];
     const [fit, cost] = workConditions[god];
     return domain + ' · ' + title + ' · ' + basis + ' ' + god + ' → ' + task +
-      '. ' + fit + ' ↔ ' + cost + (i ? '. 막힌 지점과 우회한 뒤의 차이.' : '. 완성한 결과물과 사용자의 반응.');
+      '. ' + fit + ' ↔ ' + cost + (summary.tone === 'roast'
+        ? (i ? '. 우회하다 일을 키운 모순으로 끝.' : '. 결과물을 본 동료의 매운 한마디로 끝.')
+        : (i ? '. 난관과 우회한 결과.' : '. 결과물과 사용자 반응.'));
   };
   return {
     career: describe(0),
