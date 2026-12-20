@@ -138,6 +138,18 @@ test('keeps the spoken closing line without stage directions or dangling month l
   expect(closing('direct','도입에서는 결정을 늦추세요. [낮음]')).toBe('결정을 늦추세요. [낮음]');
 });
 
+test('keeps roast openings free of stage directions and character budgets used as time', () => {
+  const s = {...summary, topic:'general', depth:'deep', tone:'roast', years:[], slots:[], markerNames:[]};
+  const fields = fieldPlan(s);
+  expect(fields.overview).not.toMatch(/소품|목격한 장면/);
+  const run = overview => review({overview},{overview:fields.overview},s);
+  for (const leak of ['주차 시간 128자 남았다고 했지.', '친구가 네 말과 다른 행동을 목격하는 장면이다.',
+    '네가 또 늦었어. 소품은 메모지 두 장이면 충분하다.', '여기서 소품은 녹음 파일 하나다.'])
+    expect(run(leak).issues.overview).toBeTruthy();
+  for (const line of ['주차 시간이 다 됐는데 문자 128자를 더 썼어.', '공연 소품은 네가 다 챙겼잖아.'])
+    expect(run(line).issues).toEqual({});
+});
+
 test('separates the objective observation from causal prose and rejects internal instructions', () => {
   const s = {...summary, topic:'general', depth:'deep', tone:'objective', years:[], slots:[], markerNames:[]};
   const fields = fieldPlan(s);

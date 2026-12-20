@@ -351,7 +351,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 119.2 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 119.3 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(

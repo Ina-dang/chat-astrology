@@ -235,8 +235,7 @@ export function fieldPlan(summary) {
     delete fields.verdict;
   }
   if (hasExchange(summary)) {
-    fields.overview = '친구가 네 말과 다른 행동을 목격한 장면. 여기서만 쓸 소품 / ' +
-      voice.openingScene;
+    fields.overview = voice.openingScene + '. 네 변명을 직접 인용 → 그 말을 뒤집는 네 행동 → 친구가 떠안은 일. 시간은 말로 표현.';
     fields.balance = '네가 정한 규칙에 네가 먼저 걸린 순간. 당황한 행동으로 끝.';
     // The punchline belongs to the same authored scene. Do not regenerate
     // it independently, or include it in the model's character count.
@@ -387,6 +386,10 @@ export function fieldPlan(summary) {
       fields.money += ' 거래 전후 네 문장.';
     }
     if (summary.tone === 'roast' && summary.topic === 'general') {
+      if (hasExchange(summary) && fields.turningPoint) {
+        fields.turningPoint += ' 전후 두 문단, 각각 세 문장. 어느 단서가 왜 선택을 바꿨는지.';
+        fields.foundation += ' 근거가 강해지는 조건과 약해지는 조건을 다른 사례로 풀어.';
+      }
       if (fields.turningPoint) fields.turningPoint += ' 끝에 네가 자초한 대가 한 방.';
       fields.money += ' 아꼈다고 우긴 값과 실제 잃은 걸 대조.';
     }
@@ -460,6 +463,9 @@ export function review(value, fields, summary) {
     if (!str.replace(/\[\s*(?:보통|낮음)\s*\]/g, '').trim() || /^이 (?:해|시기)의 해석은 확인이 필요/.test(str))
       issues[key] = '누락된 항목을 작성';
     else if (source) issues[key] = source;
+    else if (key === 'overview' && hasExchange(summary) &&
+      /(?:^|[.!?]\s+)(?:여기서\s+)?소품은\s|(?:주차|남은|제한)\s*시간[이은]?\s*\d{2,4}자|말과 다른 행동을 목격하는 장면이다/.test(str))
+      issues[key] = '말과 행동이 어긋난 순간과 친구가 겪은 불편만 대화체로 작성. 연출 지시와 글자 수 제외';
     else if (probe && /(?:결론|가설|결과)[^.!?\n]{0,32}화면|화면(?:에|에서)\s*보이는 결과|가설 재진술|명리 용어 생략/.test(str))
       issues[key] = '행동의 이유와 다른 원인을 구별할 관찰법만 설명';
     else if ((key !== 'personal' || !summary.context) && /\[\s*입력한\s*상황\s*\]/.test(str))
