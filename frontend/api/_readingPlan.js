@@ -650,6 +650,18 @@ export function formatOpening(data, summary) {
       data.guidance = data.guidance.slice(action.length).trim();
     }
   }
+  if (data.verdict) {
+    // Keep the actual utterance, including its confidence tag. Only drop
+    // narrator wrappers or an isolated label matching the calculated god.
+    if (summary.tone === 'roast') {
+      const quote = data.verdict.match(/^(?:도입 물건[^“”\n]*|친구가\s*)?“([^“”\n]+)”(?:\s*하고 (?:친구가 )?(?:한마디 |툭 )?던진다\.)?\s*(\[(?:낮음|보통)\])$/);
+      if (quote) data.verdict = '“' + quote[1] + '” ' + quote[2];
+    }
+    if (summary.tone === 'direct') data.verdict = data.verdict.replace(/^도입에서는\s+/, '');
+    const god = summary.pillars?.[1]?.hidden?.[0]?.[1];
+    data.verdict = data.verdict.replace(/([.!?”])\s+([가-힣]{2})\.\s+(?=\[(?:보통|낮음)\]$)/,
+      (all, end, label) => label === god ? end + ' ' : all);
+  }
 }
 
 export function renderReading(reviewed, summary, month) {

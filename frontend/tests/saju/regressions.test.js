@@ -83,6 +83,19 @@ test('uses the month god for the conflict and the chart for variations, independ
   expect(setups.size).toBe(20);
 });
 
+test('keeps the spoken closing line without stage directions or dangling month labels', () => {
+  const closing = (tone, verdict) => {
+    const data = {verdict};
+    formatOpening(data,{tone,topic:'general',depth:'deep',pillars:[{},{hidden:[['기','비견']]}]});
+    return data.verdict;
+  };
+  expect(closing('roast','도입 물건은 많아. 친구가 한 줄로 말하길, “왜 내가 다 해?” [낮음]')).toBe('“왜 내가 다 해?” [낮음]');
+  expect(closing('roast','“누가 해?” 하고 친구가 한마디 던진다. [보통]')).toBe('“누가 해?” [보통]');
+  expect(closing('warm','“같이 할까?” 비견. [보통]')).toBe('“같이 할까?” [보통]');
+  expect(closing('warm','“같이 할까?” 오늘. [보통]')).toContain('오늘.');
+  expect(closing('direct','도입에서는 결정을 늦추세요. [낮음]')).toBe('결정을 늦추세요. [낮음]');
+});
+
 test('preserves the reason, confidence, and opposite outcomes after folding a repeated hypothesis', () => {
   const s = { topic:'general', depth:'deep', tone:'objective', pillars:[{}, {hidden:[['갑','식신']]}] };
   const data = {overview:'[낮음] 연습 간격이 길어지면 순서를 놓치는 빈도가 늘어날 수 있습니다. 반복이 줄기 때문입니다.'};
