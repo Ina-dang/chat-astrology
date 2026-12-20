@@ -46,24 +46,23 @@ test('turns a calculated sky label into motivations, preserving direction and re
   expect(() => aspectScene('태양·달 미등록')).toThrow('UNKNOWN_ASPECT');
 });
 
-test('bundles four spoken lines and targets missing or duplicated dialogue without losing the other chapters', () => {
-  const s = {tone:'roast', topic:'general', years:[], depth:'deep'};
+test('keeps editorial dialogue out of model output, repairs and measured prose', () => {
+  const s = {...summary,tone:'roast', topic:'general', years:[], slots:[], markerNames:[], depth:'deep'};
   const fields = {personality:'장면'};
-  const wire = providerFields(fields, s, {personality:'대사 누락'});
-  expect(Object.keys(wire.repair)).toEqual(Object.keys(wire.fields));
-  const scene = dialogueScene(s);
-  expect(Object.keys(wire.fields)).toEqual(['friendRetort']);
-  expect(wire.fields.friendRetort).toContain(scene.consequence);
-  const reply = '빠른 건 말뿐이네.';
-  expect(wire.restore({friendRetort:'친구: “' + reply + '” [낮음]'}).personality)
-    .toBe([...scene.lines,reply].map(line => '“' + line + '”').join('\n') + ' [낮음]');
-  expect(wire.fields.friendRetort).not.toContain(scene.lines[0]);
-  const narrated = '“여기까지 왔는데 아깝잖아.”에 친구가 “그래, 근데 거긴 벌써 문 닫았어.” 하고 받는다. [낮음]';
-  expect(wire.restore({friendRetort:narrated}).personality.split('\n').at(-1)).toBe('“그래, 근데 거긴 벌써 문 닫았어.” [낮음]');
-  for (const friendRetort of [undefined, ' ', ...scene.lines, scene.lines.join(' ') + ' [낮음]',
-    scene.lines.slice(1).join('').replace(/[.? ]/g,''), '“...” [보통]'])
-    expect(wire.restore({friendRetort}).personality).toBe('');
-  expect(providerFields(fields,{...s,context:{work:'private'}}).fields).toEqual(fields);
+  const wire = providerFields(fields, s, {personality:'누락'});
+  expect(wire.repair).toEqual({personality:'누락'});
+  const prose = '결정권을 나눴는지 확인해 봐. [낮음]';
+  const checked = review(wire.restore({personality:prose}), fields, s);
+  expect(checked.chars).toBe(prose.length);
+  const data = { ...checked.clean };
+  formatOpening(data,s);
+  expect(data.personality.split('\n\n')).toEqual([dialogueScene(s).lines.map(line => '“' + line + '”').join('\n'),prose]);
+  expect(checked.clean.personality).toBe(prose);
+  for (const extra of [{context:{work:'private'}},{tone:'warm'},{topic:'career'},{depth:'basic'}]) {
+    const other = {personality:prose};
+    formatOpening(other,{...s,...extra});
+    expect(other.personality).toBe(prose);
+  }
 });
 
 test('uses the month god for the conflict and the chart for variations, independent of personal context', () => {
@@ -73,7 +72,8 @@ test('uses the month god for the conflict and the chart for variations, independ
       const s = {tone:'roast', pillars:[{}, {hidden:[['기',god]]},{hanja}]};
       const scene = dialogueScene(s);
       expect(dialogueScene({...s, context:{work:'private'}})).toEqual(scene);
-      expect(new Set(scene.lines).size).toBe(3);
+      expect(new Set(scene.lines).size).toBe(4);
+      expect(scene.lines.every(line => /[.?!]$/.test(line))).toBe(true);
       setups.add(scene.lines[0]);
     }
   }
@@ -91,9 +91,9 @@ test('preserves the reason, confidence, and opposite outcomes after folding a re
   const reason = {overview:'공동 작업에서 역할이 겹칠 때 자기 초안으로 되돌아가는 빈도가 늘 수 있다는 가설은, 수정 방향이 흔들리기 때문입니다. [보통]'};
   formatOpening(reason, {...s, pillars:[{}, {hidden:[['기','비견']]}]});
   expect(reason.overview).toBe('공동 편집에서 역할이 겹치면 자기 초안으로 되돌리는 횟수가 늘 수 있습니다. 그 이유는 수정 방향이 흔들리기 때문입니다. [보통]');
-  const lines = {personality:'“말 / 바꾸기”\n“한마디” “더”\n“셋”\n“넷”', overview:'녹음 파일이 137자쯤 끊겼어.'};
+  const lines = {personality:'차이가 생긴 이유를 보자.', overview:'녹음 파일이 137자쯤 끊겼어.'};
   formatOpening(lines, {...s,tone:'roast'});
-  expect(lines.personality.split('\n')).toEqual(['“말 바꾸기”','“한마디 더”','“셋”','“넷”']);
+  expect(lines.personality.split('\n\n')[1]).toBe('차이가 생긴 이유를 보자.');
   expect(lines.overview).toBe('녹음 파일이 중간에 끊겼어.');
 });
 

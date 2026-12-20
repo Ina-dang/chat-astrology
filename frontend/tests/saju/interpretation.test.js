@@ -109,7 +109,7 @@ test.each(assessment)('limits prompt size and protects chapter coverage for $ton
     'foundation','foundationCase','turningPoint','structureReading','balanceReading','career','careerOther','money','love',
   ]));
   if (input.tone === 'roast') {
-    for (const cue of ['친구 반말','친구 답 한마디만','동료의 매운 한마디','더 만든 작업','실제 잃은 걸','네 문자','인격·외모','앞 대사 복사 금지'])
+    for (const cue of ['친구 반말','상황극 뒤 해석만','동료의 매운 한마디','더 만든 작업','실제 잃은 걸','네 문자','인격·외모','상대가 치른 값'])
       expect(instructions).toContain(cue);
   } else expect(instructions).not.toMatch(/ROAST|동료의 매운 한마디|네 문자/);
   expect(res.body.data.quality).toMatchObject({firstComplete:true,annual:{written:5}});
@@ -171,11 +171,10 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   if (prompt.tone === 'direct' && includeStars) expect(sent.instructions).toContain('뒤늦게 드러난 이득');
   if (prompt.tone === 'roast') {
     expect(sent.instructions).toContain('모든 항목 마지막에 [보통] 또는 [낮음]');
-    expect(sent.instructions).toMatch(/^friendRetort → .* 28자$/m);
-    expect(sizes.reduce((a,b) => a+b)).toBeLessThan(4750);
+    expect(sent.instructions).toMatch(/^personality → .*대사·상황 요약 금지/m);
+    expect(sizes.reduce((a,b) => a+b)).toBeLessThan(5200);
   }
-  const dialogue = sent.text.format.schema.required.includes('friendRetort');
-  expect(sizes.filter(n => n <= 40)).toEqual(dialogue ? [28] : []);
+  expect(sizes.filter(n => n <= 40)).toEqual([]);
   expect(sent.instructions).toContain(chart.dayMaster.name + chart.dayMaster.element + ' 일간 · 월지 본기 ' +
     chart.pillars[1].tenGodBranches[0]);
   const formation = chart.structure.formations[0];
@@ -594,9 +593,10 @@ test.each([cases[20], cases[21], cases[22], cases[23]])(
         expect(data.overview).toContain(metric + '가 늘 수 있습니다.');
       }
       if (tone === 'roast') {
-        expect(schema.required).toContain('friendRetort');
-        expect(schema.required).not.toContain('myExcuse');
-        expect(data.personality.split('\n')).toHaveLength(4);
+        expect(schema.required).toContain('personality');
+        expect(schema.required).not.toContain('friendRetort');
+        expect(data.personality.split('\n\n')[0].split('\n')).toHaveLength(4);
+        expect(data.personality.split('\n\n')[1]).toContain('personality');
       }
       expect(schema.required.filter(k => k.startsWith('year_'))).toEqual(
         ['year_2027', 'year_2028', 'year_2029', 'year_2030', 'year_2031']);

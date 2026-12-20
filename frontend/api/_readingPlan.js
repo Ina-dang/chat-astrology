@@ -94,44 +94,22 @@ function balanceBasis(structure) {
 }
 
 const annualKey = (index) => index === 0 ? 'yearReading' : 'annual' + index;
-const retortSize = 28;
-function restoreDialogue(scene, reply) {
-  const turns = [...scene.lines, reply];
-  if (turns.some(line => typeof line !== 'string')) return '';
-  const labels = turns.join(' ').match(/\[(보통|낮음)\]/g) ?? [];
-  const lines = turns.map(line => line.replace(/\[(보통|낮음)\]/g, '').trim()
-    .replace(/^(?:나|친구)\s*[:：]\s*/, '').replace(/^["“]|["”]$/g, '').replace(/\s+/g, ' ').trim());
-  // Keep only the quoted reply when the model narrates the exchange.
-  const quoted = lines[3].match(/^(?:.*?[”"](?:에|라는 말에|라고 하자)\s*)?친구가\s*[“"]([^“”"]+)[”"]\s*(?:하고|라고)\s*(?:받는다|받아친다|말한다|한다)[.!]?$/);
-  if (quoted) lines[3] = quoted[1].trim();
-  // The provider can echo all three previous turns inside its one string.
-  // Treat punctuation changes and missing spaces as the same copied dialogue.
-  const compact = text => text.replace(/[^\p{L}\p{N}]/gu, '');
-  const answer = compact(lines[3]);
-  const setup = scene.lines.map(compact);
-  if (!answer || setup.includes(answer) || setup.filter(line => answer.includes(line)).length >= 2) return '';
-  const confidence = labels.includes('[낮음]') ? '[낮음]' : labels[0];
-  return lines.map(line => '“' + line + '”').join('\n') + (confidence ? ' ' + confidence : '');
-}
-// Use calendar years at the model boundary. Keep the public, combined yearReading unchanged.
+// Use calendar years at the model boundary. Leave public keys unchanged.
 export function providerFields(requested, summary, issues) {
   const names = new Map(summary.years.map((row, i) => [annualKey(i), 'year_' + row.label]));
   const keys = Object.keys(requested);
-  const wire = (k) => names.get(k) ?? k;
-  const dialogue = summary.tone === 'roast' && summary.depth === 'deep' &&
-    summary.topic === 'general' && !summary.context && requested.personality;
-  const situation = dialogue && dialogueScene(summary);
-  const brief = dialogue && '“' + situation.lines[2] + '”에 친구 답 한마디만. ' +
-    '친구 시점(' + situation.consequence + '). 앞 대사 복사 금지. 해설 없이 반문 · 약 ' + retortSize + '자';
-  const rename = (obj) => Object.fromEntries(keys.map(k => dialogue && k === 'personality'
-    ? ['friendRetort', obj === requested ? brief : obj[k]]
-    : [wire(k), obj[k]]));
+  const wire = k => names.get(k) ?? k;
+  const rename = obj => Object.fromEntries(keys.map(k => [wire(k), obj[k]]));
   return {
     fields: rename(requested),
     repair: issues && rename(issues),
-    restore: (result) => Object.fromEntries(keys.map(k => [k, dialogue && k === 'personality'
-      ? restoreDialogue(situation, result.friendRetort) : result[wire(k)]])),
+    restore: result => Object.fromEntries(keys.map(k => [k, result[wire(k)]])),
   };
+}
+
+function hasExchange(summary) {
+  return summary.tone === 'roast' && summary.topic === 'general' &&
+    summary.depth === 'deep' && !summary.context;
 }
 function matchingYear(summary, slot) {
   if (!isLong(summary.depth)) return -1;
@@ -255,7 +233,7 @@ export function fieldPlan(summary) {
     fields.overview = probe.hypothesis + ' 결론은 화면에 있음. 이유부터 시작해 다른 원인 하나까지.';
     delete fields.verdict;
   }
-  if (summary.topic === 'general' && summary.tone === 'roast' && summary.depth === 'deep' && !summary.context) {
+  if (hasExchange(summary)) {
     fields.overview = '친구가 네 말과 다른 행동을 목격한 장면. 여기서만 쓸 소품 / ' +
       voice.openingScene;
     fields.balance = '네가 정한 규칙에 네가 먼저 걸린 순간. 당황한 행동으로 끝.';
@@ -273,6 +251,11 @@ export function fieldPlan(summary) {
   if (isLong(summary.depth)) {
     if (summary.topic === 'general') {
       fields.personality = voice.personality;
+      if (hasExchange(summary)) {
+        const scene = dialogueScene(summary);
+        fields.personality = '상황극 뒤 해석만. ' + scene.lines[1] + ' → ' + scene.consequence +
+          '. 월지 본기로 네 의도와 상대가 치른 값을 짚고, 다음번에 달라질 행동까지. 대사·상황 요약 금지.';
+      }
       const daily = summary.pillars?.[2]?.hidden?.[0]?.[1];
       const yearly = summary.pillars?.[0]?.tenGodStem;
       if (!summary.sky && summary.depth === 'deep' && daily && yearly) {
@@ -335,6 +318,7 @@ export function fieldPlan(summary) {
     });
   }
   for (const [key, setting] of Object.entries(chapterSettings(summary))) {
+    if (key === 'personality' && hasExchange(summary)) continue;
     if (fields[key] && !(key === 'guidance' && summary.context)) fields[key] += ' / ' + setting;
   }
   if (summary.sky) {
@@ -383,7 +367,6 @@ export function fieldPlan(summary) {
       for (const key of Object.keys(skySections(summary.sky))) budgets[key] = 110;
     }
     if (summary.context) budgets.personal = 440;
-    const banter = summary.depth === 'deep' && summary.topic === 'general' && summary.tone === 'roast' && !summary.context;
     const directSky = summary.sky && summary.depth === 'deep' && summary.topic === 'general' && summary.tone === 'direct' && !summary.context;
     if (directSky) {
       fields.overview += ' 바로 보인 손해와 뒤늦게 드러난 이득을 나눠 설명.';
@@ -406,13 +389,10 @@ export function fieldPlan(summary) {
     // the same envelope even when the hour, stars or a career path are absent.
     const keys = Object.keys(fields);
     const deep = summary.depth === 'deep' && summary.topic === 'general';
-    // The four spoken turns share a small allowance. Leave the rest for prose.
-    if (banter && fields.personality) {
-      budgets.personality = dialogueScene(summary).lines.join(' ').length + retortSize;
-    }
+    if (hasExchange(summary)) budgets.personality = 220;
     const flexible = keys.filter(k => !budgets[k]);
     const target = !deep ? 5500 : summary.context ? 5900 :
-      ({roast:4550, direct:directSky ? 5900 : 5650, warm:summary.sky ? 5200 : 5500}[summary.tone] ?? 5900);
+      ({roast:summary.sky ? 4850 : 5150, direct:directSky ? 5900 : 5650, warm:summary.sky ? 5200 : 5500}[summary.tone] ?? 5900);
     const fixed = keys.reduce((sum, k) => sum + (budgets[k] ?? 0), 0);
     const typical = Math.max(150, Math.round((target - fixed) / Math.max(1, flexible.length)));
     const scale = Math.min(1, target / (fixed + flexible.length * typical));
@@ -649,8 +629,10 @@ export function formatOpening(data, summary) {
     data.verdict = probe.verdict;
   }
   if (summary.tone === 'roast') {
-    if (data.personality) data.personality = data.personality
-      .replace(/”[ \t]+“/g, ' ').replace(/\n{2,}/g, ' ').replace(/ +\/ +/g, ' ');
+    if (data.personality && hasExchange(summary)) {
+      const exchange = dialogueScene(summary).lines.map(line => '“' + line + '”').join('\n');
+      data.personality = exchange + '\n\n' + data.personality;
+    }
     if (data.overview) data.overview = data.overview
       .replace(/((?:녹음|음성|통화)[^.!?\n]{0,75}?)\d{2,4}자(?:쯤|가량) (?=끊)/g, '$1중간에 ');
   }
