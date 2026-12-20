@@ -310,6 +310,26 @@ test.each(['summary', 'basic', 'focus', 'deep'])('sends only applicable rules on
   }
 });
 
+test('attaches new feedback tickets to cache hits without including private context or hitting AI again', async () => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  vi.stubEnv('BLOB_READ_WRITE_TOKEN','test-store');
+  try {
+    const mock = vi.fn(async (_, opts) => responseFor(sampleFields(opts)));
+    vi.stubGlobal('fetch',mock);
+    const input = { ...validInput, tone:'warm' };
+    const first = (await request(input)).body;
+    const next = (await request(input)).body;
+    expect(next.usage.cached).toBe(true);
+    expect(first.data.feedbackTicket).toBeTruthy();
+    expect(next.data.feedbackTicket).toBeTruthy();
+    expect(first.data.feedbackTicket).not.toBe(next.data.feedbackTicket);
+    expect(mock).toHaveBeenCalledTimes(1);
+    expect(mock.mock.calls[0][1].body).not.toMatch(/feedbackTicket|test-store/);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 test('keeps optional context out of both cache and instructions and rejects invalid requests', async () => {
   process.env.OPENAI_API_KEY = 'test-key';
   const context = { question: '나의 질문' };

@@ -1,4 +1,5 @@
 import { buildReadingPrompt, readingDepths } from '../_readingPrompt.js';
+import { readingVersion, withFeedback } from '../_readingFeedback.js';
 import { skyFacts, references } from '../_readingEvidence.js';
 import { chartFacts } from '../_readingFacts.js';
 import { checkHistory } from '../_readingChecks.js';
@@ -197,7 +198,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 120 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: readingVersion });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -207,7 +208,7 @@ export default async function handler(req, res) {
         durationMs: Date.now() - startedAt,
       }),
     );
-    return res.json({ ...cached, usage: { ...cached.usage, cached: true } });
+    return res.json(withFeedback({ ...cached, usage: { ...cached.usage, cached: true } }, chartSummary.tone));
   }
 
   if (!takeRateLimit(req, res)) {
@@ -390,7 +391,7 @@ export default async function handler(req, res) {
         outputTokens: payload.usage.outputTokens,
       }),
     );
-    return res.json(payload);
+    return res.json(withFeedback(payload, chartSummary.tone));
   } catch (error) {
     console.error(
       JSON.stringify({

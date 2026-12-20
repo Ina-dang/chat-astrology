@@ -1,4 +1,5 @@
 import { SajuPortrait } from './SajuPortrait';
+import { ReadingFeedback } from './ReadingFeedback';
 import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -11,7 +12,7 @@ import { MasterKey, BalanceGuide, MarkerGuide } from './SajuGuide';
 import { TimeReport, type Comparison } from './TimeReport';
 import { ReadingGuide, Glossed, Term } from '@/components/reading/ReadingGuide';
 const sajuStorageKey = 'saju.input.v1';
-const interpretationStoragePrefix = 'saju.interpretation.v120';
+const interpretationStoragePrefix = 'saju.interpretation.v121';
 
 type SajuInput = Birth;
 
@@ -93,6 +94,7 @@ interface Period {
   cycle: string | null;
 }
 interface SajuInterpretation {
+  feedbackTicket?: string;
   evidence?: Record<string, string[]>;
   cross?: string;
   personal?: string;
@@ -872,6 +874,9 @@ const SajuResultPage = () => {
                       <Glossed text={interpretation.limitation} />
                     </p>
                   </details>
+                  {interpretation.feedbackTicket && (
+                    <ReadingFeedback key={interpretation.feedbackTicket} ticket={interpretation.feedbackTicket} />
+                  )}
                 </div>
               )}
             </div>

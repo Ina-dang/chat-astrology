@@ -370,6 +370,51 @@
     white-space: pre-line;
     line-height: 1.8;
   }
+  .ReadingFeedback {
+    margin: dp(28) auto dp(8);
+    padding: clamp(14px, 4vw, 24px);
+    border: 1px solid $line;
+    border-radius: dp(14);
+    background: #fff8e980;
+    text-align: left;
+    fieldset { padding: 0; border: 0; min-width: 0; margin: 0; }
+    legend, strong { color: $jade; font: 600 sp(18) / 1.55 $font-family-display; padding: 0; }
+    fieldset + fieldset { margin-top: dp(22); }
+    fieldset + fieldset legend, .FeedbackNote span { font: 600 sp(15) / 1.6 $font-family-default; }
+    small, p { font: 400 sp(13) / 1.65 $font-family-default; color: $muted; word-break: keep-all; }
+    small { display: inline-block; }
+    label { cursor: pointer; margin: 0; }
+    .FeedbackRatings, .FeedbackReasons { display: grid; gap: dp(8); margin-top: dp(12); }
+    .FeedbackRatings {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      label { position: relative; }
+      input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+      span {
+        display: grid; place-items: center; min-height: dp(46); border: 1px solid $line;
+        background: #fffcf6; border-radius: dp(8); color: $jade; font-weight: 600; font-size: sp(14);
+      }
+      input:checked + span { color: white; background: $jade; border-color: $jade; }
+      input:focus-visible + span { outline: 2px solid $gold; outline-offset: 2px; }
+    }
+    .FeedbackReasons {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); row-gap: 0;
+      label { display: flex; align-items: center; min-height: dp(44); gap: dp(8); font-size: sp(15); }
+      input { accent-color: $jade; width: dp(18); height: dp(18); margin: 0; }
+    }
+    .FeedbackNote { display: block; margin-top: dp(16); }
+    textarea {
+      display: block; box-sizing: border-box; margin-top: dp(6); width: 100%; resize: vertical;
+      padding: dp(12); border: 1px solid $line; border-radius: dp(8); background: #fffcf6;
+      color: $paper; font: 400 sp(16) / 1.6 $font-family-default;
+    }
+    .FeedbackCount { display: block; text-align: right; }
+    button { width: 100%; min-height: dp(46); color: white; background: $jade; border-radius: dp(8); }
+    button:disabled { opacity: .65; }
+    [role='alert'] { color: #943d26; }
+    @media (max-width: 420px) {
+      .FeedbackRatings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  }
   .FoundationFacts {
     padding: dp(16);
     background: #fff8e980;

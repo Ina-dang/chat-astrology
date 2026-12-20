@@ -55,6 +55,7 @@ test('renders AI chapters with evidence and keeps optional combined and private 
       ? calculateSaju(body)
       : {
           overview: '요약문',
+          feedbackTicket: 'test-ticket',
           verdict: '결론',
           foundation: '월령의 도움과 뿌리 위치',
           lifeArc: '배웠던 놀이를 나중에 가르쳐 보는 이야기',
@@ -132,4 +133,6 @@ test('renders AI chapters with evidence and keeps optional combined and private 
   for (const name of ['첫 번째 길 · 독립 제작', '두 번째 길 · 전시와 문화', '직접 비교해 보기'])
     expect(screen.getByRole('heading', { name })).toBeVisible();
   expect(JSON.stringify(sessionStorage)).not.toMatch(/private text|요약문|두 차트 해석/);
+  expect(screen.getByRole('form', {name:'해석 평가'})).toBeVisible();
+  expect(JSON.stringify(sessionStorage)).not.toContain('test-ticket');
 }, 12000);
