@@ -32,6 +32,31 @@ const summary = {
 };
 const check = (key, value) => review({ [key]: value }, { [key]: '' }, summary);
 
+test('keeps only the usable conclusion and removes copied editing directions across chapters', () => {
+  const body = '역할을 나눠 다시 보내십시오. [보통]';
+  const result = check('verdict', '도입 복사는 먼저 멈추고, ' + body);
+  expect(result.clean.verdict).toBe(body);
+  expect(result.normalized).toBe(1);
+  expect(result.chars).toBe(body.length);
+  expect(check('love', '앞 문단을 다시 설명하면, ' + body).clean.love).toBe(body);
+  expect(check('balance', '소품은 메모지 두 장이면 충분하다. ' + body).clean.balance).toBe(body);
+  expect(check('strengths', '역할을 나눠 다시 보내십시오. · 약 180자 [보통]').clean.strengths).toBe(body);
+  for (const leak of ['앞 문단 요약 금지.', '주차 시간이 128자 남았습니다.', '도입 복사 금지. [낮음]', '녹음이 128자쯤 끊겨요.'])
+    expect(check('money',leak).clean.money).toBeUndefined();
+  for (const normal of ['제도 도입을 미루면 비용이 늘어요.', '앞 문단을 고치는 편집자입니다.',
+    '공연 소품은 직접 챙겼어요.', '문자 128자를 채웁니다.', '대답을 나누는 태도입니다.'])
+    expect(check('career', normal).clean.career).toBe(normal);
+});
+
+test('checks the correction as well as the denied name and distinguishes the branch from its main stem', () => {
+  for (const wrong of ['월지의 본기는 오화가 아니라 병화입니다.', '월지는 정화가 아닌 미토입니다.',
+    '월지는 오화이고 그 본기는 병화입니다.', '월지의 본기는 오화가 아닌 병화입니다.'])
+    expect(check('foundation', wrong).clean.foundation, wrong).toBeUndefined();
+  for (const right of ['월지의 본기는 오화가 아니라 정화입니다.', '월지는 정화가 아닌 오화입니다.',
+    '월지는 오화이고 그 본기는 정화입니다.', '월지는 오화이고 그 본기는 식신입니다.'])
+    expect(check('foundation', right).clean.foundation, right).toBe(right);
+});
+
 test.each([
   ['월지의 본기는 식신입니다.', true],
   ['월지의 본기는 편재입니다.', false],
@@ -144,8 +169,9 @@ test('keeps roast openings free of stage directions and character budgets used a
   expect(fields.overview).not.toMatch(/소품|목격한 장면/);
   const run = overview => review({overview},{overview:fields.overview},s);
   for (const leak of ['주차 시간 128자 남았다고 했지.', '친구가 네 말과 다른 행동을 목격하는 장면이다.',
-    '네가 또 늦었어. 소품은 메모지 두 장이면 충분하다.', '여기서 소품은 녹음 파일 하나다.'])
+    '여기서 소품은 녹음 파일 하나다.'])
     expect(run(leak).issues.overview).toBeTruthy();
+  expect(run('네가 또 늦었어. 소품은 메모지 두 장이면 충분하다.').clean.overview).toBe('네가 또 늦었어.');
   for (const line of ['주차 시간이 다 됐는데 문자 128자를 더 썼어.', '공연 소품은 네가 다 챙겼잖아.'])
     expect(run(line).issues).toEqual({});
 });

@@ -436,6 +436,15 @@ function hasChartAnchor(text, summary) {
     !/(일간|월지)(?:이?라는말|또는월지)/.test(compact);
 }
 
+// Strip only unambiguous drafting fragments, before deduplication and length checks.
+function stripDirections(text) {
+  return text
+    .replace(/(^|[.!?]\s+)(?:도입\s*복사[는를]?\s*(?:먼저\s*)?멈추고|앞\s*(?:문단|장면)을\s*다시\s*설명하면),\s*/g, '$1')
+    .replace(/(^|[.!?]\s+)(?:여기서\s+)?소품은\s+[^.!?\n]{1,60}(?:이면 충분하다|하나다)\.\s*/g, '$1')
+    .replace(/(^|[.!?]\s+)(?:앞\s*(?:문단|장면)\s*요약|도입\s*복사)\s*금지[.!]?\s*/g, '$1')
+    .replace(/\s*·\s*약\s*\d{2,4}자(?=\s*(?:\[(?:보통|낮음)\])?$)/, '').trim();
+}
+
 export function review(value, fields, summary) {
   const seen = new Set();
   const repeated = repeatedPassages();
@@ -446,7 +455,8 @@ export function review(value, fields, summary) {
   for (const key of Object.keys(fields)) {
     const raw =
       typeof value?.[key] === 'string' ? value[key].trim().replace(/\[\s*높음\s*\]/g, '[보통]') : '';
-    let prose = key === 'personal' ? raw : clarifyStemCount(normalizeClaim(raw, summary.facts), summary.pillars)
+    const draft = stripDirections(raw);
+    let prose = key === 'personal' ? draft : clarifyStemCount(normalizeClaim(draft, summary.facts), summary.pillars)
       .replace(/(^|[.!?]\s+)두 번째 문단은 반대로 본다\.\s*/g, '$1')
       // Drop a copied notation instruction only at the start of a sentence.
       .replace(/(^|(?<=[.!?。])\s+)(?:명칭은|이름으로는)\s+[가-힣·\s]{1,65}참조(?:하면 됩니다[.]|하되,|하세요[.])\s*/g, '$1').trim();
@@ -454,7 +464,7 @@ export function review(value, fields, summary) {
     if (probe) prose = observationBody(prose, probe);
     if (prose !== raw) normalized++;
     const str = key === 'structureReading' ? expandMarkers(prose, summary.markerNames ?? []) :
-      key === 'personal' ? raw : prose.replace(/\b(?:sky\.)?positions\b(?:의)?/gi, '별자리 목록')
+      key === 'personal' ? prose : prose.replace(/\b(?:sky\.)?positions\b(?:의)?/gi, '별자리 목록')
         .replace(/\blinks\b(?:의)?/gi, '원국과의 관계').replace(/\s+\/\s+(?=[가-힣])/g, '\n\n');
     const slot = /^time\d+$/.test(key) ? summary.slots[Number(key.slice(4))] : null;
     const annual = /^(yearReading|annual\d+)$/.test(key)
@@ -464,9 +474,8 @@ export function review(value, fields, summary) {
     if (!str.replace(/\[\s*(?:보통|낮음)\s*\]/g, '').trim() || /^이 (?:해|시기)의 해석은 확인이 필요/.test(str))
       issues[key] = '누락된 항목을 작성';
     else if (source) issues[key] = source;
-    else if (key === 'overview' && hasExchange(summary) &&
-      /(?:^|[.!?]\s+)(?:여기서\s+)?소품은\s|(?:주차|남은|제한)\s*시간[이은]?\s*\d{2,4}자|말과 다른 행동을 목격하는 장면이다/.test(str))
-      issues[key] = '말과 행동이 어긋난 순간과 친구가 겪은 불편만 대화체로 작성. 연출 지시와 글자 수 제외';
+    else if (/(?:^|[.!?]\s+)(?:여기서\s+)?소품은\s|(?:주차|남은|제한)\s*시간[이은]?\s*\d{2,4}자|(?:녹음|음성|통화)[이가은는]?\s*\d{2,4}자(?:쯤|가량)?\s*끊|말과 다른 행동을 목격하는 장면이다|도입\s*(?:복사|회수)|앞\s*(?:문단|장면)\s*요약\s*금지/.test(str))
+      issues[key] = '작성 지시·글자 수 없이 해당 행동과 결과만 설명';
     else if (probe && /(?:결론|가설|결과)[^.!?\n]{0,32}화면|화면(?:에|에서)\s*보이는 결과|가설 재진술|명리 용어 생략/.test(str))
       issues[key] = '행동의 이유와 다른 원인을 구별할 관찰법만 설명';
     else if ((key !== 'personal' || !summary.context) && /\[\s*입력한\s*상황\s*\]/.test(str))
@@ -667,9 +676,9 @@ export function formatOpening(data, summary) {
       }
       data.personality = exchange + '\n\n' + analysis;
     }
-    if (data.overview) data.overview = data.overview
-      .replace(/((?:녹음|음성|통화)[^.!?\n]{0,75}?)\d{2,4}자(?:쯤|가량) (?=끊)/g, '$1중간에 ');
   }
+  if (summary.tone === 'roast' && data.overview)
+    data.overview = data.overview.replace(/((?:녹음|음성|통화)[^.!?\n]{0,75}?)\d{2,4}자(?:쯤|가량) (?=끊)/g, '$1중간에 ');
   if (summary.tone === 'direct' && /도입은 오늘 멈추/.test(data.verdict ?? '')) {
     const action = data.guidance?.match(/^오늘 멈출 행동은 [^.!?\n]{2,70}입니다\./)?.[0];
     if (action && data.guidance.slice(action.length).trim().length > 20) {

@@ -108,7 +108,7 @@ test.each(assessment)('limits prompt size and protects chapter coverage for $ton
   // Text length catches regressions offline. The online target uses billed tokens.
   expect(instructions.length + facts.length).toBeLessThan(4800);
   expect(instructions.match(/limitation 외/g)).toHaveLength(1);
-  expect(instructions.includes('도입 회수')).toBe(payload.text.format.schema.required.includes('verdict'));
+  expect(instructions).not.toMatch(/도입 복사|도입 회수|앞 문단 요약/);
   expect(facts).not.toMatch(/"context"|"personal"|"birth"|"place"|"question"/);
   expect(facts).not.toContain(input.birth);
   expect(payload.text.format.schema.required).toEqual(expect.arrayContaining([

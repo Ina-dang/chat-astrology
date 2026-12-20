@@ -46,7 +46,6 @@ function writingRules(facts, fields, repair, pack) {
     !repair && '용어는 첫 등장에만 쉬운 말로.',
     fields.balanceReading && '균형은 synthesis만.',
     fields.structureReading && '신살은 structureReading에서만 [낮음].',
-    fields.verdict && '도입 회수는 verdict만.',
     !repair && fields.guidance && !context && !fields.experiment && '실천은 guidance만.',
     fields.personal && '운세로 결정을 미루지 않게 한다.',
     (fields.career || fields.careerOther) &&

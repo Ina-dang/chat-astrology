@@ -45,11 +45,13 @@ const role = '(?:[년월일시]지(?:의)?(?:본기|중심글자|중심기운)|[
 const value = '(?:[갑을병정무기경신임계자축인묘진사오미신유술해][목화토금수]|[갑을병정무기경신임계][자축인묘진사오미신유술해])';
 const forward = new RegExp('(' + role + ')(?:이란|이|가|은|는|인|으로|:|·)?(' + value + ')', 'g');
 const reverse = new RegExp('(' + value + ')(?:이|가|을|를|은|는)(' + role + ')(?=이|입|예|로|으로|이다|인|$)', 'g');
-const denial = /^(?:이|가|은|는|도|라고|이라|로|으로)?(?:아니|아닙|아님|보지않|볼수없|잘못)/;
+const denial = /^(?:이|가|은|는|도|라고|이라|로|으로)?(?:아니|아닌|아닙|아님|보지않|볼수없|잘못)/;
+const correction = new RegExp('^(?:이|가|은|는)?(?:아니라|아닌|아니고|아니며)(' + value + ')');
 
 function identityIssue(text, facts) {
   const compact = text.replace(/[\s「」‘’“”"'()]/g, '').replace(/태어난달의(?:아래글자)?/g, '월지의')
-    .replace(/연([간주지])/g, '년$1').replace(/지(?:의)?(?:중심글자|중심기운|본기)/g,'지본기');
+    .replace(/연([간주지])/g, '년$1').replace(/지(?:의)?(?:중심글자|중심기운|본기)/g,'지본기')
+    .replace(/([년월일시]지)((?:는|가)?[자축인묘진사오미신유술해][목화토금수](?:이고|이며|로|,))그본기/g, '$1$2$1본기');
   for (const pattern of [forward, reverse]) {
     for (const m of compact.matchAll(pattern)) {
       const [key, actual] = pattern === forward ? [m[1], m[2]] : [m[2], m[1]];
@@ -58,6 +60,9 @@ function identityIssue(text, facts) {
       const rest = compact.slice(m.index + m[0].length);
       if (denial.test(rest)) {
         if (facts[key] === actual) return key + ' 계산값을 부정하지 않는다';
+        const replacement = rest.match(correction)?.[1];
+        if (replacement && !key.endsWith('주') && /[목화토금수]$/.test(replacement) && replacement !== facts[key])
+          return key + ' 정정한 이름도 계산값과 일치시킨다';
         continue;
       }
       if (!facts[key]) return '시각 미상인 기둥을 생성하지 않는다';

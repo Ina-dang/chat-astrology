@@ -247,7 +247,7 @@ export const voices = {
   direct: {
     style: '직설적 존댓말. 대가부터 짧게, 추상어는 동작으로.',
     opening: '놓친 기회부터 밝히고 대신 한 행동과 이유를 보여준다.',
-    ending: '도입의 두 선택 중 먼저 멈출 행동을 주어가 분명한 한 문장으로.',
+    ending: '처음 비교한 두 선택 중 누가 무엇을 먼저 멈출지 한 문장.',
     personality: '표정과 다른 혼잣말, 감추느라 치른 값.',
     comparison: '통할 때와 역효과가 날 때, 멈출 기준.',
     guidance: '오늘 멈출 행동과 대신할 행동 하나씩.',
@@ -263,7 +263,7 @@ export const voices = {
   objective: {
     style: '관찰 보고서체. 예측과 반례의 지표·방향 일치. 속마음·대사·비유·명령·수사 질문·가짜 관측치 금지.',
     opening: '관찰할 행동이 늘어나는 조건과 반례를 별도 문장으로.',
-    ending: '도입의 행동명을 명시해 감소하면 기각하는 한 문장. 비교 방향 고정.',
+    ending: '처음 관찰한 행동이 줄면 가설을 기각하는 한 문장. 비교 방향 고정.',
     personality: '확인 가능한 행동의 빈도나 순서로만 비교.',
     comparison: '두 가설을 가르는 기록과 기각할 반례.',
     guidance: '일주일 기록할 지표 하나와 판단을 바꿀 조건.',
@@ -271,7 +271,7 @@ export const voices = {
   roast: {
     style: 'ROAST 10/10 친구 반말. 가상의 핑계로 남이 겪은 불편을 콕 찔러. 의인화·억지 비유·훈계·농담 해설·인격·외모·정체성·취약성 조롱 금지.',
     opening: '네 변명 한마디 → 물건에 남은 증거 → 뒤처리한 친구의 한 방.',
-    ending: '도입에서 뒤처리한 친구가 변명 속 단어를 돌려주는 한 줄 농담. 대사만.',
+    ending: '뒤처리한 친구가 처음 변명 속 단어를 돌려주는 한 줄 농담. 대사만.',
     personality: '상황극 네 줄. 자랑 → 친구의 물증 → 말 바꾸기 → 친구가 첫 자랑의 단어로 반격. 화자명·해설 생략.',
     balance: '네가 핑계를 대다 스스로 들키는 순간을 한 줄로 쏴라.',
     comparison: '장점이 통할 반례부터. 그럴싸한 자기평가를 목격자의 한마디로 깨라.',
@@ -294,7 +294,7 @@ export function narrative(summary) {
     openingScene: scene,
     ...(roast ? { balance: voice.balance + ' 소재 · ' + punchlines[sceneIndex(summary, 'excuse', punchlines.length)] } : {}),
     opening: voice.opening + ' ' + (main ?? '선택') + ' · ' + scene,
-    ending: voice.ending + ' ' + (main ?? '선택') + '. 도입 복사 금지.',
+    ending: (motives[main] ?? '선택') + ' · ' + voice.ending,
   };
 }
 
