@@ -53,6 +53,7 @@ test('renders AI chapters with evidence and keeps optional combined and private 
           personal: '[입력한 상황]에 맞춘 답변',
           quality: {
             complete: true, characters: 4532, repaired: true, issues: [], attempts: 2,
+            defaulted: 2, annual: { written: 5, total: 5, missing: [] },
             sources: { stars: true, personal: true },
             checks: [{ chapter: '2030년', reason: '누락된 항목을 작성', resolved: true }],
           },
@@ -85,6 +86,8 @@ test('renders AI chapters with evidence and keeps optional combined and private 
   await user.click(inside.getByText('이 장에 사용한 자료 보기'));
   expect(inside.getByText('달의 위치를 확인한 자료')).toBeVisible();
   expect(screen.getByText(/검토 후 보완함/)).toBeVisible();
+  expect(screen.getByText(/연도별 AI 해설 5\/5개/)).toBeVisible();
+  expect(screen.getByText(/2개 항목은 낮음으로/)).toBeVisible();
   await user.click(screen.getByText('작성 과정과 점검 기록'));
   expect(screen.getByText(/2030년 · 보완 완료/)).toBeVisible();
   expect(screen.getByText(/사주 · 별자리 · 입력한 상황 포함/)).toBeVisible();

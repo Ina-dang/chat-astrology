@@ -197,13 +197,23 @@ function termPattern(subject: Subject, extra?: Subject) {
   return pattern;
 }
 
+const signs = '甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥';
+const sounds = '갑을병정무기경신임계자축인묘진사오미신유술해';
+function readSigns(text: string) {
+  return text
+    .replace(/([가-힣]+)\(([甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥]+)\)/g, (all, korean, original: string) =>
+      korean.endsWith([...original].map(c => sounds[signs.indexOf(c)]).join('')) ? korean : all)
+    .replace(/[甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥]/g, c => sounds[signs.indexOf(c)]);
+}
+
 export function Glossed({ text, extra }: { text: string; extra?: Subject }) {
   const { subject, easy } = useReading();
   if (!easy) return <>{text}</>;
+  const readable = subject === '사주' ? readSigns(text) : text;
   const seen = new Set<string>();
   return (
     <>
-      {text.split(termPattern(subject, extra)).map((part, index) => {
+      {readable.split(termPattern(subject, extra)).map((part, index) => {
         if (index % 2 === 0) return part;
         const name = part.replace(/ +/g, ' ');
         const category = extra && !aliases[subject][name] && !terms[subject][name] ? extra : subject;

@@ -124,6 +124,9 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   const result = response.body.data;
   expect(result.quality.sources).toEqual({ personal: false, stars: includeStars });
   expect(result.quality.complete).toBe(true);
+  expect(result.quality.annual).toEqual({ total: 5, written: 5, missing: [] });
+  expect(result.quality.defaulted).toBeGreaterThan(0);
+  expect(result.overview).toMatch(/^\[낮음\]/);
   expect(result.personal).toBeUndefined();
   expect(result.evidence.personal).toBeUndefined();
   expect(result.career).toMatch(/첫 번째 길 · [\s\S]+두 번째 길 · [\s\S]+직접 비교해 보기/);
@@ -226,7 +229,8 @@ test('sends only calculated chart data and returns structured interpretation', a
 
   expect(response.statusCode).toBe(200);
   expect(response.body.data).toMatchObject({
-    ...interpretation,
+    ...Object.fromEntries(Object.entries(interpretation).map(([k, v]) =>
+      [k, k === 'limitation' ? v : '[낮음] ' + v])),
     timing: expect.stringContaining('년 · '),
     quality: { complete: true },
   });
@@ -424,7 +428,7 @@ test('does not accept a longer revision that fails the same check or retry a thi
   const input = { ...validInput, depth: 'focus', topic: 'career' };
   const res = await request(input);
   expect(res.body.data.quality).toMatchObject({ complete: false, attempts: 2, repaired: false });
-  expect(res.body.data.structureReading).toBe('기존 해설');
+  expect(res.body.data.structureReading).toBe('[낮음] 기존 해설');
   expect(mock).toHaveBeenCalledTimes(2);
   expect((await request(input)).body.usage.cached).toBe(false);
 });
@@ -442,9 +446,58 @@ test('reports failed repair without publishing the response text or guessing tok
   });
   expect(res.body.usage.inputTokens).toBeNull();
   expect(res.body.data.yearReading.match(/계산표로 살펴볼 질문/g)).toHaveLength(2);
+  expect(res.body.data.quality.annual).toEqual({ total: 5, written: 3, missing: ['2030', '2032'] });
   expect(JSON.stringify(res.body)).not.toMatch(/opaque server detail|1980년으로 변경/);
   expect(mock).toHaveBeenCalledTimes(2);
 });
+test.each([cases[20], cases[21], cases[22], cases[23]])(
+  'keeps evidence and exercises stable across four voices for $birth without a personal prompt',
+  async fixture => {
+    process.env.OPENAI_API_KEY = 'test-key';
+    const mock = vi.fn(async (_, opts) => responseFor(sampleFields(opts)));
+    vi.stubGlobal('fetch', mock);
+    const readings = [];
+    const briefs = [];
+    for (const tone of ['direct', 'warm', 'objective', 'roast']) {
+      const res = await request({ ...validInput, ...fixture, tone, depth: 'deep', year: 2027 });
+      const data = res.body.data;
+      const sent = JSON.parse(mock.mock.calls.at(-1)[1].body);
+      const schema = sent.text.format.schema;
+      expect(schema.required.filter(k => k.startsWith('year_'))).toEqual(
+        ['year_2027', 'year_2028', 'year_2029', 'year_2030', 'year_2031']);
+      expect(sent.input).not.toMatch(/"context"|"question"|"gender"|"birth"|"place"/);
+      expect(data.quality).toMatchObject({ complete: true, attempts: 1, sources: { personal: false } });
+      expect(data.yearReading).not.toContain('확인이 필요');
+      expect(data.career).toContain('각각 20분');
+      readings.push(JSON.stringify([data.evidence, data.career]));
+      briefs.push(schema.properties.verdict.description);
+    }
+    expect(new Set(briefs).size).toBe(4);
+    expect(new Set(readings).size).toBe(1);
+    expect(mock).toHaveBeenCalledTimes(4);
+  });
+
+test('repairs a misplaced year and swapped aspect, preserving valid chapters and omitting personal input', async () => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  const mock = vi.fn(async (_, opts) => {
+    const data = sampleFields(opts);
+    if (!JSON.parse(JSON.parse(opts.body).input).repair) {
+      data.year_2029 = '2028년과 비교하면 결과가 바뀝니다.';
+      data.skyAngle = '엉뚱한 천체의 위치만 설명합니다.';
+      data.overview = '[보통] 같은 기준을 지켜 봅니다.';
+    }
+    return responseFor(data);
+  });
+  vi.stubGlobal('fetch', mock);
+  const res = await request({ ...validInput, year: 2027, includeStars: true, place: seoul, depth: 'deep' });
+  const retry = JSON.parse(mock.mock.calls[1][1].body);
+  expect(retry.text.format.schema.required.sort()).toEqual(['skyAngle', 'year_2029']);
+  expect(JSON.parse(retry.input).years.map(y => y.label)).toEqual(['2029']);
+  expect(res.body.data.overview).toBe('[보통] 같은 기준을 지켜 봅니다.');
+  expect(res.body.data.quality).toMatchObject({ complete: true, attempts: 2, annual: { written: 5 } });
+  expect(res.body.data.quality.checks.every(x => x.resolved)).toBe(true);
+});
+
 test('limits uncached AI calls per server instance', async () => {
   process.env.OPENAI_API_KEY = 'test-key';
   const interpretation = {

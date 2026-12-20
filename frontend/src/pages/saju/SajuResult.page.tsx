@@ -11,7 +11,7 @@ import { MasterKey, BalanceGuide, MarkerGuide } from './SajuGuide';
 import { TimeReport, type Comparison } from './TimeReport';
 import { ReadingGuide, Glossed, Term } from '@/components/reading/ReadingGuide';
 const sajuStorageKey = 'saju.input.v1';
-const interpretationStoragePrefix = 'saju.interpretation.v39';
+const interpretationStoragePrefix = 'saju.interpretation.v41';
 
 type SajuInput = Birth;
 
@@ -100,6 +100,8 @@ interface SajuInterpretation {
     complete: boolean;
     repaired: boolean;
     characters: number;
+    defaulted?: number;
+    annual?: { total: number; written: number; missing: string[] };
     issues: string[];
     sources?: { personal: boolean; stars: boolean };
     attempts?: number;
@@ -695,6 +697,19 @@ const SajuResultPage = () => {
                         AI 본문 {interpretation.quality.characters.toLocaleString('ko-KR')}자 · 계산표와 시기
                         제목 제외 {interpretation.quality.repaired ? ' · 검토 후 보완함' : ''}
                       </p>
+                      {interpretation.quality.annual && (
+                        <p>
+                          연도별 AI 해설 {interpretation.quality.annual.written}/{interpretation.quality.annual.total}개
+                          {interpretation.quality.annual.missing.length > 0 &&
+                            ' · ' + interpretation.quality.annual.missing.join('년, ') + '년은 계산표와 질문만 제공해요.'}
+                        </p>
+                      )}
+                      <p>
+                        <Glossed text="[보통]은 여러 단서가 겹친 해석, [낮음]은 조심스럽게 볼 가설이에요." />
+                      </p>
+                      {!!interpretation.quality.defaulted && (
+                        <p>AI가 근거 수준을 표시하지 않은 {interpretation.quality.defaulted}개 항목은 낮음으로 표시했어요.</p>
+                      )}
                       {interpretation.quality.checks && (
                         <details className="ReadingEvidence">
                           <summary>작성 과정과 점검 기록</summary>

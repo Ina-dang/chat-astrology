@@ -48,6 +48,20 @@ test('the glossary resolves aliases in the selected subject and supports keyboar
   expect(screen.getByText('전문 풀이')).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('explains confidence and day stems, and restores original signs in expert mode', async () => {
+  const user = userEvent.setup();
+  render(<ReadingGuide subject="사주">
+    <Glossed text="[낮음] 일간 기토와 월지 未, 정미(丁未)" />
+  </ReadingGuide>);
+  expect(screen.getByRole('button', { name: '월지 뜻 보기' }).parentElement).toHaveTextContent(/월지 미, 정미$/);
+  expect(screen.getByRole('button', { name: '기토 뜻 보기' })).toBeVisible();
+  await user.click(screen.getByRole('button', { name: '[낮음] 뜻 보기' }));
+  expect(screen.getByText(terms.사주['[낮음]'])).toBeVisible();
+  await user.click(screen.getByLabelText('용어 풀이 닫기'));
+  await user.click(screen.getByText('전문 풀이'));
+  expect(screen.getByText(/월지 未, 정미/)).toBeVisible();
+});
+
 test('shows each real marker once and identifies the matching pillar without asserting a prediction', async () => {
   const result = calculateSaju({
     calendarType: 'solar',

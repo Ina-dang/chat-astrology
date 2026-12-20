@@ -250,7 +250,8 @@ export function review(value, fields, summary) {
       ? annualIssue(str, summary.years?.[key === 'yearReading' ? 0 : Number(key.slice(6))])
       : undefined;
     const source = str && sourceIssue(key, str, summary);
-    if (!str) issues[key] = '누락된 항목을 작성';
+    if (!str.replace(/\[\s*(?:보통|낮음)\s*\]/g, '').trim() || /^이 (?:해|시기)의 해석은 확인이 필요/.test(str))
+      issues[key] = '누락된 항목을 작성';
     else if (source) issues[key] = source;
     else if ((key !== 'personal' || !summary.context) && /\[\s*입력한\s*상황\s*\]/.test(str))
       issues[key] = '개인 상황과 그 출처 표시를 제외하고 계산 근거와 가상 사례로만 작성';
@@ -318,6 +319,32 @@ export function qualityNotices(reviewed) {
   if (keys.some((k) => !k.startsWith('time')))
     notices.push('일부 주제의 해설이나 계산 근거가 부족해요. 아래의 계산 자료와 함께 확인해 주세요.');
   return notices;
+}
+
+// Apply conservative labels only after content checks. Display metadata never earns
+// text-length credit and a missing label alone never triggers another model call.
+export function prepareDisplay(checked, summary) {
+  const clean = {};
+  let defaulted = 0;
+  for (const [key, text] of Object.entries(checked.clean)) {
+    const normalized = text.replace(/\[\s*(보통|낮음)\s*\]/g, '[$1]');
+    if (key === 'limitation' || /\[(?:보통|낮음)\]/.test(normalized)) {
+      clean[key] = normalized;
+    } else {
+      clean[key] = key === 'personal' ? normalized + ' [낮음]' : '[낮음] ' + normalized;
+      defaulted++;
+    }
+  }
+  const missing = isLong(summary.depth)
+    ? summary.years.filter((_, i) => !clean[annualKey(i)]).map(row => row.label)
+    : [];
+  return {
+    clean,
+    defaulted,
+    annual: isLong(summary.depth)
+      ? { total: summary.years.length, written: summary.years.length - missing.length, missing }
+      : undefined,
+  };
 }
 
 function annualFallback(row) {

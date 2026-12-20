@@ -10,6 +10,7 @@ import {
   isLong,
   fieldPlan,
   providerFields,
+  prepareDisplay,
 } from '../_readingPlan.js';
 import { calculateSaju } from '../_tools.js';
 import { createHash } from 'node:crypto';
@@ -237,7 +238,7 @@ export default async function handler(req, res) {
       (element) =>
         chart.elements[element] === 0 && chart.pillars.some((p) => p.hiddenElements.includes(element)),
     ),
-    month: chart.monthReading,
+    month: { basis: chart.monthReading.basis, reading: chart.monthReading.reading },
     pillars: chart.pillars.map((pillar) => ({
       label: pillar.label,
       hanja: pillar.hanja,
@@ -249,7 +250,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 39 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 41 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -400,7 +401,8 @@ export default async function handler(req, res) {
         /* Return only verified sections when recovery times out. */
       }
     }
-    const interpretation = renderReading(checked, chartSummary);
+    const display = prepareDisplay(checked, chartSummary);
+    const interpretation = renderReading(display, chartSummary);
     if (
       !['overview', 'strengths', 'balance', 'guidance', 'limitation', 'verdict', 'comparison'].every(
         (k) => interpretation[k],
@@ -412,6 +414,8 @@ export default async function handler(req, res) {
       complete,
       repaired,
       characters: checked.chars,
+      defaulted: display.defaulted,
+      annual: display.annual,
       issues: qualityNotices(checked),
       attempts,
       checks: checkHistory(initialIssues, checked.issues, chartSummary),
