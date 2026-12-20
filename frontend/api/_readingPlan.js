@@ -157,8 +157,7 @@ function foundationBrief(summary) {
         formation.includes('천간에 없음') ? '천간에 드러나지 않아 합화를 유보한 이유.' :
           '계절과 천간이 맞아 합화 검토 가능. 실제 전환은 미확정.')
     : '월지 본기만 보면 놓칠 일지의 단서와 비교.';
-  return anchor + '에서 출발. ' + (summary.facts
-    ? '명칭은 {{일간}}·{{월지}}·{{월지본기}}(글자)로 참조. ' : '') + patternBrief(summary) +
+  return anchor + '에서 출발. ' + patternBrief(summary) +
     (summary.timeKnown === false ? '. 세 기둥으로 알 수 있는 범위만.' :
       '. 강약(감당할 힘)과 격국(쓰는 방식)이 한 사건에서 어떻게 맞물리다 부담으로 바뀌는지.') +
     ' ' + condition + ' 해석이 빗나갈 행동까지. 판정 목록 생략.';
@@ -192,8 +191,10 @@ export function fieldPlan(summary) {
       const daily = summary.pillars?.[2]?.hidden?.[0]?.[1];
       const yearly = summary.pillars?.[0]?.tenGodStem;
       if (!summary.sky && summary.depth === 'deep' && daily && yearly) {
-        fields.practice = '일지 본기 ' + daily + '의 뜻에서 출발. 첫 실수 → 혼자 고치는 방식 → 시범을 본 뒤 달라지는 점과 한계. 두 문단.';
-        fields.reconcile = '년간 ' + yearly + '의 뜻에서 출발. 의견이 갈린 두 편이 다시 만나는 날. 누가 먼저 뭘 양보하고 누가 어떤 대가를 지는지, 화해가 깨질 반례까지 두 문단.';
+        fields.practice = '일지 본기 ' + daily + '의 뜻에서 출발. 첫 실수 → 혼자 원인을 찾는 과정 → 고친 흔적. 손에 잡히는 물건으로 설명.';
+        fields.practiceAfter = '같은 실수에 대한 시범을 본 다음 날. 그대로 따라 하면 놓치는 단서, 자신만의 방식이 역으로 방해가 될 때, 두 방법의 결과를 구별할 기준.';
+        fields.reconcile = '년간 ' + yearly + '의 뜻에서 출발. 의견이 갈린 두 편이 다시 만나는 날. 누가 먼저 뭘 양보하고 누가 어떤 대가를 지는지.';
+        fields.reconcileAfter = '두 편이 한 달 뒤 합의를 시험하는 장면. 양보의 값이 달라지는 계기와 합의가 깨질 반례. 앞 장면 요약 금지.';
       }
       if (summary.timeKnown === false && summary.depth === 'deep') {
         fields.unknownTime = '월간과 일지 본기 각각의 뜻 → 같은 부탁을 지인과 낯선 이가 했을 때 달라질 대답과 후속 행동 → 두 가설을 가를 관찰 기준. 시주·강약·용신·대운 추정 금지.';
@@ -281,7 +282,7 @@ export function fieldPlan(summary) {
     if (fields.lifeArc) budgets.lifeArc = summary.sky ? 330 : 430;
     if (fields.unknownTime) budgets.unknownTime = 400;
     if (!summary.sky) budgets.foundation = 540;
-    if (fields.practice) Object.assign(budgets, { practice: 410, reconcile: 410 });
+    if (fields.practice) Object.assign(budgets, { practice: 290, practiceAfter: 260, reconcile: 290, reconcileAfter: 260 });
     if (fields.careerOther) Object.assign(budgets, { career: 285, careerOther: 285 });
     summary.years?.forEach((_, i) => { budgets[annualKey(i)] = i ? 160 : 230; });
     if (summary.sky) {
@@ -339,7 +340,9 @@ export function review(value, fields, summary) {
   for (const key of Object.keys(fields)) {
     const raw =
       typeof value?.[key] === 'string' ? value[key].trim().replace(/\[\s*높음\s*\]/g, '[보통]') : '';
-    const prose = key === 'personal' ? raw : normalizeClaim(raw, summary.facts);
+    const prose = key === 'personal' ? raw : normalizeClaim(raw, summary.facts)
+      // Drop a copied notation instruction only at the start of a sentence.
+      .replace(/(^|(?<=[.!?。])\s+)(?:명칭은|이름으로는)\s+[가-힣·\s]{1,65}참조(?:하면 됩니다[.]|하되,|하세요[.])\s*/g, '$1').trim();
     if (prose !== raw) normalized++;
     const str = key === 'structureReading' ? expandMarkers(prose, summary.markerNames ?? []) :
       key === 'personal' ? raw : prose.replace(/\b(?:sky\.)?positions\b(?:의)?/gi, '별자리 목록')
@@ -490,6 +493,11 @@ function foundationProse(text, month) {
 
 export function renderReading(reviewed, summary, month) {
   const data = { ...reviewed.clean };
+  for (const name of ['practice','reconcile']) {
+    const next = name + 'After';
+    if (data[next]) data[name] = [data[name], data[next]].filter(Boolean).join('\n\n');
+    delete data[next];
+  }
   if (data.foundation) data.foundation = foundationProse(data.foundation, month);
   if (isLong(summary.depth) && !data.foundation && summary.structure?.foundation) {
     data.foundationOnly = true;

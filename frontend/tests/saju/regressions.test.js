@@ -37,6 +37,15 @@ test('distinguishes branch, hidden stem and god across chapters, particle varian
   }
 });
 
+test('keeps interpretation after leaked notation instructions and rejects unresolved internal references', () => {
+  const body = '처음 낯선 도구를 써 봅니다. ';
+  const end = '실제로는 시간을 들여 익힙니다. [보통]';
+  for (const echo of ['명칭은 을·오·오의 글자 기준으로만 참조하면 됩니다. ', '이름으로는 병화는·자수는·계수를 참조하되, '])
+    expect(check('foundation', body + echo + end).clean.foundation).toBe(body + end);
+  expect(check('practiceAfter', 'practice에 이어 판단합니다.').issues.practiceAfter).toBeTruthy();
+  expect(check('overview', '이름으로는 판단하기 어렵습니다.').clean.overview).toBeTruthy();
+});
+
 test('normalizes technical prose everywhere without rewriting user input', () => {
   for (const key of ['personality', 'career', 'overview', 'money', 'turningPoint', 'structureReading']) {
     expect(check(key, '己土는 버티는 힘으로 봅니다.').clean[key]).toContain('기토는');

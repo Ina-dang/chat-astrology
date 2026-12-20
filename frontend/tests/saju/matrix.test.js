@@ -36,6 +36,7 @@ test('covers 1440 stem × month × hour/sky × voice combinations with injected 
             expect(fields.reconcile).toContain('년간 ' + facts.년간십성);
           }
           const sample = Object.fromEntries(Object.keys(fields).map(k=>[k,k+' 선택의 이유 [보통]']));
+          if (!sky) Object.assign(sample, { practice:'처음 배우는 날', practiceAfter:'시범을 본 뒤', reconcile:'다시 만나는 날', reconcileAfter:'다음 달의 변화' });
           sample.foundation = '월지는 {{월지}}이고 월지 본기는 {{월지본기}}입니다. [보통]';
           sample.structureReading = [...markers, ...(chart.structure.relations.some(x=>x.endsWith('삼형')) ? ['삼형'] : [])].join(' ')+' 참고 [낮음]';
           if (sky) {
@@ -48,6 +49,12 @@ test('covers 1440 stem × month × hour/sky × voice combinations with injected 
           expect(checked.issues, birth + ' ' + tone).toEqual({});
           expect(result.foundation).toContain(facts.월지본기);
           expect(result.unknownTime !== undefined).toBe(timeUnknown);
+          expect(result.practiceAfter).toBeUndefined();
+          expect(result.reconcileAfter).toBeUndefined();
+          if (!sky) {
+            expect(result.practice).toContain('시범을 본 뒤');
+            expect(result.reconcile).toContain('다음 달의 변화');
+          }
           expect(new Set([...result.careerOptions.map(x=>x.title), ...result.moreCareers]).size).toBe(7);
           const stable = JSON.stringify([result.careerOptions, result.moreCareers, result.yearReading, result.timing, result.foundation]);
           baseline ??= stable;

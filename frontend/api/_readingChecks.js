@@ -70,6 +70,7 @@ const chapters = {
   foundation: '일간의 힘과 격국',
   unknownTime: '세 기둥으로 비교하기',
   practice: '처음 배우는 방식', reconcile: '의견이 갈린 뒤',
+  practiceAfter: '시범을 본 다음 날', reconcileAfter: '한 달 뒤의 합의',
   lifeArc: '시기마다 바뀌는 역할',
   careerOther: '직업 · 두 번째 분야',
   overview: '전체 흐름', strengths: '강점', balance: '약점', guidance: '생활 조언', verdict: '핵심 한마디',

@@ -68,6 +68,8 @@ function identityIssue(text, facts) {
 
 export function factIssue(key, text, summary) {
   if (key === 'personal') return;
+  if (/(?:명칭은|이름으로는)[^.!?\n]{0,75}참조|(?:practice|reconcile)(?:After)?(?:에|의|에서|\s)/.test(text))
+    return '내부 항목명과 표기 지시를 빼고 장면만 작성';
   if (/\{\{|\}\}|\p{Script=Han}/u.test(text)) return '등록되지 않은 참조나 한자 없이 쉬운 한국어로 작성';
   const { facts, structure } = summary;
   if (facts) {

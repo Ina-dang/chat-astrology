@@ -29,7 +29,8 @@ function sampleFields(options) {
   return Object.fromEntries(
     schema.required.map((k) => [
       k,
-      k +
+      ({ practice: '혼자 해 보는 날', practiceAfter: '시범을 본 다음 날',
+        reconcile: '양보하는 장면', reconcileAfter: '다시 만나 합의하는 장면' }[k] ?? k) +
         (k === 'skyAngle' || k.startsWith('skyTurn') || k === 'cross' ? ' ' + anchors(k) : '') +
         (k === 'personal' ? '[입력한 상황]' : '') +
         (k === 'structureReading' ? markers.replaceAll('·', ' ') + (lines.some(line => line.startsWith('structureReading → ') && line.includes('삼형')) ? ' 삼형 ' : ' ') : ' ') +
