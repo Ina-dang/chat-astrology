@@ -1,0 +1,88 @@
+// The engine owns all names. Keep the registry server-side, including on repair.
+const glyphs = '甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥冲沖刑合破害木火土金水';
+const readings = Object.fromEntries([...glyphs].map((c, i) =>
+  [c, '갑을병정무기경신임계자축인묘진사오미신유술해충충형합파해목화토금수'[i]]));
+const terms = {
+  比肩:'비견', 劫財:'겁재', 食神:'식신', 傷官:'상관', 正財:'정재', 偏財:'편재', 正官:'정관', 偏官:'편관',
+  正印:'정인', 偏印:'편인', 用神:'용신', 喜神:'희신', 忌神:'기신', 日干:'일간', 月支:'월지', 日柱:'일주',
+  月干:'월간', 本氣:'본기', 大運:'대운', 歲運:'세운', 通根:'통근', 透干:'투간', 格局:'격국', 三刑:'삼형',
+  身强:'신강', 身強:'신강', 身弱:'신약', 合化:'합화', 天干:'천간', 地支:'지지', 藏干:'장간', 地藏干:'지장간',
+};
+const names = new RegExp(Object.keys(terms).sort((a,b) => b.length-a.length).join('|') + '|[' + glyphs + ']+', 'g');
+export function koreanPair(pair) {
+  return readings[pair[0]] + readings[pair[1]];
+}
+export function chartProse(text) {
+  return text.replace(names, group => terms[group] ?? [...group].map(c => readings[c]).join(''));
+}
+
+export function chartFacts(chart) {
+  const facts = {};
+  for (const p of chart.pillars) {
+    const pos = p.label[0];
+    facts[pos + '주'] = p.name;
+    facts[pos + '간'] = p.stem.name + p.stem.element;
+    facts[pos + '지'] = p.branch.name + p.branch.element;
+    facts[pos + '지본기'] = p.hiddenStems[0][0] + p.hiddenElements[0];
+    facts[pos + '지십성'] = p.tenGodBranches[0];
+    facts[pos + '간십성'] = p.tenGodStem;
+  }
+  return facts;
+}
+
+function topicParticle(term, ending) {
+  const pair = ['은는','이가','을를','과와'].find(x => x.includes(ending));
+  if (!pair) return '';
+  return pair[(term.charCodeAt(term.length - 1) - 0xac00) % 28 ? 0 : 1];
+}
+
+export function normalizeClaim(text, facts) {
+  return chartProse(text.normalize('NFC')).replace(/\{\{([가-힣]+)\}\}([은는이가을를과와]?)/g,
+    (all, key, particle) => facts?.[key] ? facts[key] + topicParticle(facts[key], particle) : all);
+}
+
+const role = '(?:[년월일시]지(?:의)?(?:본기|중심글자|중심기운)|[년월일시][주간지])';
+const value = '(?:[갑을병정무기경신임계자축인묘진사오미신유술해][목화토금수]|[갑을병정무기경신임계][자축인묘진사오미신유술해])';
+const forward = new RegExp('(' + role + ')(?:이란|이|가|은|는|인|으로|:|·)?(' + value + ')', 'g');
+const reverse = new RegExp('(' + value + ')(?:이|가|을|를|은|는)(' + role + ')(?=이|입|예|로|으로|이다|인|$)', 'g');
+const denial = /^(?:이|가|은|는|도|라고|이라|로|으로)?(?:아니|아닙|아님|보지않|볼수없|잘못)/;
+
+function identityIssue(text, facts) {
+  const compact = text.replace(/[\s「」‘’“”"'()]/g, '').replace(/태어난달의(?:아래글자)?/g, '월지의')
+    .replace(/연([간주지])/g, '년$1').replace(/지(?:의)?(?:중심글자|중심기운|본기)/g,'지본기');
+  for (const pattern of [forward, reverse]) {
+    for (const m of compact.matchAll(pattern)) {
+      const [key, actual] = pattern === forward ? [m[1], m[2]] : [m[2], m[1]];
+      const rest = compact.slice(m.index + m[0].length);
+      if (denial.test(rest)) {
+        if (facts[key] === actual) return key + ' 계산값을 부정하지 않는다';
+        continue;
+      }
+      if (!facts[key]) return '시각 미상인 기둥을 생성하지 않는다';
+      if (facts[key] !== actual) return key + ' 표기는 ' + facts[key] + '만 사용하고 잘못된 전제로 쓴 해석도 고친다';
+    }
+  }
+}
+
+export function factIssue(key, text, summary) {
+  if (key === 'personal') return;
+  if (/\{\{|\}\}|\p{Script=Han}/u.test(text)) return '등록되지 않은 참조나 한자 없이 쉬운 한국어로 작성';
+  const { facts, structure } = summary;
+  if (facts) {
+    const issue = identityIssue(text, facts);
+    if (issue) return issue;
+  }
+  if (!structure) return;
+  if (structure.strength) {
+    for (const [, verdict] of text.matchAll(/(신강|신약)\s*(?:후보|입니다|이다|합니다|해요)(?!\s*(?:가|는)?\s*아)/g))
+      if (!structure.strength.includes(verdict)) return '강약 판단 일치 필요 · ' + structure.strength;
+  }
+  if (structure.formations && /합화(?:가|는|로)?\s*(?:성립합니다|됩니다|되었|확정입니다|완성됩니다)/.test(text))
+    return '합화는 검토나 유보로만 표현';
+  if (structure.synthesis?.items) {
+    for (const [, element, claim] of text.matchAll(/([목화토금수])(?:은|는|이|가)?\s*(용신|희신|기신)(?=입니다|이다| 후보)/g)) {
+      const item = structure.synthesis.items.find(i => i.element === element);
+      if (item && !item.role.includes(claim)) return '계산된 오행 역할만 사용하고 조건과 유보 유지';
+    }
+  }
+}

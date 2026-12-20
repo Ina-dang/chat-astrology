@@ -1,4 +1,5 @@
 import { skyFacts, references } from '../_readingEvidence.js';
+import { chartFacts } from '../_readingFacts.js';
 import { checkHistory } from '../_readingChecks.js';
 import {
   koreanPair,
@@ -275,6 +276,7 @@ export default async function handler(req, res) {
     ]),
   ].slice(0, 4);
   const chartSummary = {
+    facts: chartFacts(chart),
     markerNames,
     yearNames,
     yearBasis: yearNames[0] + ' 세운 · ' + (yearNames[1] ? yearNames[1] + ' 대운' : '적용할 대운 없음'),
@@ -311,7 +313,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 69.1 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 74 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -418,6 +420,7 @@ export default async function handler(req, res) {
     const initial = await generate(fields);
     if (!initial) return;
     let checked = review(initial, fields, chartSummary);
+    const normalizedFields = checked.normalized;
     const initialIssues = checked.issues;
     const fix = Object.keys(initialIssues);
     let repaired = false;
@@ -452,6 +455,7 @@ export default async function handler(req, res) {
     const complete = Object.keys(checked.issues).length === 0;
     const quality = {
       complete,
+      normalizedFields,
       firstComplete: attempts === 1 && complete,
       ...(isLong(depth) && { withinTarget: checked.chars >= 4000 && checked.chars <= 6000 }),
       repaired,
@@ -492,6 +496,7 @@ export default async function handler(req, res) {
         attempts,
         repaired,
         initialIssueCount: fix.length,
+        normalizedFields,
         firstComplete: quality.firstComplete,
         characters: quality.characters,
         withinTarget: quality.withinTarget,

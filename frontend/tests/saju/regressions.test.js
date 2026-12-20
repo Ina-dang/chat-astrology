@@ -1,0 +1,44 @@
+// @vitest-environment node
+import { expect, test } from 'vitest';
+import { calculateSaju } from '../../api/_tools.js';
+import { review } from '../../api/_readingPlan.js';
+import { chartFacts } from '../../api/_readingFacts.js';
+
+const chart = calculateSaju({ calendarType: 'solar', birth: '1988-06-19', birthTime: '14:30', timeUnknown: false });
+const summary = {
+  ...chart,
+  facts: chartFacts(chart),
+  timeKnown: true,
+  pillars: chart.pillars.map(p => ({ ...p, hidden: p.hiddenStems.map((s,i) => [s,p.tenGodBranches[i]]) })),
+};
+const check = (key, value) => review({ [key]: value }, { [key]: '' }, summary);
+
+test('distinguishes branch, hidden stem and god across chapters, particle variants and inverted claims', () => {
+  for (const key of ['foundation', 'turningPoint', 'personality', 'career', 'love', 'verdict']) {
+    for (const value of ['월지의 본기는 오화입니다.', '월지의 본기는 오화로 봅니다.', '월지의 본기는 병화입니다.',
+      '오화를 월지의 본기로 해석합니다.', '월지 본기 午火', '월지의 중심 글자는 오화입니다.',
+      '태어난 달의 중심 기운은 오화입니다.', '일간은 기토입니다.', '월지의 본기는 편재입니다.',
+      '일주가 갑자입니다.', '강약은 신강 후보입니다.', '월지는 미토입니다.']) {
+      const result = check(key, value);
+      expect(result.issues[key], value).toBeTruthy();
+      expect(result.clean[key]).toBeUndefined();
+    }
+    for (const value of ['월지의 본기는 오화가 아닙니다.', '월지는 오화이고 그 본기는 정화입니다.',
+      '월지 본기 정화', '월지의 본기는 식신입니다.', '월지의 본기가 오화는 아닙니다.']) {
+      expect(check(key, value).issues, value).toEqual({});
+    }
+  }
+});
+
+test('normalizes technical prose everywhere without rewriting user input', () => {
+  for (const key of ['personality', 'career', 'overview', 'money', 'turningPoint', 'structureReading']) {
+    expect(check(key, '己土는 버티는 힘으로 봅니다.').clean[key]).toContain('기토는');
+    expect(check(key, '比肩과 食神').clean[key]).toBe('비견과 식신');
+    expect(check(key, '모르는 文字').issues[key]).toBeTruthy();
+  }
+  const input = { personal: '[입력한 상황] 己土' };
+  expect(review(input, input, { ...summary, context: { question: '己土' } }).clean).toEqual(input);
+  expect(check('personality', '{{월지}}는 {{월지본기}}와 연결됩니다.').clean.personality)
+    .toBe('오화는 정화와 연결됩니다.');
+  expect(check('personality', '{{아무말}}').issues.personality).toBeTruthy();
+});

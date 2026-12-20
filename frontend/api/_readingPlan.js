@@ -2,16 +2,8 @@ import { clarifyStructure, conflictsWithRoots, matchingPositions, skySections, s
 import { chapterSettings, distinctSentences, narrative, repeatedPassages, trimTableDirections, yearFocus } from './_readingVariety.js';
 import { careerFields, careerScenes, trialQuestion } from './_careerScenes.js';
 
-const stems = '甲乙丙丁戊己庚辛壬癸',
-  branches = '子丑寅卯辰巳午未申酉戌亥';
-const glyphs = stems + branches + '冲沖刑';
-const readings = Object.fromEntries(
-  [...glyphs].map((c, i) => [c, '갑을병정무기경신임계자축인묘진사오미신유술해충충형'[i]]),
-);
-const glyphPattern = new RegExp('[' + glyphs + ']+', 'g');
-export function koreanPair(pair) {
-  return readings[pair[0]] + readings[pair[1]];
-}
+import { chartProse, factIssue, koreanPair, normalizeClaim } from './_readingFacts.js';
+export { koreanPair };
 const rank = (r) =>
   r.links.filter((x) => / 충$| 합$|천간합$|육합$/.test(x)).length * 2 +
   r.links.length +
@@ -155,7 +147,8 @@ function foundationBrief(summary) {
         formation.includes('천간에 없음') ? '천간에 드러나지 않아 합화를 유보한 이유.' :
           '계절과 천간이 맞아 합화 검토 가능. 실제 전환은 미확정.')
     : '월지 본기만 보면 놓칠 일지의 단서와 비교.';
-  return anchor + '에서 출발. ' + (summary.timeKnown === false
+  return anchor + '에서 출발. ' + (summary.facts
+    ? '명칭은 필요할 때만 {{일간}}·{{월지}}·{{월지본기}}로 참조. ' : '') + (summary.timeKnown === false
     ? '세 기둥의 격국 후보가 유리한 선택과 시각이 없어 미룰 판단을 구분.'
     : '강약(감당할 힘)과 격국(쓰는 방식)을 구분. 같은 힘이 도움이 되다가 부담이 되는 과정을 한 사례로 추적.') +
     ' ' + condition + ' 실제로 이 풀이가 빗나갈 행동까지. 판정·뿌리 목록 반복 금지.';
@@ -322,20 +315,23 @@ function hasChartAnchor(text, summary) {
 export function review(value, fields, summary) {
   const seen = new Set();
   const repeated = repeatedPassages();
+  let normalized = 0;
   const clean = {},
     issues = {},
     used = new Set();
   for (const key of Object.keys(fields)) {
     const raw =
       typeof value?.[key] === 'string' ? value[key].trim().replace(/\[\s*높음\s*\]/g, '[보통]') : '';
-    const str = key === 'structureReading' ? expandMarkers(raw, summary.markerNames ?? []) :
-      key === 'personal' ? raw : raw.replace(/\b(?:sky\.)?positions\b(?:의)?/gi, '별자리 목록')
+    const prose = key === 'personal' ? raw : normalizeClaim(raw, summary.facts);
+    if (prose !== raw) normalized++;
+    const str = key === 'structureReading' ? expandMarkers(prose, summary.markerNames ?? []) :
+      key === 'personal' ? raw : prose.replace(/\b(?:sky\.)?positions\b(?:의)?/gi, '별자리 목록')
         .replace(/\blinks\b(?:의)?/gi, '원국과의 관계').replace(/\s+\/\s+(?=[가-힣])/g, '\n\n');
     const slot = /^time\d+$/.test(key) ? summary.slots[Number(key.slice(4))] : null;
     const annual = /^(yearReading|annual\d+)$/.test(key)
       ? annualIssue(str, summary.years?.[key === 'yearReading' ? 0 : Number(key.slice(6))])
       : undefined;
-    const source = str && sourceIssue(key, str, summary);
+    const source = str && (factIssue(key, str, summary) ?? sourceIssue(key, str, summary));
     if (!str.replace(/\[\s*(?:보통|낮음)\s*\]/g, '').trim() || /^이 (?:해|시기)의 해석은 확인이 필요/.test(str))
       issues[key] = '누락된 항목을 작성';
     else if (source) issues[key] = source;
@@ -358,7 +354,7 @@ export function review(value, fields, summary) {
       careerScenes(summary).some((path, i) => i !== Number(key === 'careerOther') && str.includes(path.title)))
       issues[key] = '상대 분야의 직업과 섞지 말고 해당 직업 한 가지에 집중';
     else if (used.has(str)) issues[key] = '다른 항목과 겹치지 않게 구체적으로 다시 작성';
-    else if (/[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]/.test(str))
+    else if (key !== 'personal' && /[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]/.test(raw))
       issues[key] = '간지 표기는 서버에서 제공하므로 제외';
     else if (slot && timingConflict(str, slot))
       issues[key] = slot.scope + ' · 연도와 나이를 쓰지 말 것';
@@ -396,7 +392,7 @@ export function review(value, fields, summary) {
     )
       issues.structureReading = '원국의 삼형 의미와 한계를 설명';
   }
-  return { clean, issues, chars: Object.values(clean).join('').length };
+  return { clean, issues, normalized, chars: Object.values(clean).join('').length };
 }
 
 export function qualityNotices(reviewed) {
@@ -462,14 +458,6 @@ function skyParagraph(key, label, body) {
     if (prose.replace(/\[(보통|낮음)\]/g, '').trim()) return label + '\n' + prose;
   }
   return label + '\n' + body;
-}
-
-function chartProse(text) {
-  return text.replace(glyphPattern, (group, offset) => {
-    const name = [...group].map(c => readings[c]).join('');
-    // Delimit a single symbol so a particle doesn't make it look like a verb.
-    return group.length === 1 && /[은는이가와과]/.test(text[offset + 1] ?? '') ? '‘' + name + '’' : name;
-  });
 }
 
 function foundationProse(text, month) {
