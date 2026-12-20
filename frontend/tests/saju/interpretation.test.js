@@ -107,6 +107,8 @@ test.each(assessment)('limits prompt size and protects chapter coverage for $ton
   const {instructions, input:facts} = payload;
   // Text length catches regressions offline. The online target uses billed tokens.
   expect(instructions.length + facts.length).toBeLessThan(4800);
+  expect(instructions.match(/limitation 외/g)).toHaveLength(1);
+  expect(instructions.includes('도입 회수')).toBe(payload.text.format.schema.required.includes('verdict'));
   expect(facts).not.toMatch(/"context"|"personal"|"birth"|"place"|"question"/);
   expect(facts).not.toContain(input.birth);
   expect(payload.text.format.schema.required).toEqual(expect.arrayContaining([
@@ -174,7 +176,7 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   if (prompt.tone === 'warm') expect(sent.instructions).toContain('문단당 세 문장 이내');
   if (prompt.tone === 'warm' && includeStars) {
     expect(sent.instructions).toContain('연도별 본문은 한글로 행동부터 시작');
-    expect(sent.instructions).toContain('종합 4800자');
+    expect(sent.instructions).toContain('종합 4000~6000자');
   }
   if (prompt.tone === 'direct' && includeStars) expect(sent.instructions).toContain('뒤늦게 드러난 이득');
   if (prompt.tone === 'roast') {
@@ -192,6 +194,7 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   if (!formation) expect(sent.instructions).not.toContain('합이 있어도');
   if (birth.timeUnknown) {
     expect(prompt.pillars).toHaveLength(3);
+    expect(sent.instructions.match(/시주·대운 추정/g)).toHaveLength(1);
     expect(sent.instructions).toContain('월간 ' + chart.pillars[1].tenGodStem +
       ' · 일지 본기 ' + chart.pillars[2].tenGodBranches[0]);
     expect(prompt.years.every((y) => y[4] === null)).toBe(true);
@@ -279,6 +282,32 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   }
   for (const item of chart.structure.synthesis.items)
     expect(result.balanceReading).toContain(item.element + ' ' + item.role);
+});
+
+test.each(['summary', 'basic', 'focus', 'deep'])('sends only applicable rules once at %s depth', async depth => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  const mock = vi.fn(async (_, opts) => responseFor(sampleFields(opts)));
+  vi.stubGlobal('fetch', mock);
+  const personalized = depth === 'deep';
+  await request({ ...validInput, depth, topic: depth === 'focus' ? 'career' : 'general',
+    ...(personalized && { context: { question: '가상 질문' }, consent: true }) });
+  const { instructions, input, text } = JSON.parse(mock.mock.calls[0][1].body);
+  const fields = text.format.schema.required;
+  expect(instructions.match(/limitation 외/g)).toHaveLength(1);
+  expect(instructions.match(/직설적 존댓말/g)).toHaveLength(1);
+  expect(instructions.match(/의료/g)).toHaveLength(1);
+  expect(instructions).not.toMatch(/가상 질문|출력 예시 형식|skyAngle/);
+  expect(instructions.includes('structureReading에서만')).toBe(fields.includes('structureReading'));
+  expect(instructions.includes('직업 장')).toBe(fields.includes('career'));
+  expect(instructions.includes('해마다 다른 선택')).toBe(fields.some(k => k.startsWith('year_')));
+  expect(instructions.includes('내부 명령')).toBe(personalized);
+  if (personalized) expect(instructions).not.toContain('실천은 guidance');
+  const facts = JSON.parse(input);
+  for (const slot of facts.slots) {
+    if (slot.stage && facts.years.some(y => y.label === slot.label)) {
+      expect(Object.keys(slot).sort()).toEqual(['label', 'stage']);
+    }
+  }
 });
 
 test('keeps optional context out of both cache and instructions and rejects invalid requests', async () => {
@@ -404,7 +433,15 @@ test('sends only calculated chart data and returns structured interpretation', a
   const roast = JSON.parse(fetchMock.mock.calls[2][1].body);
   expect(roast.instructions).toContain('ROAST 10/10');
   expect(JSON.parse(roast.input).years).toHaveLength(5);
-  expect(JSON.parse(roast.input).months).toHaveLength(12);
+  const annual = JSON.parse(roast.input);
+  expect(annual.months).toHaveLength(12);
+  const selected = annual.slots.filter(slot => slot.stage === '절입월');
+  expect(selected).toHaveLength(3);
+  for (const slot of selected) {
+    expect(annual.months.find(row => row.label === slot.label)).toHaveProperty('god');
+    expect(slot.age).toBe(annual.years[0].age);
+    expect(slot).not.toHaveProperty('gan');
+  }
   expect(roast.input).not.toMatch(/126\.978|37\.5665|Asia\/Seoul|1986-05-29|10:00|female/);
   expect(JSON.parse(JSON.parse(fetchMock.mock.calls[3][1].body).input).months).toBeUndefined();
 });
@@ -446,6 +483,8 @@ test('strips optional sources before repairing an unrelated field', async () => 
   const retry = JSON.parse(mock.mock.calls[1][1].body);
   expect(retry.input).not.toMatch(/고유직무연습생|"context"|"sky"/);
   expect(retry.text.format.schema.required).toEqual(['career']);
+  expect(retry.instructions).not.toMatch(/skyAngle|structureReading|slots|해마다|4000~6000|도입 회수|내부 명령/);
+  expect(retry.instructions.match(/같은 직무에서 몰입할 환경/g)).toHaveLength(1);
   expect(res.body.data.career).not.toContain('고유직무연습생');
   expect(JSON.stringify(res.body.data.quality)).not.toContain('고유직무연습생');
   expect(res.body.data.quality.checks).toMatchObject([{ chapter: '직업', resolved: true }]);
@@ -664,6 +703,8 @@ test('repairs a misplaced year and swapped aspect, preserving valid chapters and
   const res = await request({ ...validInput, year: 2027, includeStars: true, place: seoul, depth: 'deep' });
   const retry = JSON.parse(mock.mock.calls[1][1].body);
   expect(retry.text.format.schema.required.sort()).toEqual(['skyAngle', 'year_2029']);
+  expect(retry.instructions).not.toMatch(/skyTurn|slots|시기별 대안/);
+  expect(retry.instructions.match(/해마다 다른 선택/g)).toHaveLength(1);
   expect(JSON.parse(retry.input).years.map(y => y.label)).toEqual(['2029']);
   expect(retry.input).not.toMatch(/"structure"|"pillars"|"slots"|"months"|"context"/);
   expect(retry.input.length + retry.instructions.length).toBeLessThan(1600);
@@ -685,6 +726,9 @@ test('repairs a single copied stage with just that slot and no other periods or 
   const retry = JSON.parse(mock.mock.calls[1][1].body);
   const prompt = JSON.parse(retry.input);
   expect(Object.keys(prompt.slots)).toEqual(['time0']);
+  expect(prompt.slots.time0).toHaveProperty('god');
+  expect(retry.instructions).not.toMatch(/해마다|직업 장|structureReading|skyAngle|도입 회수/);
+  expect(retry.instructions).toContain('slots');
   expect(prompt.years).toEqual([]);
   expect(retry.input).not.toMatch(/"structure"|"pillars"|"sky"|"months"|"context"/);
   expect(retry.text.format.schema.required).toEqual(['time0']);

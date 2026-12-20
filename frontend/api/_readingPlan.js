@@ -1,5 +1,6 @@
 import { clarifyStemCount, clarifyStructure, conflictsWithRoots, matchingPositions, skySections, sourceIssue, yearClaim } from './_readingChecks.js';
-import { chapterSettings, dialogueScene, distinctSentences, narrative, observation, repeatedPassages, trimTableDirections, warmParagraphs, yearFocus } from './_readingVariety.js';
+import { chapterSettings, dialogueScene, distinctSentences, hasPractice, isPlainDeep, narrative, observation,
+  repeatedPassages, trimTableDirections, warmParagraphs, yearFocus } from './_readingVariety.js';
 import { careerFields, careerScenes, trialQuestion } from './_careerScenes.js';
 import { exploreCareers } from './_careerExploration.js';
 
@@ -108,8 +109,7 @@ export function providerFields(requested, summary, issues) {
 }
 
 function hasExchange(summary) {
-  return summary.tone === 'roast' && summary.topic === 'general' &&
-    summary.depth === 'deep' && !summary.context;
+  return summary.tone === 'roast' && isPlainDeep(summary);
 }
 function matchingYear(summary, slot) {
   if (!isLong(summary.depth)) return -1;
@@ -176,16 +176,16 @@ function foundationBrief(summary) {
         formation.includes('천간에 없음') ? '천간에 드러나지 않아 합화를 유보한 이유.' :
           '계절과 천간이 맞아 합화 검토 가능. 실제 전환은 미확정.')
     : '월지 본기만 보면 놓칠 일지의 단서와 비교.';
-  if (summary.depth === 'deep' && summary.topic === 'general' && !summary.context && summary.structure?.roots) {
+  if (isPlainDeep(summary) && summary.structure?.roots) {
     const s = summary.structure;
     const season = s.seasonSupport ? '계절의 도움' : '계절의 직접 도움 부족';
     const rooted = summary.pillars?.filter(p => s.roots.includes(p.label)) ?? [];
     const roots = !s.roots.length ? '뿌리 없음' :
       !master || !rooted.length || rooted.some(p => !p.hiddenElements) ? '뿌리 있음' :
         rooted.some(p => p.hiddenElements[0] === master.element) ? '본기에 뿌리' : '지장간 안쪽에만 뿌리';
-    const strength = summary.timeKnown === false ? '세 기둥만. 시주·강약 확정 금지.'
+    const strength = summary.timeKnown === false ? '세 기둥의 한계.'
       : '강약(감당할 힘)과 격국(쓰는 방식)을 구분.';
-    return anchor + '. ' + season + ' · ' + roots + '. 계절과 뿌리 중 무엇이 더 버팀목인지 쉽게 비교. ' +
+    return anchor + '. ' + season + ' · ' + roots + '. 둘 중 더 큰 버팀목을 설명. ' +
       strength + ' ' + patternBrief(summary) + '. ' + condition;
   }
   return anchor + '에서 출발. ' + patternBrief(summary) +
@@ -212,29 +212,32 @@ function foundationCase(summary) {
   const god = summary.pillars?.[1]?.hidden?.[0]?.[1];
   if (!tradeoffs[god]) return;
   return god + ' · ' + tradeoffs[god] +
-    '. 같은 행동이 유리하다 부담되는 과정과 성향 대신 환경으로 설명할 반례. 앞 문단 요약 금지.';
+    '. 이득이 부담으로 바뀌는 과정과 환경 탓인 반례.';
 }
 
 export function fieldPlan(summary) {
   const voice = narrative(summary);
+  const deep = summary.topic === 'general' && summary.depth === 'deep';
+  const plain = isPlainDeep(summary);
+  const exchange = hasExchange(summary);
   const fields = {
     overview: voice.opening,
     strengths: '남들이 놓친 단서 → 알아챈 행동 → 상대의 다음 선택',
     balance: voice.balance ?? '좋은 의도가 역효과를 내는 순간과 미리 알아챌 신호',
     comparison: voice.comparison,
     guidance: summary.context
-      ? '개인 일정과 의사결정 순서는 personal에서만 제시한다. 여기서는 누구나 할 수 있는 관찰 질문과 확인 방법만 쓴다.'
+      ? '개인 일정·결정 순서는 personal에만. 여기서는 공통 관찰 질문과 확인 방법만.'
       : voice.guidance,
     verdict: voice.ending,
-    limitation: '전통 해석의 검증 한계와 누락된 정보의 영향',
+    limitation: '전통 해석의 한계와 누락 정보의 영향',
   };
   const probe = observation(summary);
   if (probe) {
     // Send causes only. The measured behavior and its direction are rendered once.
-    fields.overview = probe.causes + '. 두 원인이 작용하는 과정과 둘을 구별할 비교 방법만. 명리 용어 생략.';
+    fields.overview = probe.causes + '. 두 원리와 구별법만. 명리 용어 생략.';
     delete fields.verdict;
   }
-  if (hasExchange(summary)) {
+  if (exchange) {
     fields.overview = voice.openingScene + '. 네 변명을 직접 인용 → 그 말을 뒤집는 네 행동 → 친구가 떠안은 일. 시간은 말로 표현.';
     fields.balance = '네가 정한 규칙에 네가 먼저 걸린 순간. 당황한 행동으로 끝.';
     // The punchline belongs to the same authored scene. Do not regenerate
@@ -253,7 +256,7 @@ export function fieldPlan(summary) {
   if (isLong(summary.depth)) {
     if (summary.topic === 'general') {
       fields.personality = voice.personality;
-      if (hasExchange(summary)) {
+      if (exchange) {
         const scene = dialogueScene(summary);
         const basis = scene.motive ? '월지 본기 ' + scene.god + '(' + scene.motive + ') 명시. ' : '';
         fields.personality = '상황극 뒤 해석만. ' + basis + '‘' + scene.anchor + '’에서 네 의도 → 상대가 치른 값(' +
@@ -261,21 +264,21 @@ export function fieldPlan(summary) {
       }
       const daily = summary.pillars?.[2]?.hidden?.[0]?.[1];
       const yearly = summary.pillars?.[0]?.tenGodStem;
-      if (!summary.sky && summary.depth === 'deep' && daily && yearly) {
-        fields.practice = '일지 본기 ' + daily + '의 뜻에서 출발. 첫 실수 → 혼자 원인을 찾는 과정 → 고친 흔적. 손에 잡히는 물건으로 설명.';
-        fields.practiceAfter = '같은 실수에 대한 시범을 본 다음 날. 그대로 따라 하면 놓치는 단서, 자신만의 방식이 역으로 방해가 될 때, 두 방법의 결과를 구별할 기준.';
-        fields.reconcile = '년간 ' + yearly + '의 뜻에서 출발. 의견이 갈린 두 편이 다시 만나는 날. 누가 먼저 뭘 양보하고 누가 어떤 대가를 지는지.';
-        fields.reconcileAfter = '두 편이 한 달 뒤 합의를 시험하는 장면. 양보의 값이 달라지는 계기와 합의가 깨질 반례. 앞 장면 요약 금지.';
+      if (hasPractice(summary)) {
+        fields.practice = '일지 본기 ' + daily + '의 뜻 → 첫 실수 → 혼자 원인을 찾는 과정 → 고친 물건의 흔적.';
+        fields.practiceAfter = '시범을 본 다음 날. 모방할 때 놓친 단서, 자기 방식이 방해될 때, 두 결과를 가를 기준.';
+        fields.reconcile = '년간 ' + yearly + '의 뜻 → 갈등 후 재회. 누가 먼저 뭘 양보하고 누가 대가를 치르는지.';
+        fields.reconcileAfter = '한 달 뒤 양보의 값이 달라지는 계기와 합의가 깨질 반례.';
       }
       if (summary.timeKnown === false && summary.depth === 'deep') {
         const monthStem = summary.pillars?.[1]?.tenGodStem;
         const pair = monthStem && daily ? '월간 ' + monthStem + ' · 일지 본기 ' + daily : '월간과 일지 본기';
-        fields.unknownTime = pair + ' 각각의 뜻 → 같은 부탁을 지인과 낯선 이가 했을 때 달라질 대답과 후속 행동 → 두 가설을 가를 관찰 기준. 시주·강약·용신·대운 추정 금지.';
+        fields.unknownTime = pair + ' 각각의 뜻 → 같은 부탁에 지인과 낯선 이에게 달리 할 대답과 후속 행동 → 구별 기준.';
       }
       const arc = arcStages(summary);
       if (arc.length) {
         fields.lifeArc = arc.map(row => row.stage + ' ' + row.god).join(' → ') +
-          '. 같은 재능을 배우고 쓰고 넘기는 세 장면. 십성이 바꾼 역할과 옛 방식의 한계. 숫자·조언 생략.';
+          '. 같은 재능의 습득·활용·전수 세 장면. 십성에 따른 역할 변화와 옛 방식의 한계. 조언 생략.';
       }
       const month = summary.pillars?.[1];
       const inner = month?.hidden?.[0]?.[1];
@@ -284,7 +287,7 @@ export function fieldPlan(summary) {
           (inner === month.tenGodStem
             ? '같은 단서의 내적 기준과 겉행동을 구분. 확신 과장 금지.'
             : '둘의 갈등이나 보완.') +
-          ' 조건 하나만 바꾼 전후의 선택·이득·비용과 환경만으로 설명되는 반례.';
+          ' 조건 하나를 바꾼 전후 선택·득실과 환경만으로 설명할 반례.';
       }
       Object.assign(fields, careerFields(summary));
       fields.career ??= '직업을 단정하지 말고 어떤 작업이 잘 맞을지 예시로 설명한다.';
@@ -301,7 +304,7 @@ export function fieldPlan(summary) {
       fields.experiment = '선택한 주제에 관한 4주간의 실천과 중단·수정할 기준을 주별로 제안';
     }
     fields.foundation = foundationBrief(summary);
-    if (summary.topic === 'general' && summary.depth === 'deep' && !summary.context && summary.structure?.roots) {
+    if (plain && summary.structure?.roots) {
       const example = foundationCase(summary);
       if (example) fields.foundationCase = example;
     }
@@ -317,13 +320,12 @@ export function fieldPlan(summary) {
       const { scene, secondary } = yearFocus(row);
       const focus = row.age < 19 ? '학교·가족·친구 관계에서만 ' + scene :
         row.age >= 65 ? '일상·취미·경험 나눔에서 ' + scene : scene;
-      const packed = summary.depth === 'deep' && summary.topic === 'general' && !summary.context;
       fields[annualKey(i)] =
-        (packed ? '' : row.god + ' · ') + focus + (secondary && row.branchGod !== row.god ? ' ↔ ' + secondary : '');
+        (plain ? '' : row.god + ' · ') + focus + (secondary && row.branchGod !== row.god ? ' ↔ ' + secondary : '');
     });
   }
   for (const [key, setting] of Object.entries(chapterSettings(summary))) {
-    if (key === 'personality' && hasExchange(summary)) continue;
+    if (key === 'personality' && exchange) continue;
     if (fields[key] && !(key === 'guidance' && summary.context)) fields[key] += ' / ' + setting;
   }
   if (summary.sky) {
@@ -334,7 +336,7 @@ export function fieldPlan(summary) {
       : '계산된 원국의 중심 기운';
     const placements = summary.sky.positions.slice(0, 2).join(', ');
     fields.cross = '첫 문장에 「' + anchor + '」와 「' + placements +
-      '」를 그대로 쓴다. 한 행동을 두 관점에서 읽고 공통점·차이·관찰 기준을 짚는다.';
+      '」 그대로. 같은 행동에 대한 두 해석의 공통점·차이·관찰 기준.';
     if (isLong(summary.depth)) {
       for (const [key, label] of Object.entries(skySections(summary.sky))) {
         fields[key] = key === 'skyNode'
@@ -372,21 +374,21 @@ export function fieldPlan(summary) {
       for (const key of Object.keys(skySections(summary.sky))) budgets[key] = 110;
     }
     if (summary.context) budgets.personal = 440;
-    const directSky = summary.sky && summary.depth === 'deep' && summary.topic === 'general' && summary.tone === 'direct' && !summary.context;
+    const directSky = summary.sky && plain && summary.tone === 'direct';
     if (directSky) {
-      fields.overview += ' 바로 보인 손해와 뒤늦게 드러난 이득을 나눠 설명.';
+      fields.overview += ' 즉시 본 손해와 뒤늦게 드러난 이득을 대조.';
       if (fields.lifeArc) fields.lifeArc += ' 각 시기마다 실제 동작과 그 결과를 한 쌍씩.';
       if (fields.turningPoint) {
         fields.turningPoint += ' 전후 각각 세 문장. 같은 사람이 다르게 대응한 이유까지.';
       }
       fields.money += ' 거래 전후 네 문장.';
-    } else if (summary.sky && summary.depth === 'deep' && summary.topic === 'general' && summary.context && ['direct','roast'].includes(summary.tone)) {
-      if (!fields.foundationCase) fields.foundation += ' 반대 선택의 계기까지.';
+    } else if (summary.sky && deep && summary.context && ['direct','roast'].includes(summary.tone)) {
+      fields.foundation += ' 반대 선택의 계기까지.';
       if (fields.turningPoint) fields.turningPoint += ' 전후 각각 세 문장.';
       fields.money += ' 거래 전후 네 문장.';
     }
     if (summary.tone === 'roast' && summary.topic === 'general') {
-      if (hasExchange(summary) && fields.turningPoint) {
+      if (exchange && fields.turningPoint) {
         fields.turningPoint += ' 전후 두 문단, 각각 세 문장. 어느 단서가 왜 선택을 바꿨는지.';
         fields.foundation += ' 근거가 강해지는 조건과 약해지는 조건을 다른 사례로 풀어.';
       }
@@ -397,8 +399,7 @@ export function fieldPlan(summary) {
     // Reserve room for causal explanations. Scale only active chapters to fit
     // the same envelope even when the hour, stars or a career path are absent.
     const keys = Object.keys(fields);
-    const deep = summary.depth === 'deep' && summary.topic === 'general';
-    if (hasExchange(summary)) budgets.personality = 280;
+    if (exchange) budgets.personality = 280;
     const flexible = keys.filter(k => !budgets[k]);
     const target = !deep ? 5500 : summary.context ? 5900 :
       ({roast:5250, direct:directSky ? 5900 : 5650, warm:5500}[summary.tone] ?? 5900);
@@ -645,7 +646,7 @@ function observationBody(text, probe) {
 }
 
 export function formatOpening(data, summary) {
-  if (summary.context || summary.topic !== 'general' || summary.depth !== 'deep') return;
+  if (!isPlainDeep(summary)) return;
   const probe = observation(summary);
   if (probe && data.overview) {
     const text = observationBody(data.overview, probe);
@@ -692,7 +693,7 @@ export function formatOpening(data, summary) {
 
 export function renderReading(reviewed, summary, month) {
   const data = { ...reviewed.clean };
-  if (summary.tone === 'warm' && summary.depth === 'deep' && summary.topic === 'general' && !summary.context) {
+  if (summary.tone === 'warm' && isPlainDeep(summary)) {
     // Timelines and career cards use blank lines as structural delimiters.
     for (const key of ['overview','strengths','balance','personality','comparison','guidance','love','money',
       'foundation','foundationCase','turningPoint','structureReading','balanceReading','lifeArc','unknownTime']) {

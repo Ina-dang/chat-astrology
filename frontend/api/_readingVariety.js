@@ -186,8 +186,17 @@ const observations = {
   정인: ['설명을 들은 직후 혼자 다시 해 보면', '절차를 되짚는 횟수', '혼자 재현하며 빠진 단서를 찾는 과정과 설명의 모호함'],
 };
 
+export function isPlainDeep(summary) {
+  return summary.topic === 'general' && summary.depth === 'deep' && !summary.context;
+}
+
+export function hasPractice(summary) {
+  return summary.topic === 'general' && !summary.sky && summary.depth === 'deep' &&
+    !!summary.pillars?.[2]?.hidden?.[0]?.[1] && !!summary.pillars?.[0]?.tenGodStem;
+}
+
 export function observation(summary) {
-  if (summary.tone !== 'objective' || summary.topic !== 'general' || summary.depth !== 'deep' || summary.context) return;
+  if (summary.tone !== 'objective' || !isPlainDeep(summary)) return;
   const god = summary.pillars?.[1]?.hidden?.[0]?.[1];
   if (!observations[god]) return;
   const [condition, metric, causes] = observations[god];
@@ -234,8 +243,9 @@ const punchlines = [
   '변명을 접수했다가 증거 때문에 바로 반려하는 장면',
 ];
 
-const voices = {
+export const voices = {
   direct: {
+    style: '직설적 존댓말. 대가부터 짧게, 추상어는 동작으로.',
     opening: '놓친 기회부터 밝히고 대신 한 행동과 이유를 보여준다.',
     ending: '도입의 두 선택 중 먼저 멈출 행동을 주어가 분명한 한 문장으로.',
     personality: '표정과 다른 혼잣말, 감추느라 치른 값.',
@@ -243,6 +253,7 @@ const voices = {
     guidance: '오늘 멈출 행동과 대신할 행동 하나씩.',
   },
   warm: {
+    style: '다정한 존댓말. 망설인 마음을 짚고 작은 행동을 묻는다. 공감은 한 번만, 문단당 세 문장 이내.',
     opening: '망설인 부탁을 짧은 대사로 꺼내고 그 말이 어려운 이유를 헤아린다.',
     ending: '친구가 옆자리에서 건네는 질문 한마디를 인용.',
     personality: '괜찮다며 삼킨 말 한마디를 인용하고 마음을 살피는 질문.',
@@ -250,6 +261,7 @@ const voices = {
     guidance: '부담 적은 첫걸음을 함께 해 보자고 제안.',
   },
   objective: {
+    style: '관찰 보고서체. 예측과 반례의 지표·방향 일치. 속마음·대사·비유·명령·수사 질문·가짜 관측치 금지.',
     opening: '관찰할 행동이 늘어나는 조건과 반례를 별도 문장으로.',
     ending: '도입의 행동명을 명시해 감소하면 기각하는 한 문장. 비교 방향 고정.',
     personality: '확인 가능한 행동의 빈도나 순서로만 비교.',
@@ -257,6 +269,7 @@ const voices = {
     guidance: '일주일 기록할 지표 하나와 판단을 바꿀 조건.',
   },
   roast: {
+    style: 'ROAST 10/10 친구 반말. 가상의 핑계로 남이 겪은 불편을 콕 찔러. 의인화·억지 비유·훈계·농담 해설·인격·외모·정체성·취약성 조롱 금지.',
     opening: '네 변명 한마디 → 물건에 남은 증거 → 뒤처리한 친구의 한 방.',
     ending: '도입에서 뒤처리한 친구가 변명 속 단어를 돌려주는 한 줄 농담. 대사만.',
     personality: '상황극 네 줄. 자랑 → 친구의 물증 → 말 바꾸기 → 친구가 첫 자랑의 단어로 반격. 화자명·해설 생략.',
@@ -351,7 +364,7 @@ export function chapterSettings(summary) {
   if (summary.topic !== 'general') return {};
   const main = summary.pillars?.[1]?.hidden?.[0]?.[1];
   const settings = {
-    ...(!summary.sky && summary.depth === 'deep' && summary.pillars?.[2]?.hidden?.[0]?.[1] && summary.pillars?.[0]?.tenGodStem && {
+    ...(hasPractice(summary) && {
       practice: ['악보 읽기', '종이 모형 조립', '수채화 물 조절', '매듭 묶기'],
       reconcile: ['동네 모임의 소음 규칙', '합주실 정리 순서', '독서회 발언 시간', '공용 화단의 물 주기'],
     }),
