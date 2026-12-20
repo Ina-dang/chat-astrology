@@ -313,7 +313,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 91.3 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 93 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -353,7 +353,7 @@ export default async function handler(req, res) {
           ? ' 직업은 같은 직무에서 몰입할 환경 ↔ 지칠 조건을 실제 작업 순서와 결정 한 장면으로 보여준다. 제목·조건 문구 복사, 채용 예측·실습 금지.'
           : '') +
         (prompt.sky
-          ? ' 별자리는 cross·sky에서만. skyAngle·skyTurn은 제목·천체명·각도명·날짜 없이 생활 장면만. 변동 위치 제외.'
+          ? ' 별자리는 cross·sky에서만. 변동 위치 제외. skyAngle·skyTurn은 기호·천체명·날짜 없이 행동과 결과를 두 문장으로.'
           : '') +
         (long && (!repair || Object.keys(requested).some(k => k.startsWith('year_')))
           ? ' 용어는 처음에만 쉽게 푼다. year_는 같은 label만. 천간 ↔ 지지. 연도·간지·제목 없이 해마다 다른 선택·포기한 대안·결과를 세 문장으로.'
@@ -502,6 +502,13 @@ export default async function handler(req, res) {
         attempts,
         repaired,
         initialIssueCount: fix.length,
+        // Only structural keys and counts, never generated text or chart data.
+        initialIssueFields: fix,
+        initialInputTokens: calls[0].usage?.input_tokens ?? null,
+        initialOutputTokens: calls[0].usage?.output_tokens ?? null,
+        repairTokens: payload.usage.repair && calls.length === 2 &&
+          Number.isInteger(payload.usage.repair.inputTokens) && Number.isInteger(payload.usage.repair.outputTokens)
+          ? payload.usage.repair.inputTokens + payload.usage.repair.outputTokens : attempts > 1 ? null : 0,
         normalizedFields,
         firstComplete: quality.firstComplete,
         characters: quality.characters,

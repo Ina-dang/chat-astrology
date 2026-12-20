@@ -137,6 +137,20 @@ function annualIssue(text, row) {
       return '해당 세운과 각 기둥의 관계를 그해 links에서만 확인하고 추측한 합충을 제외';
   }
 }
+// The precise transit, direction and date stay in skySections. Give the writer
+// two distinct motivations, so it needn't reconstruct the calculated heading.
+const skyRoles = {
+  태양: '자기 목표', 달: '안도감', 수성: '말과 생각', 금성: '호감', 화성: '추진력',
+  목성: '기회 확대', 토성: '책임과 한계', 천왕성: '예상 밖 변화', 해왕성: '상상과 기대',
+  명왕성: '주도권 변화', 상승점: '첫인상', 중천: '사회적 역할', 북교점: '새로 배울 태도',
+};
+const dynamics = { 사각:'마찰', 대립:'양쪽의 줄다리기', 합:'겹침', 삼각:'자연스러운 협력', 육각:'시도하면 열릴 가능성' };
+export function aspectScene(label) {
+  const [a,b,kind] = label.split(' · ').at(-1).split(/·| → | /);
+  if (!skyRoles[a] || !skyRoles[b] || !dynamics[kind]) throw Error('UNKNOWN_ASPECT');
+  return (a === b ? '예전과 지금의 ' + skyRoles[a] : skyRoles[a] + ' → ' + skyRoles[b]) + ' · ' + dynamics[kind];
+}
+
 function patternBrief(summary) {
   const pattern = summary.structure?.pattern ?? '';
   if (pattern.includes('월지 충')) return '월지 충 때문에 격국 후보의 성립을 유보하는 이유';
@@ -258,12 +272,11 @@ export function fieldPlan(summary) {
       '」를 그대로 쓴다. 한 행동을 두 관점에서 읽고 공통점·차이·관찰 기준을 짚는다.';
     if (isLong(summary.depth)) {
       for (const [key, label] of Object.entries(skySections(summary.sky))) {
-        const aspect = label.split(' · ').at(-1);
         fields[key] = key === 'skyNode'
           ? label + '에서 배움이나 관계의 과제 하나.'
-          : '「' + aspect + '」의 의미만 두 문장. ' + (key === 'skyAngle'
-            ? '두 힘이 맞물리는 장면과 반례.'
-            : key.endsWith('0') ? '기준 연도 세운과 공통점.' : '세운과 해석이 갈리는 조건.');
+          : aspectScene(label) + '. ' + (key === 'skyAngle'
+            ? '행동과 반례.'
+            : key.endsWith('0') ? '세운과 닮은 선택.' : '세운과 다른 선택이 나오는 조건.');
       }
     }
   }

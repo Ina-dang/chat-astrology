@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
 import { calculateSaju } from '../../api/_tools.js';
-import { review } from '../../api/_readingPlan.js';
+import { aspectScene, review } from '../../api/_readingPlan.js';
 import { chartFacts } from '../../api/_readingFacts.js';
 
 const chart = calculateSaju({ calendarType: 'solar', birth: '1988-06-19', birthTime: '14:30', timeUnknown: false });
@@ -12,6 +12,13 @@ const summary = {
   pillars: chart.pillars.map(p => ({ ...p, hidden: p.hiddenStems.map((s,i) => [s,p.tenGodBranches[i]]) })),
 };
 const check = (key, value) => review({ [key]: value }, { [key]: '' }, summary);
+
+test('turns a calculated sky label into motivations, preserving direction and relation without leaking dates', () => {
+  expect(aspectScene('2027-03-19 · 토성 → 상승점 사각')).toBe('책임과 한계 → 첫인상 · 마찰');
+  expect(aspectScene('상승점·태양 대립')).toBe('첫인상 → 자기 목표 · 양쪽의 줄다리기');
+  expect(aspectScene('북교점 → 북교점 합')).toContain('예전과 지금');
+  expect(() => aspectScene('태양·달 미등록')).toThrow('UNKNOWN_ASPECT');
+});
 
 test('blocks invented markers, inverted negations and unsupported cycles outside the annual chapter', () => {
   const s = { ...summary, markerNames: ['도화살'], years: [{ label: '2027', gan: '丁未', cycle: '壬戌 대운' }] };

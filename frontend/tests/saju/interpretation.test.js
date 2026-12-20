@@ -2,7 +2,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import handler from '../../api/saju/interpretation.js';
 import { calculateSaju } from '../../api/_tools.js';
-import { annualBasis } from '../../api/_readingPlan.js';
+import { annualBasis, aspectScene } from '../../api/_readingPlan.js';
 import { skyFacts } from '../../api/_readingEvidence.js';
 import { careerScenes } from '../../api/_careerScenes.js';
 
@@ -31,7 +31,7 @@ function sampleFields(options) {
       k,
       ({ practice: '혼자 해 보는 날', practiceAfter: '시범을 본 다음 날',
         reconcile: '양보하는 장면', reconcileAfter: '다시 만나 합의하는 장면' }[k] ?? k) +
-        (k === 'skyAngle' || k.startsWith('skyTurn') || k === 'cross' ? ' ' + anchors(k) : '') +
+        (k === 'cross' ? ' ' + anchors(k) : '') +
         (k === 'personal' ? '[입력한 상황]' : '') +
         (k === 'structureReading' ? markers.replaceAll('·', ' ') + (lines.some(line => line.startsWith('structureReading → ') && line.includes('삼형')) ? ' 삼형 ' : ' ') : ' ') +
         '검토할 수 있는 사례입니다. '.repeat(k.startsWith('time') ? 6 : 20),
@@ -152,9 +152,11 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
     expect(Object.keys(prompt.sky).sort()).toEqual(['changed', 'range']);
     expect(sent.instructions).not.toMatch(/\d{4}-\d\d-/);
     for (const position of sky.positions.slice(0, 2)) expect(sent.instructions).toContain(position);
-    if (sky.angles.length) expect(sent.instructions).toContain('skyAngle → 「' + sky.angles[0] + '」');
-    sky.turns.slice(0, 2).forEach((turn, i) =>
-      expect(sent.instructions).toContain('skyTurn' + i + ' → 「' + turn.split(' · ').at(-1) + '」'));
+    if (sky.angles.length) expect(sent.instructions).toContain('skyAngle → ' + aspectScene(sky.angles[0]));
+    sky.turns.slice(0, 2).forEach((turn, i) => {
+      expect(sent.instructions).toContain('skyTurn' + i + ' → ' + aspectScene(turn));
+      expect(sent.instructions).not.toContain(turn.split(' · ').at(-1));
+    });
   }
   expect(result.evidence.foundation).toEqual([...chart.structure.foundation, ...chart.structure.formations]);
   expect(result.evidence.foundation.join(' ')).toContain('투간');
