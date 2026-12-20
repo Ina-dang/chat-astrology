@@ -105,6 +105,10 @@ export function references(summary) {
       ...years.map((row) => [annualBasis(row), ...row.links, row.cycle?.trim()].filter(Boolean).join(' · ')),
     ],
     personality: [core, s.strength],
+    turningPoint: [
+      '월지 본기 · 태어난 달의 아래 글자에 담긴 중심 단서 · ' + pillars[1].hidden[0][1],
+      '월간 · 태어난 달의 위 글자에서 읽는 단서 · ' + pillars[1].tenGodStem,
+    ],
     career: [
       ...careerScenes(summary).map((p) => p.basis + ' ' + p.god + '에서 떠올린 ' + p.domain + ' · ' + p.task),
       '각 상징에서 두 분야와 여섯 가지 직업을 떠올렸어요. 명식에 따라 먼저 보이는 예시가 달라져요. 적성 순위는 없어요.',

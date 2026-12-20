@@ -278,7 +278,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 44 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 48 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -321,7 +321,7 @@ export default async function handler(req, res) {
           ? ' personal에서만 사용자가 밝힌 조건과 질문에 답한다. 다른 항목에는 context가 없다고 가정하고 직종·지역·금액·계획을 인용하거나 추측하지 않는다.'
           : '') +
         (long
-          ? ' 항목별 예상 글자 수를 참고하되 반복으로 채우지 않는다. 용어를 처음 쓸 때 쉬운 말로 풀고 각 장에서 다른 사례를 든다. structureReading은 markerNames 전부와 해당하는 삼형을 담는다. year_ 뒤의 연도와 label이 같은 자료만 사용한다. 연도와 간지는 본문에 넣지 않는다.'
+          ? ' 항목별 분량은 같은 뜻을 늘이지 말고 선택의 이유와 놓치는 대안으로 채운다. 용어는 처음에만 쉽게 푼다. year_ 항목은 해당 label 자료만 쓴다. 앞은 천간의 주제, ↔ 뒤는 지지의 주제다. 연도·간지·제목은 생략하고 해마다 다른 선택과 그 결과를 두세 문장으로 쓴다.'
           : '') +
         ' 다음은 이번 원고의 필수 장면과 작성 지시다. 그대로 인용하지 말고 각 항목에 반영하라. ' +
         Object.entries(requested).map(([k, brief]) => '\n' + k + ' → ' + brief).join('');

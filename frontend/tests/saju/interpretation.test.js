@@ -125,6 +125,11 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   }
   const result = response.body.data;
   expect(result.quality.sources).toEqual({ personal: false, stars: includeStars });
+  expect(result.turningPoint).toBeTruthy();
+  expect(result.evidence.turningPoint[0]).toContain(prompt.pillars[1].hidden[0][1]);
+  expect(result.evidence.turningPoint[1]).toContain(prompt.pillars[1].tenGodStem);
+  expect(sent.instructions.match(/해마다 다른 선택/g)).toHaveLength(1);
+  expect(JSON.stringify(sent).length).toBeLessThan(20000);
   expect(result.quality.complete).toBe(true);
   expect(result.quality.annual).toEqual({ total: 5, written: 5, missing: [] });
   expect(result.quality.defaulted).toBeGreaterThan(0);

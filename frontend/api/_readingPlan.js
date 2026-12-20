@@ -145,6 +145,15 @@ export function fieldPlan(summary) {
   if (isLong(summary.depth)) {
     if (summary.topic === 'general') {
       fields.personality = voice.personality;
+      const month = summary.pillars?.[1];
+      const inner = month?.hidden?.[0]?.[1];
+      if (inner && month.tenGodStem) {
+        fields.turningPoint = '월지 본기 ' + inner + '와 월간 ' + month.tenGodStem + '. ' +
+          (inner === month.tenGodStem
+            ? '두 자리에 같은 단서가 있어도 행동이 달라질 수 있는 이유를 짚는다. 횟수를 확신의 근거로 삼지 않는다.'
+            : '두 단서가 각각 어떤 선택을 지지하는지 일상어로 풀고 둘 사이의 갈등이나 보완을 설명한다.') +
+          ' 한 장면에서 조건 하나만 바꾸기 전후의 선택과 비용을 추적한다. 명리보다 상황으로 더 잘 설명될 반례로 끝낸다.';
+      }
       Object.assign(fields, careerFields(summary));
       fields.career ??= '직업을 단정하지 말고 어떤 작업이 잘 맞을지 예시로 설명한다.';
       fields.money = '재물 · 시간을 들여 익힌 것이 어떤 과정을 거쳐 보상으로 이어지는지, 대가를 못 받는 조건과 비교한다. 실제 소득은 추정하지 않는다.';
@@ -168,9 +177,7 @@ export function fieldPlan(summary) {
       const focus = row.age < 19 ? '학교·가족·친구 관계에서만 ' + scene :
         row.age >= 65 ? '일상·취미·경험 나눔에서 ' + scene : scene;
       fields[annualKey(i)] =
-        row.label + '년만 · ' + row.god + '의 주제는 ' + focus + '. ' +
-        (secondary ? '아래 글자에서 보는 ' + secondary + '와 연결. ' : '') +
-        '이 해의 선택과 결과를 두세 문장으로. 다른 해와 비교 금지. 숫자 연도와 간지는 쓰지 않는다.';
+        row.god + ' · ' + focus + (secondary && row.branchGod !== row.god ? ' ↔ ' + secondary : '');
     });
   }
   for (const [key, setting] of Object.entries(chapterSettings(summary))) {
@@ -207,6 +214,7 @@ export function fieldPlan(summary) {
   });
   if (isLong(summary.depth)) {
     const budgets = { verdict: 60, limitation: 140, structureReading: 360, balanceReading: 220 };
+    if (fields.turningPoint) budgets.turningPoint = 410;
     if (fields.careerOther) Object.assign(budgets, { career: 210, careerOther: 210 });
     summary.years?.forEach((_, i) => { budgets[annualKey(i)] = i ? 160 : 230; });
     if (summary.sky) {
@@ -215,7 +223,7 @@ export function fieldPlan(summary) {
     }
     if (summary.context) budgets.personal = 440;
     for (const key of Object.keys(fields)) if (key.startsWith('time')) budgets[key] = 110;
-    const remaining = 5100 - Object.values(budgets).reduce((sum, n) => sum + n, 0);
+    const remaining = 5100 + (budgets.turningPoint ?? 0) - Object.values(budgets).reduce((sum, n) => sum + n, 0);
     const typical = Math.round(remaining / (Object.keys(fields).length - Object.keys(budgets).length));
     for (const k of Object.keys(fields)) fields[k] += ' · 약 ' + (budgets[k] ?? typical) + '자';
   }
@@ -291,7 +299,7 @@ export function review(value, fields, summary) {
     else if (repeated(str)) issues[key] = '다른 장을 거의 그대로 반복한 본문을 이 장 고유의 장면으로 다시 작성';
     else {
       const distinct = distinctSentences(str, seen);
-      if (!distinct) {
+      if (!distinct.replace(/\[(보통|낮음)\]/g, '').trim()) {
         issues[key] = '다른 장에 없는 구체적인 장면과 판단을 제시';
         continue;
       }

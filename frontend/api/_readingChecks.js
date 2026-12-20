@@ -30,7 +30,7 @@ const chapters = {
   careerOther: '직업 · 두 번째 분야',
   overview: '전체 흐름', strengths: '강점', balance: '약점', guidance: '생활 조언', verdict: '핵심 한마디',
   comparison: '관점과 이견', limitation: '해석의 한계', career: '직업', money: '재물', love: '관계',
-  personality: '성격', structureReading: '원국과 신살', balanceReading: '기운의 균형',
+  personality: '성격', turningPoint: '선택이 달라지는 순간', structureReading: '원국과 신살', balanceReading: '기운의 균형',
   cross: '사주와 별자리', skyNode: '북교점', skyAngle: '출생 차트의 각도', personal: '개인 질문',
   scene: '실제 장면', alternative: '다른 선택지', experiment: '한 달 실천',
 };

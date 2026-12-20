@@ -50,9 +50,10 @@ test('uses different openings and endings for four tones and varies scenes with 
 });
 test('reserves distinct settings for general chapters without changing the topic of focused readings', () => {
   for (const hanja of '甲乙丙丁戊己庚辛壬癸') {
-    const summary = { topic: 'general', depth: 'deep', slots: [], markerNames: [], dayMaster: { hanja } };
+    const summary = { topic: 'general', depth: 'deep', slots: [], markerNames: [], dayMaster: { hanja },
+      pillars: [{}, { hidden: [['갑', '비견']], tenGodStem: '편인' }, {}] };
     const settings = chapterSettings(summary);
-    expect(new Set(Object.values(settings)).size).toBe(7);
+    expect(new Set(Object.values(settings)).size).toBe(8);
     const fields = fieldPlan(summary);
     for (const [key, scene] of Object.entries(settings)) {
       expect(fields[key]).toContain(scene);
@@ -66,6 +67,15 @@ test('reserves distinct settings for general chapters without changing the topic
     expect(roast.verdict).toContain('농담');
     expect(roast.personality).toContain('상황극');
   }
+});
+test('conditions the deep chapter on both monthly signs without inventing a conflict', () => {
+  const chart = { topic: 'general', depth: 'deep', slots: [], markerNames: [],
+    pillars: [{}, { hidden: [['갑', '비견']], tenGodStem: '비견' }, {}] };
+  expect(fieldPlan(chart).turningPoint).toMatch(/같은 단서.*조건 하나.*반례/);
+  chart.pillars[1].tenGodStem = '식신';
+  expect(fieldPlan(chart).turningPoint).toMatch(/월지 본기 비견.*월간 식신.*갈등이나 보완/);
+  expect(fieldPlan({ ...chart, topic: 'career' }).turningPoint).toBeUndefined();
+  expect(fieldPlan({ ...chart, depth: 'basic' }).turningPoint).toBeUndefined();
 });
 test('distinguishes the primary hidden stem from other hidden stems', () => {
   const summary = { timeKnown: false, pillars: [{ label: '월주', hidden: [['갑', '식신'], ['병', '편재']] }] };
@@ -103,6 +113,18 @@ test('removes an identical long sentence locally but retains the rest of each ch
   expect(result.clean.career).not.toContain('오해');
   expect(result.clean.money).toBe(sample.money);
 });
+test('deduplicates quoted advice across polite endings without losing negations or changed counts', () => {
+  const phrase = '지난 일주일 동안 먼저 말을 건 횟수를 3번 기록해 보세요.';
+  const sample = {
+    overview: '“' + phrase + '” 다음 장면입니다.',
+    balance: phrase.replace('세요', '십시오') + ' 상황은 달라집니다.',
+    comparison: phrase.replace('3번', '2번'),
+    guidance: phrase.replace('해 보세요', '하지 마세요'),
+  };
+  expect(review(sample, sample, {}).clean).toEqual({ ...sample, balance: '상황은 달라집니다.' });
+  const repeated = { overview: phrase, balance: phrase + ' [낮음]' };
+  expect(review(repeated, repeated, {}).issues.balance).toBeTruthy();
+});
 test('catches a copied year with a new introduction without penalizing a shared technical term', () => {
   const check = repeatedPassages();
   const same = '주변 사람의 부탁을 거절하지 못해 원래 맡았던 일까지 늦어질 수 있습니다. 새 요청을 받으면 미뤄도 되는 일이 무엇인지 먼저 서로 묻고 가능한 시간을 다시 합의하세요.';
@@ -121,7 +143,9 @@ test('year themes are derived from the yearly stem and the main hidden branch re
       seen.add(row.god);
       expect(row.branchGod).toBeTruthy();
       expect(fields[i ? 'annual' + i : 'yearReading']).toContain(yearFocus(row).scene);
-      expect(fields[i ? 'annual' + i : 'yearReading']).toContain(yearFocus(row).secondary);
+      const brief = fields[i ? 'annual' + i : 'yearReading'];
+      if (row.god !== row.branchGod) expect(brief).toContain(yearFocus(row).secondary);
+      else expect(brief).not.toContain('↔');
     }
   }
   expect(seen.size).toBe(10);

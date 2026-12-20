@@ -44,6 +44,7 @@ test('renders AI chapters with evidence and keeps optional combined and private 
       : {
           overview: '요약문',
           verdict: '결론',
+          turningPoint: '같은 장면에서 조건이 바뀌어요.',
           strengths: '강점 본문',
           balance: '약점',
           guidance: '생활',
@@ -93,6 +94,8 @@ test('renders AI chapters with evidence and keeps optional combined and private 
   expect(screen.getByText(/2030년 · 보완 완료/)).toBeVisible();
   expect(screen.getByText(/사주 · 별자리 · 입력한 상황 포함/)).toBeVisible();
   expect(screen.getByText(/AI에 2회 요청/)).toBeVisible();
+  await user.click(screen.getByText('선택이 달라지는 순간'));
+  expect(screen.getByText('같은 장면에서 조건이 바뀌어요.')).toBeVisible();
   await user.click(screen.getByText('일과 직업'));
   expect(screen.getByText('업무 장면')).toBeVisible();
   const calls = mock.mock.calls.length;

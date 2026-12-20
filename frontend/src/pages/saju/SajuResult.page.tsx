@@ -11,7 +11,7 @@ import { MasterKey, BalanceGuide, MarkerGuide } from './SajuGuide';
 import { TimeReport, type Comparison } from './TimeReport';
 import { ReadingGuide, Glossed, Term } from '@/components/reading/ReadingGuide';
 const sajuStorageKey = 'saju.input.v1';
-const interpretationStoragePrefix = 'saju.interpretation.v44';
+const interpretationStoragePrefix = 'saju.interpretation.v48';
 
 type SajuInput = Birth;
 
@@ -108,6 +108,7 @@ interface SajuInterpretation {
     checks?: { chapter: string; reason: string; resolved: boolean }[];
   };
   personality?: string;
+  turningPoint?: string;
   career?: string;
   careerOptions?: {
     title: string;
@@ -754,6 +755,7 @@ const SajuResultPage = () => {
                     ['나에게 필요한 기운', interpretation.balanceReading, 'balanceReading'],
                     ['기준 연도부터 5년의 흐름', interpretation.yearReading, 'yearReading'],
                     ['성격과 반복되는 선택', interpretation.personality, 'personality'],
+                    ['선택이 달라지는 순간', interpretation.turningPoint, 'turningPoint'],
                     ['일과 직업', interpretation.career, 'career'],
                     ['돈과 자원 관리', interpretation.money, 'money'],
                     ['연애와 가까운 관계', interpretation.love, 'love'],
