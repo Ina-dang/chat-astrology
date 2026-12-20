@@ -64,7 +64,7 @@ function deepInstructions(s) {
     direct: '직설적 존댓말. 대가부터 짧게, 추상어는 동작으로.',
     warm: '다정한 존댓말. 망설인 마음을 짚고 작은 행동을 묻는다. 공감은 한 번만, 문단당 세 문장 이내.',
     objective: '관찰 보고서. 예측과 반례의 지표·방향 일치. 속마음·대사·비유·명령·가짜 관측치 금지.',
-    roast: 'ROAST 10/10 친구 반말. 네 말과 실제 결과의 차이로 웃겨. 억지 비유·훈계·인격·외모·정체성·취약성 조롱 금지.',
+    roast: 'ROAST 10/10 친구 반말. 네 핑계로 남이 겪은 불편을 콕 찔러. 사물 의인화·억지 비유·훈계·인격·외모·정체성·취약성 조롱 금지.',
   }[s.tone];
   return [
     '한국어 사주 종합 ' + ({roast:4500, warm:4650}[s.tone] ?? 4800) + '자(4000~6000자). 장마다 새 장면, 긴 장은 원인과 결과 두 문단. 앞 장 요약 금지.',
@@ -75,7 +75,9 @@ function deepInstructions(s) {
     '직업은 직업 장, 실천은 guidance' + (['objective','roast'].includes(s.tone) ? '만.' : ', 도입 회수는 verdict만.') +
       ' time은 slots 순서대로 숫자 없이.',
     'years 순서=연도,나이,천간십성,지지십성,대운. 해마다 다른 선택·포기한 대안·결과 세 문장. 숫자·간지 생략.',
-    '제목·항목명·지시 생략. limitation 외 대사도 끝에 [보통] 또는 약한 가설이면 [낮음] 필수.',
+    s.tone === 'roast'
+      ? '제목·지시 생략. limitation 외 모든 항목 마지막에 [보통] 또는 [낮음] 하나씩 필수. 농담·대사·약한 가설은 [낮음].'
+      : '제목·항목명·지시 생략. limitation 외 대사도 끝에 [보통] 또는 약한 가설이면 [낮음] 필수.',
   ].join(' ');
 }
 function readingInstructions(summary, repair) {
@@ -343,7 +345,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 115 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 115.2 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(

@@ -57,7 +57,11 @@ test('bundles four spoken lines and targets missing or duplicated dialogue witho
   const reply = '빠른 건 말뿐이네.';
   expect(wire.restore({friendRetort:'친구: “' + reply + '” [낮음]'}).personality)
     .toBe([...scene.lines,reply].map(line => '“' + line + '”').join('\n') + ' [낮음]');
-  for (const friendRetort of [undefined, ' ', ...scene.lines])
+  expect(wire.fields.friendRetort).not.toContain(scene.lines[0]);
+  const narrated = '“여기까지 왔는데 아깝잖아.”에 친구가 “그래, 근데 거긴 벌써 문 닫았어.” 하고 받는다. [낮음]';
+  expect(wire.restore({friendRetort:narrated}).personality.split('\n').at(-1)).toBe('“그래, 근데 거긴 벌써 문 닫았어.” [낮음]');
+  for (const friendRetort of [undefined, ' ', ...scene.lines, scene.lines.join(' ') + ' [낮음]',
+    scene.lines.slice(1).join('').replace(/[.? ]/g,''), '“...” [보통]'])
     expect(wire.restore({friendRetort}).personality).toBe('');
   expect(providerFields(fields,{...s,context:{work:'private'}}).fields).toEqual(fields);
 });

@@ -101,7 +101,15 @@ function restoreDialogue(scene, reply) {
   const labels = turns.join(' ').match(/\[(보통|낮음)\]/g) ?? [];
   const lines = turns.map(line => line.replace(/\[(보통|낮음)\]/g, '').trim()
     .replace(/^(?:나|친구)\s*[:：]\s*/, '').replace(/^["“]|["”]$/g, '').replace(/\s+/g, ' ').trim());
-  if (lines.some(line => !line) || new Set(lines).size < 4) return '';
+  // Keep only the quoted reply when the model narrates the exchange.
+  const quoted = lines[3].match(/^(?:.*?[”"](?:에|라는 말에|라고 하자)\s*)?친구가\s*[“"]([^“”"]+)[”"]\s*(?:하고|라고)\s*(?:받는다|받아친다|말한다|한다)[.!]?$/);
+  if (quoted) lines[3] = quoted[1].trim();
+  // The provider can echo all three previous turns inside its one string.
+  // Treat punctuation changes and missing spaces as the same copied dialogue.
+  const compact = text => text.replace(/[^\p{L}\p{N}]/gu, '');
+  const answer = compact(lines[3]);
+  const setup = scene.lines.map(compact);
+  if (!answer || setup.includes(answer) || setup.filter(line => answer.includes(line)).length >= 2) return '';
   const confidence = labels.includes('[낮음]') ? '[낮음]' : labels[0];
   return lines.map(line => '“' + line + '”').join('\n') + (confidence ? ' ' + confidence : '');
 }
@@ -113,8 +121,8 @@ export function providerFields(requested, summary, issues) {
   const dialogue = summary.tone === 'roast' && summary.depth === 'deep' &&
     summary.topic === 'general' && !summary.context && requested.personality;
   const situation = dialogue && dialogueScene(summary);
-  const brief = dialogue && '나/친구/나 “' + situation.lines.join('” “') +
-    '” 친구 답 한마디만. 직전 핑계에 받아쳐 / ' + situation.consequence + ' [낮음] · 약 ' + retortSize + '자';
+  const brief = dialogue && '“' + situation.lines[2] + '”에 친구 답 한마디만. ' +
+    '친구 시점(' + situation.consequence + '). 앞 대사 복사 금지. 해설 없이 반문 · 약 ' + retortSize + '자';
   const rename = (obj) => Object.fromEntries(keys.map(k => dialogue && k === 'personality'
     ? ['friendRetort', obj === requested ? brief : obj[k]]
     : [wire(k), obj[k]]));
@@ -248,9 +256,10 @@ export function fieldPlan(summary) {
     delete fields.verdict;
   }
   if (summary.topic === 'general' && summary.tone === 'roast' && summary.depth === 'deep' && !summary.context) {
-    fields.overview = '친구 눈앞에서 네 말과 손이 따로 노는 순간. 들킨 직후의 표정까지. ' +
+    fields.overview = '친구가 네 말과 다른 행동을 목격한 장면. 여기서만 쓸 소품 / ' +
       voice.openingScene;
-    fields.verdict = '도입에서 친구가 겪은 손해로 끝내는 한 줄 농담 [낮음].';
+    fields.balance = '네가 정한 규칙에 네가 먼저 걸린 순간. 당황한 행동으로 끝.';
+    fields.verdict = '도입 물건으로 친구가 건네는 한 줄 농담.';
   }
   if (summary.topic === 'career') {
     const work = careerFields(summary);
@@ -375,7 +384,15 @@ export function fieldPlan(summary) {
     }
     if (summary.context) budgets.personal = 440;
     const banter = summary.depth === 'deep' && summary.topic === 'general' && summary.tone === 'roast' && !summary.context;
-    if (summary.sky && summary.depth === 'deep' && summary.topic === 'general' && ['direct','roast'].includes(summary.tone) && !banter) {
+    const directSky = summary.sky && summary.depth === 'deep' && summary.topic === 'general' && summary.tone === 'direct' && !summary.context;
+    if (directSky) {
+      fields.overview += ' 바로 보인 손해와 뒤늦게 드러난 이득을 나눠 설명.';
+      if (fields.lifeArc) fields.lifeArc += ' 각 시기마다 실제 동작과 그 결과를 한 쌍씩.';
+      if (fields.turningPoint) {
+        fields.turningPoint += ' 전후 각각 세 문장. 같은 사람이 다르게 대응한 이유까지.';
+      }
+      fields.money += ' 거래 전후 네 문장.';
+    } else if (summary.sky && summary.depth === 'deep' && summary.topic === 'general' && summary.context && ['direct','roast'].includes(summary.tone)) {
       if (!fields.foundationCase) fields.foundation += ' 반대 선택의 계기까지.';
       if (fields.turningPoint) fields.turningPoint += ' 전후 각각 세 문장.';
       fields.money += ' 거래 전후 네 문장.';
@@ -395,7 +412,7 @@ export function fieldPlan(summary) {
     }
     const flexible = keys.filter(k => !budgets[k]);
     const target = !deep ? 5500 : summary.context ? 5900 :
-      ({roast:4700, direct:5650, warm:summary.sky ? 5200 : 5500}[summary.tone] ?? 5900);
+      ({roast:4550, direct:directSky ? 5900 : 5650, warm:summary.sky ? 5200 : 5500}[summary.tone] ?? 5900);
     const fixed = keys.reduce((sum, k) => sum + (budgets[k] ?? 0), 0);
     const typical = Math.max(150, Math.round((target - fixed) / Math.max(1, flexible.length)));
     const scale = Math.min(1, target / (fixed + flexible.length * typical));
