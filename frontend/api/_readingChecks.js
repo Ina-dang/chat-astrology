@@ -46,6 +46,25 @@ export function clarifyStructure(text, relations, markers) {
   return markers.length && !clarified.includes('[낮음]') ? clarified.replaceAll('[보통]', '[낮음]') : clarified;
 }
 
+// A claimed root must belong to a calculated branch. Don't infer a position
+// from a passing mention of a pillar earlier in the paragraph.
+export function conflictsWithRoots(text, structure) {
+  if (!structure?.roots || typeof structure.seasonSupport !== 'boolean') return false;
+  const support = /월령(?:의)?\s*(?:도움(?:은|이|을)?\s*(?:있|받)|(?:이|은)?\s*(?:직접\s*)?돕)/;
+  const noSupport = /월령(?:의)?\s*(?:도움(?:은|이|을)?\s*(?:없|받지 못)|(?:이|은)?\s*(?:직접\s*)?돕지 않)/;
+  for (const sentence of text.split(/[.!?\n]/)) {
+    const denied = noSupport.test(sentence);
+    if (structure.seasonSupport ? denied : !denied && support.test(sentence)) return true;
+    const claims = sentence.match(/(?:뿌리(?:는|가|를)?\s*(?:[연년월일시][지주](?:와|과|·|,|\s)*)+(?:의\s*지장간)?에|(?:[연년월일시][지주](?:와|과|·|,|\s)*)+에(?:도|서)?\s*(?:같은 기운의\s*)?(?:뿌리|통근))/g);
+    if (!claims || /없|않|못|아니/.test(sentence)) continue;
+    for (const claim of claims) {
+      for (const [, pos] of claim.matchAll(/([연년월일시])[지주]/g))
+        if (!structure.roots.includes(pos.replace('연', '년') + '주')) return true;
+    }
+  }
+  return false;
+}
+
 const chapters = {
   foundation: '일간의 힘과 격국',
   lifeArc: '시기마다 바뀌는 역할',

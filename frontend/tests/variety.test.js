@@ -1,9 +1,26 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
 import { calculateSaju } from '../api/_tools.js';
-import { review, fieldPlan, arcStages } from '../api/_readingPlan.js';
+import { review, fieldPlan, arcStages, prepareDisplay, renderReading } from '../api/_readingPlan.js';
 import { chapterSettings, repeatedPassages, narrative, yearFocus } from '../api/_readingVariety.js';
-import { clarifyStructure, matchingPositions, sourceIssue, yearClaim } from '../api/_readingChecks.js';
+import { clarifyStructure, conflictsWithRoots, matchingPositions, sourceIssue, yearClaim } from '../api/_readingChecks.js';
+
+test('excludes a mislocated root and unsupported seasonal help without counting or regenerating that text', () => {
+  const { structure } = calculateSaju({ calendarType: 'solar', birth: '1984-05-16', timeUnknown: true });
+  const s = { ...structure, roots: ['년주'], seasonSupport: false };
+  expect(conflictsWithRoots('월령의 도움은 있지만 투간은 없습니다.', s)).toBe(true);
+  expect(conflictsWithRoots('월령이 직접 돕지 않습니다. 년지에 뿌리가 있습니다.', s)).toBe(false);
+  expect(conflictsWithRoots('월지에는 뿌리가 없습니다.', s)).toBe(false);
+  expect(conflictsWithRoots('월령의 도움이 없습니다.', { ...s, seasonSupport: true })).toBe(true);
+  const invalid = '뿌리는 년주와 일지의 지장간에 일부 보입니다.';
+  const checked = { clean: { foundation: invalid, overview: '본문' }, issues: {}, chars: invalid.length + 2 };
+  const chart = { structure: s, depth: 'deep', years: [], slots: [] };
+  const result = renderReading(prepareDisplay(checked, chart), chart);
+  expect(checked.chars).toBe(2);
+  expect(checked.issues.foundation).toContain('계산표');
+  expect(result.foundation).not.toContain(invalid);
+  expect(result.foundation).toContain('계산 근거만 표시');
+});
 
 test('explains the seasonal decision and refuses unsupported transformations', () => {
   const { structure } = calculateSaju({ calendarType: 'solar', birth: '1984-05-16', timeUnknown: true });

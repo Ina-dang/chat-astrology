@@ -1,4 +1,4 @@
-import { clarifyStructure, matchingPositions, skySections, sourceIssue, yearClaim } from './_readingChecks.js';
+import { clarifyStructure, conflictsWithRoots, matchingPositions, skySections, sourceIssue, yearClaim } from './_readingChecks.js';
 import { chapterSettings, distinctSentences, narrative, repeatedPassages, yearFocus } from './_readingVariety.js';
 import { careerFields, careerScenes, trialQuestion } from './_careerScenes.js';
 
@@ -367,6 +367,12 @@ export function qualityNotices(reviewed) {
 // Apply conservative labels only after content checks. Display metadata never earns
 // text-length credit and a missing label alone never triggers another model call.
 export function prepareDisplay(checked, summary) {
+  // Do not spend an extra call on a fact the engine can display directly.
+  if (checked.clean.foundation && conflictsWithRoots(checked.clean.foundation, summary.structure)) {
+    checked.chars -= checked.clean.foundation.length;
+    delete checked.clean.foundation;
+    checked.issues.foundation = '월령 또는 뿌리 위치가 계산표와 달라 서버 계산 근거만 표시';
+  }
   const clean = {};
   let defaulted = 0;
   for (const [key, text] of Object.entries(checked.clean)) {
@@ -400,8 +406,10 @@ function annualFallback(row) {
 
 export function renderReading(reviewed, summary) {
   const data = { ...reviewed.clean };
-  if (isLong(summary.depth) && !data.foundation && summary.structure?.foundation)
-    data.foundation = 'AI 해석이 불완전해 계산 근거만 표시해요.\n\n' + summary.structure.foundation.join('\n');
+  if (isLong(summary.depth) && !data.foundation && summary.structure?.foundation) {
+    data.foundation = 'AI 해석을 확인할 수 없어 계산 근거만 표시해요.\n\n' +
+      summary.structure.foundation.join('\n') + '\n\n격국을 보는 두 관점\n' + summary.structure.pattern;
+  }
   if (data.structureReading)
     data.structureReading = clarifyStructure(data.structureReading, summary.structure.relations, summary.markerNames);
   if (summary.tone === 'roast' && data.personality)

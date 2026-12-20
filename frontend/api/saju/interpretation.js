@@ -285,7 +285,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 55.1 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 55.2 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -432,7 +432,7 @@ export default async function handler(req, res) {
       annual: display.annual,
       issues: qualityNotices(checked),
       attempts,
-      checks: checkHistory(initialIssues, checked.issues, chartSummary),
+      checks: checkHistory({ ...initialIssues, ...checked.issues }, checked.issues, chartSummary),
       sources: { personal: Boolean(context), stars: includeStars },
     };
     const total = (key) =>

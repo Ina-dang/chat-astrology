@@ -247,5 +247,5 @@ export function balance(pillars, relations, days) {
         weak ? '달의 도움이 없고 뿌리도 약해 신약 후보로 봐요.' :
           '달의 도움, 뿌리, 글자 수가 한 방향을 가리키지 않아 판단을 보류해요.'),
   ];
-  return { strength: verdict, foundation, indicators, pattern, climate: weather, formations, choices, synthesis };
+  return { strength: verdict, seasonSupport: season, foundation, indicators, pattern, climate: weather, formations, choices, synthesis };
 }
