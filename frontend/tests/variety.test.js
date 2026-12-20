@@ -5,6 +5,29 @@ import { review, fieldPlan } from '../api/_readingPlan.js';
 import { chapterSettings, repeatedPassages, narrative, yearFocus } from '../api/_readingVariety.js';
 import { clarifyStructure, matchingPositions, sourceIssue, yearClaim } from '../api/_readingChecks.js';
 
+test('explains the seasonal decision and refuses unsupported transformations', () => {
+  const { structure } = calculateSaju({ calendarType: 'solar', birth: '1984-05-16', timeUnknown: true });
+  expect(structure.foundation.join(' ')).toMatch(/중심 기운.*뿌리.*시주가 없어/);
+  expect(sourceIssue('foundation', '신강 후보입니다.', { structure })).toBeTruthy();
+  expect(sourceIssue('foundation', '합화가 성립합니다.', { structure })).toBeTruthy();
+  expect(sourceIssue('foundation', '합화는 아직 유보합니다.', { structure })).toBeUndefined();
+});
+
+test('varies life scenes across pillars even for one day master, independently of tone and free text', () => {
+  const scenarios = new Set();
+  for (const b of '子丑寅卯辰巳午未申酉戌亥') {
+    const chart = { topic: 'general', dayMaster: { hanja: '갑' },
+      pillars: [{ hanja: '甲子' }, { hanja: '乙' + b, hidden: [['갑', '비견']] }, { hanja: '甲子' }] };
+    const settings = chapterSettings(chart);
+    scenarios.add(settings.turningPoint);
+    expect(chapterSettings({ ...chart, context: { work: 'private' }, tone: 'roast' })).toEqual(settings);
+    const voice = narrative({ ...chart, tone: 'roast' });
+    expect(voice.opening).toMatch(/지도|내비게이션|주차/);
+    expect(voice.balance).toContain('영수증');
+  }
+  expect(scenarios.size).toBeGreaterThan(3);
+});
+
 test('separates bundled links by their actual pillars and keeps marker confidence conservative', () => {
   const rows = ['년주·월주 甲己 천간합', '년주·일주 酉戌 해', '월주·시주 甲己 천간합', '丑戌未 삼형'];
   const text = '시간·월주 합과 해가 있습니다. 화개살은 보조 단서입니다. [보통]';

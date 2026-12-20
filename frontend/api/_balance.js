@@ -233,5 +233,19 @@ export function balance(pillars, relations, days) {
     seasonal: winter || summer,
     roots: pillars.flatMap((p) => p.hiddenElements),
   });
-  return { strength: verdict, indicators, pattern, climate: weather, formations, choices, synthesis };
+  // Explain this engine's decision, including the cases where it deliberately abstains.
+  const foundation = [
+    '태어난 달의 중심 기운은 ' + month.hiddenElements[0] + '이에요. 나를 나타내는 ' + self +
+      ' 기운을 ' + (season ? '받쳐 주는 달이에요.' : '직접 돕는 달은 아니에요.'),
+    roots.length
+      ? '아래 글자에서 나와 같은 기운이 뿌리를 내린 곳 · ' +
+        roots.map(p => p.label + (p.hiddenElements[0] === self ? ' 중심' : ' 안쪽')).join(', ')
+      : '확인한 아래 글자에서 나와 같은 기운의 뿌리를 찾지 못했어요.',
+    incomplete ? '시주가 없어 강약 판단을 보류해요.' :
+      '나답서가 일간을 제외하고 센 도움은 ' + backing + '개예요. ' +
+      (strong ? '달의 도움과 뿌리까지 있어 신강 후보로 봐요.' :
+        weak ? '달의 도움이 없고 뿌리도 약해 신약 후보로 봐요.' :
+          '달의 도움, 뿌리, 글자 수가 한 방향을 가리키지 않아 판단을 보류해요.'),
+  ];
+  return { strength: verdict, foundation, indicators, pattern, climate: weather, formations, choices, synthesis };
 }

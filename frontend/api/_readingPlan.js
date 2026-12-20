@@ -125,7 +125,7 @@ export function fieldPlan(summary) {
   const fields = {
     overview: voice.opening,
     strengths: '남들이 지나치는 문제를 발견하거나 도울 때의 구체적인 행동',
-    balance: '좋은 의도가 역효과를 내는 순간과 미리 알아챌 신호',
+    balance: voice.balance ?? '좋은 의도가 역효과를 내는 순간과 미리 알아챌 신호',
     comparison: voice.comparison,
     guidance: summary.context
       ? '개인 일정과 의사결정 순서는 personal에서만 제시한다. 여기서는 누구나 할 수 있는 관찰 질문과 확인 방법만 쓴다.'
@@ -165,11 +165,16 @@ export function fieldPlan(summary) {
       fields.alternative = '선택한 주제에서 전통 해석이 빗나갈 반례와 대안의 장단점';
       fields.experiment = '선택한 주제에 관한 4주간의 실천과 중단·수정할 기준을 주별로 제안';
     }
+    fields.foundation =
+      '두 문단. 일간을 밝히고 월령의 도움과 지지의 뿌리 위치를 구별해 왜 그 강약 후보인지 또는 왜 유보하는지 논증한다. ' +
+      '이어 월지 본기와 실제 투간의 차이로 격국이 성립하거나 흔들리는 조건을 짚고 어떤 행동 해석이 달라지는지 보여 준다. ' +
+      (summary.structure?.formations?.length
+        ? 'formations의 한 사례에서 합과 합화의 차이, 전환 판단의 근거를 풀되 전환은 단정하지 않는다.'
+        : '없는 합이나 뿌리를 만들지 않는다.');
     fields.structureReading =
-      '일간의 강약과 뿌리, 격국, 합충을 설명. ' +
+      '원국에서 서로 영향을 주는 관계 한 가지만 풀고 강약과 격국은 생략한다. ' +
       (summary.structure?.relations.some((x) => x.endsWith('삼형')) ? '삼형이라는 단어와 의미를 포함. ' : '') +
-      '다음 신살 이름을 모두 쓰고 각각 쉬운 뜻과 적용 한계를 설명. ' +
-      summary.markerNames.join('·');
+      'markerNames 전부를 이름과 쉬운 뜻으로 풀고 한계를 밝힌다.';
     fields.balanceReading =
       '계산표는 서버가 제공한다. 학설 이름·오행 판정을 반복하지 말고 종합 판단을 적용할 장면, 반례, 검증 방법만 일상어로 설명한다.';
     summary.years?.forEach((row, i) => {
@@ -213,7 +218,7 @@ export function fieldPlan(summary) {
       row.stage + ' · ' + row.scope + ' · 행동 하나와 관찰 기준. 연도·나이·간지는 본문에서 제외';
   });
   if (isLong(summary.depth)) {
-    const budgets = { verdict: 60, limitation: 140, structureReading: 360, balanceReading: 220 };
+    const budgets = { verdict: 60, limitation: 140, foundation: 490, structureReading: 300, balanceReading: 220 };
     if (fields.turningPoint) budgets.turningPoint = 410;
     if (fields.careerOther) Object.assign(budgets, { career: 210, careerOther: 210 });
     summary.years?.forEach((_, i) => { budgets[annualKey(i)] = i ? 160 : 230; });
@@ -223,7 +228,7 @@ export function fieldPlan(summary) {
     }
     if (summary.context) budgets.personal = 440;
     for (const key of Object.keys(fields)) if (key.startsWith('time')) budgets[key] = 110;
-    const remaining = 5100 + (budgets.turningPoint ?? 0) - Object.values(budgets).reduce((sum, n) => sum + n, 0);
+    const remaining = 5500 + (budgets.turningPoint ?? 0) - Object.values(budgets).reduce((sum, n) => sum + n, 0);
     const typical = Math.round(remaining / (Object.keys(fields).length - Object.keys(budgets).length));
     for (const k of Object.keys(fields)) fields[k] += ' · 약 ' + (budgets[k] ?? typical) + '자';
   }

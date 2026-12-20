@@ -47,6 +47,7 @@ export function clarifyStructure(text, relations, markers) {
 }
 
 const chapters = {
+  foundation: '일간의 힘과 격국',
   careerOther: '직업 · 두 번째 분야',
   overview: '전체 흐름', strengths: '강점', balance: '약점', guidance: '생활 조언', verdict: '핵심 한마디',
   comparison: '관점과 이견', limitation: '해석의 한계', career: '직업', money: '재물', love: '관계',
@@ -152,6 +153,13 @@ export function yearClaim(text, row) {
 // Only use deterministic checks here. Never put a user's input into a repair reason or log.
 export function sourceIssue(key, text, summary) {
   const { sky, context } = summary;
+  if (key === 'foundation') {
+    if (/합화(?:가|는|로)?\s*(?:성립합니다|됩니다|되었|확정|완성)/.test(text))
+      return '합화는 후보 또는 유보로만 설명하고 전환을 확정하지 말 것';
+    const decision = summary.structure?.strength;
+    if (decision && [...text.matchAll(/(신[강약])\s*후보/g)].some(([, term]) => !decision.includes(term)))
+      return '강약 후보와 유보 여부를 strength에 맞춰 설명';
+  }
   if (key.startsWith('career') && /천직(?:입니다|이다|이에요)|(?:적성|진로)이\s*확정됩니다/.test(text))
     return '직업 적성을 확정하지 말고 가상의 작업과 체험으로 확인할 조건을 제시';
   const pillar = pillarIssue(text, summary.pillars) ?? chartIssue(text, summary);

@@ -89,6 +89,7 @@ export function references(summary) {
     pillars[1].tenGodStem;
   const evidence = {
     overview: [core, s.strength, s.pattern],
+    foundation: [...s.foundation, s.pattern, ...s.formations],
     structureReading: [
       s.strength,
       ...s.indicators,

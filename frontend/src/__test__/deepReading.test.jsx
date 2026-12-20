@@ -44,6 +44,7 @@ test('renders AI chapters with evidence and keeps optional combined and private 
       : {
           overview: '요약문',
           verdict: '결론',
+          foundation: '월령의 도움과 뿌리 위치',
           turningPoint: '같은 장면에서 조건이 바뀌어요.',
           strengths: '강점 본문',
           balance: '약점',
@@ -94,6 +95,10 @@ test('renders AI chapters with evidence and keeps optional combined and private 
   expect(screen.getByText(/2030년 · 보완 완료/)).toBeVisible();
   expect(screen.getByText(/사주 · 별자리 · 입력한 상황 포함/)).toBeVisible();
   expect(screen.getByText(/AI에 2회 요청/)).toBeVisible();
+  await user.click(screen.getByText('일간의 힘과 격국은 어떻게 읽었을까?'));
+  const foundation = screen.getByText('일간의 힘과 격국은 어떻게 읽었을까?').parentElement;
+  expect(foundation.querySelector('p')).toBeVisible();
+  expect(foundation).toHaveTextContent('월령의 도움과 뿌리 위치');
   await user.click(screen.getByText('선택이 달라지는 순간'));
   expect(screen.getByText('같은 장면에서 조건이 바뀌어요.')).toBeVisible();
   await user.click(screen.getByText('일과 직업'));

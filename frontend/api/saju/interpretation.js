@@ -61,7 +61,7 @@ function readingInstructions(summary, repair) {
       '년.',
     '빈 칭찬, 운명론, 어디에나 맞는 양면 묘사를 피한다. 같은 결론은 한 장에서만 풀고 반례는 해석이 달라질 때만 쓴다. 사무실 밖의 생활도 다룬다. 짧은 문장과 긴 문장을 섞고 같은 문장 틀을 돌려 쓰지 않는다.',
     summary.tone === 'roast'
-      ? 'ROAST 10/10. 코미디 작가처럼 변명, 구체적 증거, 짧은 반전 순으로 쓴다. 성격과 약점에서 각각 다른 농담을 쓴다. 웃긴 문장을 다시 설명하지 않는다. 웃음의 대상은 가정한 행동과 그 대가뿐이다. 인격, 외모, 정체성, 취약한 사정은 절대 조롱하지 않는다.'
+      ? 'ROAST 10/10. 친한 친구의 독설처럼 정중하게 뼈를 때린다. 핑계와 행동의 모순을 끝까지 밀어붙여라. 웃긴 뒤 위로·훈계·농담 해설 금지. 원국과 시기 근거는 정확하게. 가상의 버릇만 겨냥하고 인격·외모·정체성·취약성은 조롱하지 않는다.'
       : summary.tone === 'warm'
         ? '다정한 존댓말로 옆에서 이야기하듯 쓴다. 마음이 걸리는 선택을 짚고 당장 부담 없이 시도할 작은 행동을 질문으로 건넨다. 근거 없는 위로를 피한다.'
         : summary.tone === 'objective'
@@ -103,6 +103,7 @@ function promptFacts(summary, requested, repair) {
     structure: {
       strength: structure.strength, pattern: structure.pattern, relations: structure.relations,
       indicators: structure.indicators, visible: structure.visible, climate: structure.climate,
+      formations: requested.foundation ? structure.formations.slice(0, 1) : undefined,
       synthesis: structure.synthesis,
     },
     years: years.filter(row => timeline || requested['year_' + row.label] ||
@@ -278,7 +279,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 48.1 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 51 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
