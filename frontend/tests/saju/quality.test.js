@@ -18,7 +18,7 @@ test('distinguishes a monthly branch from its main stem and keeps correct claims
   expect(read('강약').structureReading).toBe('미축충과 축술형, 축술미 삼형');
 });
 
-test('removes only standalone repeated sky headings after validation and preserves the dates', () => {
+test('collapses repeated sky headings and inflected subjects after validation while preserving dates', () => {
   const sky = { positions: ['북교점 사수자리'], node: '진 노드', angles: ['달·태양 대립'],
     turns: ['2027-01-03 · 목성 → 중천 사각', '2027-02-02 · 금성 → 달 삼각'] };
   const clean = { cross: '두 관점', skyAngle: '「달·태양 대립」 의견이 갈려요.',
@@ -28,7 +28,14 @@ test('removes only standalone repeated sky headings after validation and preserv
   expect(cross).toContain('달·태양 대립\n의견이 갈려요.');
   expect(cross).toContain('북교점 사수자리 · 진 노드\n배움을 나눠요.');
   expect(cross).toContain(sky.turns[0] + '\n선택을 살펴요.');
-  expect(cross).toContain(clean.skyTurn1);
+  expect(cross).toContain(sky.turns[1] + '\n이 각도는 별개의 주제예요.');
+  expect(cross.split('금성 → 달 삼각')).toHaveLength(2);
+  const second = renderReading({ clean: { ...clean, skyNode:'북교점 사수자리는 배움을 뜻해요.',
+    skyAngle:'달과 태양의 대립은 두 마음을 비춰요.', skyTurn0:'목성과 중천의 사각은 부담이 돼요.' } },
+    { sky, slots: [], depth:'deep', structure:calculateSaju(base).structure });
+  expect(second.cross).toContain('진 노드\n이 배치는 배움을 뜻해요.');
+  expect(second.cross).toContain('달·태양 대립\n이 각도는 두 마음을 비춰요.');
+  expect(second.cross).toContain(sky.turns[0] + '\n이 각도는 부담이 돼요.');
   expect(clean.skyAngle).toContain('「달·태양 대립」');
 });
 test('accepts correct dates and catches a wrong annual link, year or cycle', () => {

@@ -470,14 +470,23 @@ function annualFallback(row) {
     '에 해당하는 경험이 있다면 어떤 선택이 도움이 됐나요?';
 }
 
-// Keep the full labels for source checks. Collapse only standalone headings,
-// never the subject of a sentence such as "금성·토성 사각은 ...".
+// Validation sees the full text. Only collapse subjects derived from the exact
+// server label, preserving the date, direction and remainder of the sentence.
 function skyParagraph(key, label, body) {
   if (!body) return label + '\n이 항목의 해석은 확인이 필요합니다.';
   const name = key === 'skyNode' ? label.split(' · ')[0] : label.split(' · ').at(-1);
-  for (const title of ['「' + name + '」', name]) {
+  const titles = ['「' + name + '」', name];
+  if (key !== 'skyNode') {
+    const [a, b, kind] = name.split(/·| → | /);
+    for (const join of ['과 ', '와 ']) titles.push(a + join + b + '의 ' + kind);
+  }
+  for (const title of titles) {
     if (!body.startsWith(title)) continue;
     const rest = body.slice(title.length);
+    if (/^[은는]\s+\S/.test(rest)) {
+      const subject = key === 'skyNode' ? '이 배치는' : '이 각도는';
+      return label + '\n' + subject + rest.slice(1);
+    }
     if (!/^(?:[.:：]\s*|\s+)/.test(rest)) continue;
     const prose = rest.replace(/^[.:：]?\s*/, '');
     if (prose.replace(/\[(보통|낮음)\]/g, '').trim()) return label + '\n' + prose;
