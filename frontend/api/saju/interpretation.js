@@ -53,7 +53,32 @@ const lengths = {
   deep: '5000자(4000~6000자). 긴 장은 원인·장면·달라지는 조건을 두 문단으로',
   focus: '4000~6000자로 선택한 주제를 세부 쟁점, 반례, 시기별 대안과 실행 점검표까지',
 };
+// Only the first non-personalized general reading uses the compact wire format.
+// Repairs and focused readings keep named fields for narrow, independent calls.
+function streamlined(s, repair) {
+  return !repair && !s.context && s.depth === 'deep' && s.topic === 'general';
+}
+
+function deepInstructions(s) {
+  const voice = {
+    direct: '직설적 존댓말. 대가부터 짧게, 추상어는 동작으로.',
+    warm: '다정한 존댓말. 마음을 헤아리고 부담 적은 행동을 묻는다. 빈 위로 금지.',
+    objective: '관찰 보고서. 예측과 반례의 지표·방향 일치. 속마음·대사·비유·명령·가짜 관측치 금지.',
+    roast: 'ROAST 10/10. 친구 반말로 가상의 핑계를 행동으로 깨라. 인격·외모·정체성·취약성 조롱, 훈계·위로 금지.',
+  }[s.tone];
+  return [
+    '한국어 사주 종합 4600자(4000~6000자). 장마다 다른 가상 장면과 발견. 긴 장은 두 문단.',
+    voice,
+    '개인정보 추측·사건 예언·의료/투자/법률 지시 금지. 미성년은 학교·가족·또래만.',
+    '계산값과 유보 유지. hidden 첫 항목이 본기. 한자·학설명·재판정 금지. 균형은 synthesis만. 신살은 structureReading에서만 낮은 확신으로, 예측 금지.',
+    s.timeKnown ? '' : '시주·대운 미상. 세 기둥으로만.',
+    '직업은 직업 장, 실천은 guidance, 도입 회수는 verdict만. time은 slots 순서대로 숫자 없이.',
+    'years 순서=연도,나이,천간십성,지지십성,대운. 해마다 다른 선택·포기한 대안·결과 세 문장. 숫자·간지 생략.',
+    '항목명·지시·제목 복사 금지. limitation 외 각 끝에 한 번 [보통] 또는 [낮음]. 신살과 약한 가설은 [낮음].',
+  ].join(' ');
+}
 function readingInstructions(summary, repair) {
+  if (streamlined(summary, repair)) return deepInstructions(summary);
   if (repair && !summary.context) {
     const style = {
       roast: '모순된 행동만 꼬집는 독설. 인격과 취약성 조롱 금지',
@@ -105,15 +130,16 @@ function promptFacts(summary, requested, repair) {
   // Year and stage briefs already specify the action. Keep the full calendar
   // for source checks, focused questions and display, not in every prompt.
   const compact = summary.depth === 'deep' && summary.topic === 'general' && !context;
+  const pack = streamlined(summary, repair);
   const period = ({ label, gan, god, branchGod, age, links, cycle }) => ({
     label, gan, god, branchGod, age,
     links: links?.length ? links.map(link => link.replace(/ \p{Script=Han}{2} /u, ' ')) : undefined,
     cycle: cycle?.trim() || undefined,
   });
-  const stage = row => compact
+  const stage = row => pack ? [row.label, row.stage, row.age, row.god] : compact
     ? { label: row.label, stage: row.stage, age: row.age, god: row.god }
     : { ...period(row), stage: row.stage };
-  const year = row => compact
+  const year = row => pack ? [row.label, row.age, row.god, row.branchGod, row.cycle?.split(' ')[0] || null] : compact
     ? { label: row.label, age: row.age, god: row.god, branchGod: row.branchGod, cycle: row.cycle?.split(' ')[0] }
     : period(row);
   return {
@@ -139,7 +165,7 @@ function promptFacts(summary, requested, repair) {
     years: years.filter(row => timeline || requested['year_' + row.label] ||
       (row.label === summary.year && keys.some(k => k.startsWith('skyTurn')))).map(year),
     slots: timeline ? slots.map((row, i) => requested['time' + i]
-      ? stage(row) : { label: row.label }) :
+      ? stage(row) : pack ? [row.label] : { label: row.label }) :
       periodRepair ? Object.fromEntries(slots.flatMap((row, i) => requested['time' + i]
         ? [['time' + i, stage(row)]] : [])) : undefined,
     months: timeline ? months?.map(period) : undefined,
@@ -313,7 +339,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 93 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 95 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -347,20 +373,22 @@ export default async function handler(req, res) {
       const { fields: requested, repair, restore } = providerFields(selection, chartSummary, issues);
       const long = isLong(depth);
       const prompt = promptFacts(chartSummary, requested, repair);
+      const pack = streamlined(chartSummary, repair);
       const instructions =
         readingInstructions(prompt, repair) +
         (requested.career || requested.careerOther
-          ? ' 직업은 같은 직무에서 몰입할 환경 ↔ 지칠 조건을 실제 작업 순서와 결정 한 장면으로 보여준다. 제목·조건 문구 복사, 채용 예측·실습 금지.'
+          ? ' 같은 직무에서 몰입할 환경과 소진 조건을 작업 순서로 보여준다. 채용 예측·실습 금지.'
           : '') +
         (prompt.sky
           ? ' 별자리는 cross·sky에서만. 변동 위치 제외. skyAngle·skyTurn은 기호·천체명·날짜 없이 행동과 결과를 두 문장으로.'
           : '') +
-        (long && (!repair || Object.keys(requested).some(k => k.startsWith('year_')))
+        (!pack && long && (!repair || Object.keys(requested).some(k => k.startsWith('year_')))
           ? ' 용어는 처음에만 쉽게 푼다. year_는 같은 label만. 천간 ↔ 지지. 연도·간지·제목 없이 해마다 다른 선택·포기한 대안·결과를 세 문장으로.'
           : '') +
-        ' 지시문과 영문 필드명을 본문에 노출하지 않는다.' +
-        Object.entries(requested).map(([k, brief]) => '\n' + k + ' → ' + brief).join('') +
-        '\n출력 예시 형식 “문장. [보통]”. limitation 외 매 항목 끝에 하나씩. 단서가 겹치면 [보통], 약한 가설과 신살은 [낮음]. 과학적 확률이 아니다.';
+        (pack ? '' : ' 지시문과 영문 필드명을 본문에 노출하지 않는다.') +
+        Object.entries(requested).map(([k, brief]) => '\n' + k + ' → ' +
+          (pack ? brief.replace(/ · 약 (\d+자)$/, ' $1') : brief)).join('') +
+        (pack ? '' : '\n출력 예시 형식 “문장. [보통]”. limitation 외 매 항목 끝에 하나씩. 단서가 겹치면 [보통], 약한 가설과 신살은 [낮음]. 과학적 확률이 아니다.');
       attempts++;
       const openaiResponse = await fetch('https://api.openai.com/v1/responses', {
         method: 'POST',

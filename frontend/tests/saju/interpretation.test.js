@@ -25,7 +25,7 @@ function sampleFields(options) {
   const lines = JSON.parse(options.body).instructions.split('\n');
   const anchors = key => [...lines.find(line => line.startsWith(key + ' → ')).matchAll(/「([^」]+)」/g)]
     .map(([, label]) => label).join(' ');
-  const markers = JSON.parse(options.body).instructions.match(/빠짐없이 쓴다 · (.+?) · 약/)?.[1] ?? '';
+  const markers = JSON.parse(options.body).instructions.match(/빠짐없이 쓴다 · (.+?)(?: · 약)? \d+자/m)?.[1] ?? '';
   return Object.fromEntries(
     schema.required.map((k) => [
       k,
@@ -121,10 +121,9 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   expect(Boolean(prompt.sky)).toBe(includeStars);
   if (birth.window) expect(sent.instructions).not.toMatch(/\nsky(?:Turn|Angle)/);
   expect(prompt.pillars.map((p) => p.hanja)).toEqual(chart.pillars.map((p) => p.hanja));
-  expect(prompt.years.map(y => [y.label, y.god, y.branchGod, y.age])).toEqual(
-    chart.fortune.years.map(y => [y.label, y.god, y.branchGod, y.age]));
-  expect([...prompt.slots, ...prompt.years].some(row => row.links || row.gan)).toBe(false);
-  const sizes = [...sent.instructions.matchAll(/ · 약 (\d+)자/g)].map(m => Number(m[1]));
+  expect(prompt.years).toEqual(chart.fortune.years.map(y =>
+    [y.label, y.age, y.god, y.branchGod, y.cycle?.split(' ')[0] || null]));
+  const sizes = [...sent.instructions.matchAll(/ (\d+)자$/gm)].map(m => Number(m[1]));
   expect(sizes).toHaveLength(sent.text.format.schema.required.length);
   expect(sizes.reduce((a, b) => a + b)).toBeLessThanOrEqual(6000);
   expect(Math.min(...sizes)).toBeGreaterThan(40);
@@ -135,7 +134,7 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   if (!formation) expect(sent.instructions).not.toContain('합이 있어도');
   if (birth.timeUnknown) {
     expect(prompt.pillars).toHaveLength(3);
-    expect(prompt.years.every((y) => !y.cycle)).toBe(true);
+    expect(prompt.years.every((y) => y[4] === null)).toBe(true);
   }
   const result = response.body.data;
   expect(result.quality.sources).toEqual({ personal: false, stars: includeStars });
@@ -209,10 +208,11 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   chart.fortune.years.forEach((row, i) => expect(sections[i]).toContain(annualBasis(row)));
   const lifetime = result.timing.split('\n\n');
   for (const [i, slot] of prompt.slots.entries()) {
-    const linked = prompt.years.some((year) => year.label === slot.label);
+    const linked = prompt.years.some((year) => year[0] === slot[0]);
     expect(sent.text.format.schema.required.includes('time' + i)).toBe(!linked);
     expect(lifetime[i].includes('5년 흐름에서 보기')).toBe(linked);
-    if (linked) expect(Object.keys(slot)).toEqual(['label']);
+    if (linked) expect(slot).toHaveLength(1);
+    else expect(slot).toEqual([expect.any(String), expect.any(String), expect.any(Number), expect.any(String)]);
     expect(lifetime[i]).not.toContain('확인이 필요');
   }
   for (const item of chart.structure.synthesis.items)
@@ -546,7 +546,7 @@ test.each([cases[20], cases[21], cases[22], cases[23]])(
       const { tone: requestedTone, ...facts } = JSON.parse(sent.input);
       expect(requestedTone).toBe(tone);
       inputs.push(JSON.stringify(facts));
-      illustrations.push(sent.instructions.match(/turningPoint → .*? \/ (.+?) · 약/)?.[1]);
+      illustrations.push(sent.instructions.match(/turningPoint → .*? \/ (.+?) \d+자$/m)?.[1]);
       expect(data.careerOptions).toHaveLength(2);
       readings.push(JSON.stringify([data.evidence, data.careerOptions, data.moreCareers, data.career.split('\n').slice(0, -1)]));
       briefs.push(sent.instructions.split('\n').find(line => line.startsWith('verdict → ')));
