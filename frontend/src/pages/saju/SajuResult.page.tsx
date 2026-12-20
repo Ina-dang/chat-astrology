@@ -11,7 +11,7 @@ import { MasterKey, BalanceGuide, MarkerGuide } from './SajuGuide';
 import { TimeReport, type Comparison } from './TimeReport';
 import { ReadingGuide, Glossed, Term } from '@/components/reading/ReadingGuide';
 const sajuStorageKey = 'saju.input.v1';
-const interpretationStoragePrefix = 'saju.interpretation.v116';
+const interpretationStoragePrefix = 'saju.interpretation.v117';
 
 type SajuInput = Birth;
 

@@ -230,7 +230,8 @@ export function fieldPlan(summary) {
   };
   const probe = observation(summary);
   if (probe) {
-    fields.overview = probe.hypothesis + ' 결론은 화면에 있음. 이유부터 시작해 다른 원인 하나까지.';
+    fields.overview = probe.condition + ' → ' + probe.metric +
+      ' 증가. 원인과 별개의 환경 요인, 둘을 가를 관찰법만. 가설 재진술·명리 용어 생략.';
     delete fields.verdict;
   }
   if (hasExchange(summary)) {
@@ -436,10 +437,12 @@ export function review(value, fields, summary) {
   for (const key of Object.keys(fields)) {
     const raw =
       typeof value?.[key] === 'string' ? value[key].trim().replace(/\[\s*높음\s*\]/g, '[보통]') : '';
-    const prose = key === 'personal' ? raw : clarifyStemCount(normalizeClaim(raw, summary.facts), summary.pillars)
+    let prose = key === 'personal' ? raw : clarifyStemCount(normalizeClaim(raw, summary.facts), summary.pillars)
       .replace(/(^|[.!?]\s+)두 번째 문단은 반대로 본다\.\s*/g, '$1')
       // Drop a copied notation instruction only at the start of a sentence.
       .replace(/(^|(?<=[.!?。])\s+)(?:명칭은|이름으로는)\s+[가-힣·\s]{1,65}참조(?:하면 됩니다[.]|하되,|하세요[.])\s*/g, '$1').trim();
+    const probe = key === 'overview' && observation(summary);
+    if (probe) prose = observationBody(prose, probe);
     if (prose !== raw) normalized++;
     const str = key === 'structureReading' ? expandMarkers(prose, summary.markerNames ?? []) :
       key === 'personal' ? raw : prose.replace(/\b(?:sky\.)?positions\b(?:의)?/gi, '별자리 목록')
@@ -452,6 +455,8 @@ export function review(value, fields, summary) {
     if (!str.replace(/\[\s*(?:보통|낮음)\s*\]/g, '').trim() || /^이 (?:해|시기)의 해석은 확인이 필요/.test(str))
       issues[key] = '누락된 항목을 작성';
     else if (source) issues[key] = source;
+    else if (probe && /(?:결론|가설|결과)[^.!?\n]{0,32}화면|화면(?:에|에서)\s*보이는 결과|가설 재진술|명리 용어 생략/.test(str))
+      issues[key] = '행동의 이유와 다른 원인을 구별할 관찰법만 설명';
     else if ((key !== 'personal' || !summary.context) && /\[\s*입력한\s*상황\s*\]/.test(str))
       issues[key] = '개인 상황과 그 출처 표시를 제외하고 계산 근거와 가상 사례로만 작성';
     else if (/(억부|조후|통관|병약)(?:용신)?(?:은|는|이|가|으로|로|에서|\s|[·:：])/.test(str) &&
@@ -602,30 +607,39 @@ function foundationProse(text, month) {
   return chartProse(text);
 }
 
-// Keep the source character count and the reviewed response intact. This pass
-// only formats non-personalized sections already approved by review().
+// Exclude a restated hypothesis before counting the model's text. Never
+// remove a different observation just because it shares the same condition.
+function observationBody(text, probe) {
+  const tag = text.match(/^\[(?:보통|낮음)\]\s*/)?.[0] ?? '';
+  let body = text.slice(tag.length);
+  if (body.startsWith(probe.hypothesis)) body = body.slice(probe.hypothesis.length).trim();
+  // Only fold a restated subject when both the condition and the metric agree.
+  body = body.replace(/^([^.!?\n]{1,85})가 늘 수 있다는 가설은,?\s+(?=[가-힣])/,
+    (whole, subject) => {
+      const normalized = subject.replace('공동 작업에서', '공동 편집에서').replace('겹칠 때', '겹치면')
+        .replace('되돌아가는', '되돌리는').replace(/빈도$/, '횟수');
+      return normalized === probe.condition + ' ' + probe.metric ? '그 이유는 ' : whole;
+    });
+  // A brief paraphrase may repeat the predicted increase. Keep the model's
+  // reasons, exceptions, counterexamples and any different comparison.
+  const echo = body.match(/^([^.!?\n]{1,100})\.\s+(?=[가-힣])/);
+  if (echo && !/다만|반대로|때문|달리|반례|오히려|더라도|아니|않|없|감소|줄어|\d/.test(echo[1])) {
+    const same = echo[1].replace('길어질수록','길어지면')
+      .replace('순서를 놓치는 빈도','손동작의 순서가 어긋나는 횟수')
+      .replace('손동작의 순서가 흐트러질 가능성이 커집니다','손동작의 순서가 어긋나는 횟수가 늘 수 있습니다')
+      .replace('늘어날 수 있습니다','늘 수 있습니다');
+    if (same + '.' === probe.hypothesis) body = body.slice(echo[0].length);
+  }
+  return tag + body;
+}
+
 export function formatOpening(data, summary) {
   if (summary.context || summary.topic !== 'general' || summary.depth !== 'deep') return;
   const probe = observation(summary);
   if (probe && data.overview) {
-    const tag = data.overview.match(/^\[(?:보통|낮음)\]\s*/)?.[0] ?? '';
-    let body = data.overview.slice(tag.length);
-    if (body.startsWith(probe.hypothesis)) body = body.slice(probe.hypothesis.length).trim();
-    // Only fold a restated subject when both the condition and the metric agree.
-    body = body.replace(/^([^.!?\n]{1,85})가 늘 수 있다는 가설은,?\s+(?=[가-힣])/,
-      (whole, subject) => {
-        const normalized = subject.replace('공동 작업에서', '공동 편집에서').replace('겹칠 때', '겹치면')
-          .replace('되돌아가는', '되돌리는').replace(/빈도$/, '횟수');
-        return normalized === probe.condition + ' ' + probe.metric ? '그 이유는 ' : whole;
-      });
-    // A brief paraphrase may repeat the predicted increase. Keep the model's
-    // reasons, exceptions, counterexamples and any different comparison.
-    const echo = body.match(/^([^.!?\n]{1,74}늘(?:어날)? 수 있습니다\.)\s+(?=[가-힣])/);
-    if (echo && !/다만|반대로|때문|달리|반례|오히려|더라도|아니|않/.test(echo[1]) &&
-        (echo[1].includes(probe.condition) || echo[1].includes(probe.metric))) {
-      body = body.slice(echo[0].length);
-    }
-    data.overview = tag + [probe.hypothesis, body].filter(Boolean).join(' ');
+    const text = observationBody(data.overview, probe);
+    const tag = text.match(/^\[(?:보통|낮음)\]\s*/)?.[0] ?? '';
+    data.overview = tag + [probe.hypothesis, text.slice(tag.length)].filter(Boolean).join(' ');
     data.verdict = probe.verdict;
   }
   if (summary.tone === 'roast') {

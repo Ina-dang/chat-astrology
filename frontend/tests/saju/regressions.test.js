@@ -130,6 +130,23 @@ test('keeps the spoken closing line without stage directions or dangling month l
   expect(closing('direct','도입에서는 결정을 늦추세요. [낮음]')).toBe('결정을 늦추세요. [낮음]');
 });
 
+test('separates the objective observation from causal prose and rejects internal instructions', () => {
+  const s = {...summary, topic:'general', depth:'deep', tone:'objective', years:[], slots:[], markerNames:[]};
+  const fields = fieldPlan(s);
+  expect(fields.overview).not.toMatch(/화면|결론은/);
+  const run = overview => review({overview},{overview:fields.overview},s);
+  for (const leak of ['결론은 화면 기준으로 보아야 합니다.', '결론은 늘 화면처럼 바깥 결과에서 확인됩니다.',
+    '화면에 보이는 결과를 먼저 확인하고 원인을 찾습니다.','결론은 멀리 있지 않고, 바로 앞의 화면에서 보입니다.'])
+    expect(run(leak).issues.overview).toBeTruthy();
+  expect(run('연습 영상을 큰 화면에서 보면 손의 위치가 보입니다.').issues).toEqual({});
+  const cause = '중간 점검을 생략했을 수도 있습니다. [낮음]';
+  const checked = run('연습 간격이 길어질수록 손동작의 순서가 흐트러질 가능성이 커집니다. ' + cause);
+  expect(checked.clean.overview).toBe(cause);
+  expect(checked.chars).toBe(cause.length);
+  const other = '연습 간격이 길어지면 쉬는 시간이 늘 수 있습니다. ' + cause;
+  expect(run(other).clean.overview).toBe(other);
+});
+
 test('preserves the reason, confidence, and opposite outcomes after folding a repeated hypothesis', () => {
   const s = { topic:'general', depth:'deep', tone:'objective', pillars:[{}, {hidden:[['갑','식신']]}] };
   const data = {overview:'[낮음] 연습 간격이 길어지면 순서를 놓치는 빈도가 늘어날 수 있습니다. 반복이 줄기 때문입니다.'};
