@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
 import { careerFields, careerScenes } from '../api/_careerScenes.js';
+import { exploration, exploreCareers } from '../api/_careerExploration.js';
 import { fieldPlan, renderReading, review } from '../api/_readingPlan.js';
 import { calculateSaju } from '../api/_tools.js';
 
@@ -33,6 +34,28 @@ test('each of 100 monthly combinations gives two different work settings, includ
   expect(domains.size).toBe(40);
   expect(titles.size).toBe(120);
   expect(trials.size).toBe(120);
+  const jobs = Object.values(exploration).flatMap(rows => rows.flatMap(([, names]) => names));
+  expect(new Set(jobs.map(([,code]) => code)).size).toBe(210);
+  const all = [...titles, ...jobs.map(([title]) => title)].map(t=>t.replaceAll(' ',''));
+  expect(new Set(all).size).toBe(330);
+});
+
+test('explores five distinct additional work settings, even with only one chart signal', () => {
+  const reached = new Set();
+  for (const first of gods) for (const second of gods) {
+    for (let i = 0; i < 60; i++) {
+      const s = pair(first, second);
+      s.pillars[2].hanja = '甲乙丙丁戊己庚辛壬癸'[i%10] + '子丑寅卯辰巳午未申酉戌亥'[i%12];
+      const paths = careerScenes(s);
+      const extra = exploreCareers(s, paths);
+      const all = [...paths,...extra];
+      expect(new Set(all.map(x=>x.title)).size).toBe(7);
+      expect(new Set(all.map(x=>x.domain)).size).toBeGreaterThanOrEqual(5);
+      expect(exploreCareers({ ...s, tone:'warm', context:{ work:'비밀' } }, paths)).toEqual(extra);
+      extra.forEach(({title})=>reached.add(title));
+    }
+  }
+  expect(reached.size).toBe(210);
 });
 
 test('rotates each example twice per twelve days and prevents mixing up the jobs', () => {
