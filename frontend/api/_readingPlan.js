@@ -1,5 +1,5 @@
 import { clarifyStructure, conflictsWithRoots, matchingPositions, skySections, sourceIssue, yearClaim } from './_readingChecks.js';
-import { chapterSettings, distinctSentences, narrative, repeatedPassages, trimTableDirections, yearFocus } from './_readingVariety.js';
+import { chapterSettings, distinctSentences, narrative, observation, repeatedPassages, trimTableDirections, yearFocus } from './_readingVariety.js';
 import { careerFields, careerScenes, trialQuestion } from './_careerScenes.js';
 import { exploreCareers } from './_careerExploration.js';
 
@@ -94,16 +94,38 @@ function balanceBasis(structure) {
 }
 
 const annualKey = (index) => index === 0 ? 'yearReading' : 'annual' + index;
+const speakers = ['myBoast','friendEvidence','myExcuse','friendRetort'];
+function restoreDialogue(result) {
+  const turns = speakers.map(key => result[key]);
+  if (turns.some(line => typeof line !== 'string')) return '';
+  const labels = turns.join(' ').match(/\[(보통|낮음)\]/g) ?? [];
+  const lines = turns.map(line => line.replace(/\[(보통|낮음)\]/g, '').trim()
+    .replace(/^(?:나|친구)\s*[:：]\s*/, '').replace(/^["“]|["”]$/g, '').replace(/\s+/g, ' ').trim());
+  if (lines.some(line => !line) || new Set(lines).size < 4) return '';
+  const confidence = labels.includes('[낮음]') ? '[낮음]' : labels[0];
+  return lines.map(line => '“' + line + '”').join('\n') + (confidence ? ' ' + confidence : '');
+}
 // Use calendar years at the model boundary. Keep the public, combined yearReading unchanged.
 export function providerFields(requested, summary, issues) {
   const names = new Map(summary.years.map((row, i) => [annualKey(i), 'year_' + row.label]));
   const keys = Object.keys(requested);
   const wire = (k) => names.get(k) ?? k;
-  const rename = (obj) => Object.fromEntries(keys.map(k => [wire(k), obj[k]]));
+  const dialogue = summary.tone === 'roast' && summary.depth === 'deep' &&
+    summary.topic === 'general' && !summary.context && requested.personality;
+  const brief = dialogue && [
+    '상황극 네 줄. 말만 한 줄씩. 나의 허세 / ' + chapterSettings(summary).personality,
+    '친구가 같은 현장에서 물증을 들이대는 대사',
+    '내가 급히 둘러대는 대사',
+    '친구가 첫 허세의 단어로 비꼬는 짧은 대사',
+  ];
+  const rename = (obj) => Object.fromEntries(keys.flatMap(k => dialogue && k === 'personality'
+    ? speakers.map((key,i) => [key, obj === requested ? brief[i] + ' · 약 42자' : obj[k]])
+    : [[wire(k), obj[k]]]));
   return {
     fields: rename(requested),
     repair: issues && rename(issues),
-    restore: (result) => Object.fromEntries(keys.map(k => [k, result[wire(k)]])),
+    restore: (result) => Object.fromEntries(keys.map(k => [k, dialogue && k === 'personality'
+      ? restoreDialogue(result) : result[wire(k)]])),
   };
 }
 function matchingYear(summary, slot) {
@@ -190,6 +212,16 @@ export function fieldPlan(summary) {
     verdict: voice.ending,
     limitation: '전통 해석의 검증 한계와 누락된 정보의 영향',
   };
+  const probe = observation(summary);
+  if (probe) {
+    fields.overview = probe.hypothesis + ' 이 가설의 이유와 다른 원인 하나만. 가설 문장 복사 금지.';
+    delete fields.verdict;
+  }
+  if (summary.topic === 'general' && summary.tone === 'roast' && summary.depth === 'deep' && !summary.context) {
+    fields.overview = '네가 댄 변명과 정반대 물증. 결국 친구에게 떠넘긴 뒤처리를 장면으로. ' +
+      voice.openingScene;
+    fields.verdict = '일을 떠안은 친구가 너에게 직접 쏘는 한 줄 농담. 대사만.';
+  }
   if (summary.topic === 'career') {
     const work = careerFields(summary);
     if (!isLong(summary.depth)) {
@@ -304,7 +336,7 @@ export function fieldPlan(summary) {
     }
     if (summary.context) budgets.personal = 440;
     if (summary.sky && summary.depth === 'deep' && summary.topic === 'general' && ['direct','roast'].includes(summary.tone)) {
-      fields.foundation += ' 두 번째 문단은 정반대 선택의 계기.';
+      fields.foundation += summary.tone === 'roast' ? ' 반대 선택의 계기까지.' : ' 두 번째 문단은 정반대 선택의 계기.';
       if (fields.turningPoint) fields.turningPoint += ' 전후 각각 세 문장.';
       fields.money += ' 거래 전후 네 문장.';
     }
@@ -363,6 +395,7 @@ export function review(value, fields, summary) {
     const raw =
       typeof value?.[key] === 'string' ? value[key].trim().replace(/\[\s*높음\s*\]/g, '[보통]') : '';
     const prose = key === 'personal' ? raw : normalizeClaim(raw, summary.facts)
+      .replace(/(^|[.!?]\s+)두 번째 문단은 반대로 본다\.\s*/g, '$1')
       // Drop a copied notation instruction only at the start of a sentence.
       .replace(/(^|(?<=[.!?。])\s+)(?:명칭은|이름으로는)\s+[가-힣·\s]{1,65}참조(?:하면 됩니다[.]|하되,|하세요[.])\s*/g, '$1').trim();
     if (prose !== raw) normalized++;
@@ -524,6 +557,12 @@ function foundationProse(text, month) {
 
 export function renderReading(reviewed, summary, month) {
   const data = { ...reviewed.clean };
+  const probe = observation(summary);
+  if (probe && data.overview) {
+    if (!data.overview.includes(probe.hypothesis))
+      data.overview = data.overview.replace(/^(\[(?:보통|낮음)\]\s*)?/, (_, tag = '') => tag + probe.hypothesis + ' ');
+    data.verdict = probe.verdict;
+  }
   for (const name of ['practice','reconcile']) {
     const next = name + 'After';
     if (data[next]) data[name] = [data[name], data[next]].filter(Boolean).join('\n\n');

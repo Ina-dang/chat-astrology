@@ -576,6 +576,15 @@ test.each([cases[20], cases[21], cases[22], cases[23]])(
       const data = res.body.data;
       const sent = JSON.parse(mock.mock.calls.at(-1)[1].body);
       const schema = sent.text.format.schema;
+      if (tone === 'objective') {
+        expect(schema.required).not.toContain('verdict');
+        const metric = data.verdict.match(/비슷한 조건에서 (.+?)가 늘지 않으면/)[1];
+        expect(data.overview).toContain(metric + '가 늘 수 있습니다.');
+      }
+      if (tone === 'roast') {
+        expect(schema.required).toEqual(expect.arrayContaining(['myBoast','friendEvidence','myExcuse','friendRetort']));
+        expect(data.personality.split('\n')).toHaveLength(4);
+      }
       expect(schema.required.filter(k => k.startsWith('year_'))).toEqual(
         ['year_2027', 'year_2028', 'year_2029', 'year_2030', 'year_2031']);
       expect(sent.input).not.toMatch(/"context"|"question"|"gender"|"birth"|"place"/);

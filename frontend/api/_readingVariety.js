@@ -148,6 +148,32 @@ const openings = {
   정인: ['빌린 악보의 메모를 지우고 혼자 연주함', '설명을 들은 직후와 혼자 다시 할 때의 차이'],
 };
 
+// Illustrative hypotheses, never reported as measurements. The same indicator
+// drives the opening, writing brief and falsification condition.
+const observations = {
+  비견: ['공동 편집에서 역할이 겹치면', '자기 초안으로 되돌리는 횟수'],
+  겁재: ['공동 작업의 공로를 한 사람만 인정받으면', '분담을 다시 협의하는 횟수'],
+  식신: ['연습 간격이 길어지면', '손동작의 순서가 어긋나는 횟수'],
+  상관: ['의견을 익명으로 받으면', '기존 규칙을 고치자는 제안 수'],
+  편재: ['동시에 맡은 일이 많아지면', '마감일을 다시 잡는 횟수'],
+  정재: ['지출 항목을 따로 기록하면', '다시 검토하는 지출 건수'],
+  편관: ['돌발 요청이 겹치면', '우선순위를 바꾸는 횟수'],
+  정관: ['담당자가 불분명하면', '확인을 빠뜨리는 횟수'],
+  편인: ['다른 출처를 더 찾아보면', '처음 판단을 수정한 횟수'],
+  정인: ['설명을 들은 직후 혼자 다시 해 보면', '절차를 되짚는 횟수'],
+};
+
+export function observation(summary) {
+  if (summary.tone !== 'objective' || summary.topic !== 'general' || summary.depth !== 'deep' || summary.context) return;
+  const god = summary.pillars?.[1]?.hidden?.[0]?.[1];
+  if (!observations[god]) return;
+  const [condition, metric] = observations[god];
+  return {
+    hypothesis: condition + ' ' + metric + '가 늘 수 있습니다.',
+    verdict: '비슷한 조건에서 ' + metric + '가 늘지 않으면 이 가설은 보류합니다. [낮음]',
+  };
+}
+
 const props = {
   비견: ['서로 다른 길을 가리키는 지도 두 장', '재탐색을 반복하는 내비게이션', '출발도 못 한 채 줄어드는 주차 시간'],
   겁재: ['이름이 잘린 단체 사진', '한 명 몫이 빠진 영수증', '마지막 줄이 지워진 감사 카드'],
@@ -228,6 +254,7 @@ export function narrative(summary) {
     roast ? prop ?? opening : summary.tone === 'warm' ? opening : openings[main]?.[objective ? 1 : 0] ?? opening;
   return {
     ...voice,
+    openingScene: scene,
     ...(roast ? { balance: voice.balance + ' 소재 · ' + punchlines[sceneIndex(summary, 'excuse', punchlines.length)] } : {}),
     opening: voice.opening + ' ' + (main ?? '선택') + ' · ' + scene,
     ending: voice.ending + ' ' + (main ?? '선택') + '. 도입 복사 금지.',

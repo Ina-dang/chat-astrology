@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
 import { calculateSaju } from '../../api/_tools.js';
-import { aspectScene, review } from '../../api/_readingPlan.js';
+import { aspectScene, providerFields, review } from '../../api/_readingPlan.js';
 import { chartFacts } from '../../api/_readingFacts.js';
 
 const chart = calculateSaju({ calendarType: 'solar', birth: '1988-06-19', birthTime: '14:30', timeUnknown: false });
@@ -18,6 +18,17 @@ test('turns a calculated sky label into motivations, preserving direction and re
   expect(aspectScene('상승점·태양 대립')).toBe('첫인상 → 자기 목표 · 양쪽의 줄다리기');
   expect(aspectScene('북교점 → 북교점 합')).toContain('예전과 지금');
   expect(() => aspectScene('태양·달 미등록')).toThrow('UNKNOWN_ASPECT');
+});
+
+test('bundles four spoken lines and targets missing or duplicated dialogue without losing the other chapters', () => {
+  const s = {tone:'roast', topic:'general', years:[], depth:'deep'};
+  const fields = {personality:'장면'};
+  const wire = providerFields(fields, s, {personality:'대사 누락'});
+  expect(Object.keys(wire.repair)).toEqual(Object.keys(wire.fields));
+  const lines = { myBoast:'나: “나 빠르지?” [보통]', friendEvidence:'친구: 아직 첫 장인데?', myExcuse:'뜸을 들였어.', friendRetort:'빠른 건 말뿐이네. [낮음]' };
+  expect(wire.restore(lines).personality).toBe('“나 빠르지?”\n“아직 첫 장인데?”\n“뜸을 들였어.”\n“빠른 건 말뿐이네.” [낮음]');
+  for (const myExcuse of [undefined, ' ', lines.myBoast])
+    expect(wire.restore({...lines,myExcuse}).personality).toBe('');
 });
 
 test('blocks invented markers, inverted negations and unsupported cycles outside the annual chapter', () => {
