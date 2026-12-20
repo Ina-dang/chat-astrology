@@ -555,14 +555,43 @@ function foundationProse(text, month) {
   return chartProse(text);
 }
 
-export function renderReading(reviewed, summary, month) {
-  const data = { ...reviewed.clean };
+// Keep the source character count and the reviewed response intact. This pass
+// only formats non-personalized sections already approved by review().
+export function formatOpening(data, summary) {
+  if (summary.context || summary.topic !== 'general' || summary.depth !== 'deep') return;
   const probe = observation(summary);
   if (probe && data.overview) {
-    if (!data.overview.includes(probe.hypothesis))
-      data.overview = data.overview.replace(/^(\[(?:보통|낮음)\]\s*)?/, (_, tag = '') => tag + probe.hypothesis + ' ');
+    const tag = data.overview.match(/^\[(?:보통|낮음)\]\s*/)?.[0] ?? '';
+    let body = data.overview.slice(tag.length);
+    if (body.startsWith(probe.hypothesis)) body = body.slice(probe.hypothesis.length).trim();
+    // A brief paraphrase may repeat the predicted increase. Keep the model's
+    // reasons, exceptions, counterexamples and any different comparison.
+    const echo = body.match(/^([^.!?\n]{1,74}늘(?:어날)? 수 있습니다\.)\s+(?=[가-힣])/);
+    if (echo && !/다만|반대로|때문|달리|반례|오히려|더라도|아니|않/.test(echo[1]) &&
+        (echo[1].includes(probe.condition) || echo[1].includes(probe.metric))) {
+      body = body.slice(echo[0].length);
+    }
+    data.overview = tag + [probe.hypothesis, body].filter(Boolean).join(' ');
     data.verdict = probe.verdict;
   }
+  if (summary.tone === 'roast') {
+    if (data.personality) data.personality = data.personality
+      .replace(/”[ \t]+“/g, ' ').replace(/\n{2,}/g, ' ').replace(/ +\/ +/g, ' ');
+    if (data.overview) data.overview = data.overview
+      .replace(/((?:녹음|음성|통화)[^.!?\n]{0,75}?)\d{2,4}자(?:쯤|가량) (?=끊)/g, '$1중간에 ');
+  }
+  if (summary.tone === 'direct' && /도입은 오늘 멈추/.test(data.verdict ?? '')) {
+    const action = data.guidance?.match(/^오늘 멈출 행동은 [^.!?\n]{2,70}입니다\./)?.[0];
+    if (action && data.guidance.slice(action.length).trim().length > 20) {
+      data.verdict = action + ' [낮음]';
+      data.guidance = data.guidance.slice(action.length).trim();
+    }
+  }
+}
+
+export function renderReading(reviewed, summary, month) {
+  const data = { ...reviewed.clean };
+  formatOpening(data, summary);
   for (const name of ['practice','reconcile']) {
     const next = name + 'After';
     if (data[next]) data[name] = [data[name], data[next]].filter(Boolean).join('\n\n');

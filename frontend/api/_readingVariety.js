@@ -169,6 +169,7 @@ export function observation(summary) {
   if (!observations[god]) return;
   const [condition, metric] = observations[god];
   return {
+    condition, metric,
     hypothesis: condition + ' ' + metric + '가 늘 수 있습니다.',
     verdict: '비슷한 조건에서 ' + metric + '가 늘지 않으면 이 가설은 보류합니다. [낮음]',
   };

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
 import { calculateSaju } from '../../api/_tools.js';
-import { aspectScene, providerFields, review } from '../../api/_readingPlan.js';
+import { aspectScene, formatOpening, providerFields, review } from '../../api/_readingPlan.js';
 import { chartFacts } from '../../api/_readingFacts.js';
 
 const chart = calculateSaju({ calendarType: 'solar', birth: '1988-06-19', birthTime: '14:30', timeUnknown: false });
@@ -29,6 +29,20 @@ test('bundles four spoken lines and targets missing or duplicated dialogue witho
   expect(wire.restore(lines).personality).toBe('“나 빠르지?”\n“아직 첫 장인데?”\n“뜸을 들였어.”\n“빠른 건 말뿐이네.” [낮음]');
   for (const myExcuse of [undefined, ' ', lines.myBoast])
     expect(wire.restore({...lines,myExcuse}).personality).toBe('');
+});
+
+test('preserves the reason, confidence, and opposite outcomes after folding a repeated hypothesis', () => {
+  const s = { topic:'general', depth:'deep', tone:'objective', pillars:[{}, {hidden:[['갑','식신']]}] };
+  const data = {overview:'[낮음] 연습 간격이 길어지면 순서를 놓치는 빈도가 늘어날 수 있습니다. 반복이 줄기 때문입니다.'};
+  formatOpening(data, s);
+  expect(data.overview).toBe('[낮음] 연습 간격이 길어지면 손동작의 순서가 어긋나는 횟수가 늘 수 있습니다. 반복이 줄기 때문입니다.');
+  const counter = {overview:'반대로 연습 간격이 길어지면 집중하는 시간이 늘 수 있습니다. 휴식 덕분입니다.'};
+  formatOpening(counter, s);
+  expect(counter.overview).toContain('반대로 연습 간격');
+  const lines = {personality:'“말 / 바꾸기”\n“한마디” “더”\n“셋”\n“넷”', overview:'녹음 파일이 137자쯤 끊겼어.'};
+  formatOpening(lines, {...s,tone:'roast'});
+  expect(lines.personality.split('\n')).toEqual(['“말 바꾸기”','“한마디 더”','“셋”','“넷”']);
+  expect(lines.overview).toBe('녹음 파일이 중간에 끊겼어.');
 });
 
 test('blocks invented markers, inverted negations and unsupported cycles outside the annual chapter', () => {
