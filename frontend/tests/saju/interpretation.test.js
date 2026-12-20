@@ -172,6 +172,7 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   if (prompt.tone === 'roast') {
     expect(sent.instructions).toContain('모든 항목 마지막에 [보통] 또는 [낮음]');
     expect(sent.instructions).toMatch(/^personality → .*대사·상황 요약 금지/m);
+    expect(sent.instructions.includes('총평 생략')).toBe(!includeStars);
     expect(sizes.reduce((a,b) => a+b)).toBeLessThan(5200);
   }
   expect(sizes.filter(n => n <= 40)).toEqual([]);

@@ -69,6 +69,9 @@ function deepInstructions(s) {
   return [
     '한국어 사주 종합 ' + ({roast:4500, warm:4650}[s.tone] ?? 4800) + '자(4000~6000자). 장마다 새 장면, 긴 장은 원인과 결과 두 문단. 앞 장 요약 금지.',
     voice,
+    ...(s.tone === 'roast' && !s.sky
+      ? ['생활 장면은 동작·반응·손해 세 문장. practice와 reconcile은 각 칸 네 문장으로 끝내고 총평 생략. 명리 근거와 반례는 충분히.']
+      : []),
     '개인정보 추측·사건 예언·의료/투자/법률 지시 금지. 미성년은 학교·가족·또래만.',
     '계산값과 유보 유지. hidden 첫 항목이 본기. 한자·학설명·재판정 금지. 용어는 첫 등장에만 쉬운 말로. 균형은 synthesis만. 신살은 structureReading에서만 [낮음].',
     s.timeKnown ? '' : '시주·대운 미상. 세 기둥으로만.',
@@ -345,7 +348,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 115.3 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 115.4 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(

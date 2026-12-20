@@ -392,7 +392,7 @@ export function fieldPlan(summary) {
     if (hasExchange(summary)) budgets.personality = 220;
     const flexible = keys.filter(k => !budgets[k]);
     const target = !deep ? 5500 : summary.context ? 5900 :
-      ({roast:summary.sky ? 4850 : 5150, direct:directSky ? 5900 : 5650, warm:summary.sky ? 5200 : 5500}[summary.tone] ?? 5900);
+      ({roast:summary.sky ? 4850 : 5000, direct:directSky ? 5900 : 5650, warm:summary.sky ? 5200 : 5500}[summary.tone] ?? 5900);
     const fixed = keys.reduce((sum, k) => sum + (budgets[k] ?? 0), 0);
     const typical = Math.max(150, Math.round((target - fixed) / Math.max(1, flexible.length)));
     const scale = Math.min(1, target / (fixed + flexible.length * typical));
@@ -630,8 +630,15 @@ export function formatOpening(data, summary) {
   }
   if (summary.tone === 'roast') {
     if (data.personality && hasExchange(summary)) {
-      const exchange = dialogueScene(summary).lines.map(line => '“' + line + '”').join('\n');
-      data.personality = exchange + '\n\n' + data.personality;
+      const { lines } = dialogueScene(summary);
+      const exchange = lines.map(line => '“' + line + '”').join('\n');
+      let analysis = data.personality.replace(/(^|\s)네는(?=\s)/g, '$1너는');
+      for (const line of lines) {
+        const prefix = [line, '“' + line + '”'].find(candidate => analysis.startsWith(candidate + ' '));
+        if (prefix && analysis.slice(prefix.length).replace(/\[(낮음|보통)\]/g, '').trim().length > 20)
+          analysis = analysis.slice(prefix.length).trim();
+      }
+      data.personality = exchange + '\n\n' + analysis;
     }
     if (data.overview) data.overview = data.overview
       .replace(/((?:녹음|음성|통화)[^.!?\n]{0,75}?)\d{2,4}자(?:쯤|가량) (?=끊)/g, '$1중간에 ');

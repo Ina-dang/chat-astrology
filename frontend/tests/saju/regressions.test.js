@@ -58,6 +58,9 @@ test('keeps editorial dialogue out of model output, repairs and measured prose',
   formatOpening(data,s);
   expect(data.personality.split('\n\n')).toEqual([dialogueScene(s).lines.map(line => '“' + line + '”').join('\n'),prose]);
   expect(checked.clean.personality).toBe(prose);
+  const repeated = {personality:dialogueScene(s).lines[1] + ' 네는 선택을 맡겼지만 상대가 다시 고칠 부분이 더 많아졌어. [낮음]'};
+  formatOpening(repeated,s);
+  expect(repeated.personality.split('\n\n')[1]).toBe('너는 선택을 맡겼지만 상대가 다시 고칠 부분이 더 많아졌어. [낮음]');
   for (const extra of [{context:{work:'private'}},{tone:'warm'},{topic:'career'},{depth:'basic'}]) {
     const other = {personality:prose};
     formatOpening(other,{...s,...extra});
