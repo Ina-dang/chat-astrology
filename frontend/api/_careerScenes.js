@@ -309,7 +309,10 @@ export function careerScenes(summary) {
       occupations[domain].map(([title, trial]) => ({ domain, task, title, trial })));
     const chosen = choices[(day + offset + i) % choices.length];
     const alternatives = choices.filter(x => x !== chosen).map(({ domain, title, trial }) => ({ domain, title, trial }));
-    return { basis, god, ...chosen, alternatives };
+    const [fit, cost] = workConditions[god];
+    const reason = basis + '의 ' + god + '에서 본 적성 단서 · ' + fit + '\n' +
+      '같은 직업에서도 지치기 쉬운 조건 · ' + cost;
+    return { basis, god, ...chosen, alternatives, reason };
   });
 }
 
@@ -331,10 +334,10 @@ export function careerFields(summary) {
   const paths = careerScenes(summary);
   if (paths.length !== 2) return {};
   const describe = (i) => {
-    const { basis, god, domain, task, title } = paths[i];
+    const { domain, basis, god, task, title } = paths[i];
     const [fit, cost] = workConditions[god];
     return domain + ' · ' + title + ' · ' + basis + ' ' + god + ' → ' + task +
-      '. ' + fit + ' ↔ ' + cost + (i ? '. 막힌 상황을 풀 방법까지.' : '. 결과물의 차이까지.');
+      '. ' + fit + ' ↔ ' + cost + (i ? '. 막힌 지점과 우회한 뒤의 차이.' : '. 완성한 결과물과 사용자의 반응.');
   };
   return {
     career: describe(0),

@@ -70,7 +70,7 @@ function readingInstructions(summary, repair) {
     '나답서 한국어 명리 해석. ' + summary.year + '년 ' + readings[summary.topic] + '.',
     '장마다 새 발견 하나. 같은 장면·조언·빈 칭찬 금지. 문장 호흡을 바꾼다.',
     summary.tone === 'roast'
-      ? 'ROAST 10/10. 친한 친구의 독설처럼 정중하게 뼈를 때린다. 핑계와 행동의 모순을 끝까지 밀어붙여라. 웃긴 뒤 위로·훈계·농담 해설 금지. 원국과 시기 근거는 정확하게. 가상의 버릇만 겨냥하고 인격·외모·정체성·취약성은 조롱하지 않는다.'
+      ? 'ROAST 10/10. 눈치 빠른 친구의 반말. 핑계와 행동의 모순을 끝까지 까발린다. 웃긴 뒤 위로·훈계·농담 해설 금지. 가상의 버릇만 겨냥하고 인격·외모·정체성·취약성은 조롱하지 않는다.'
       : summary.tone === 'warm'
         ? '다정한 존댓말로 옆에서 이야기하듯 쓴다. 마음이 걸리는 선택을 짚고 당장 부담 없이 시도할 작은 행동을 질문으로 건넨다. 근거 없는 위로를 피한다.'
         : summary.tone === 'objective'
@@ -310,7 +310,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 64 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 69 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -347,7 +347,7 @@ export default async function handler(req, res) {
       const instructions =
         readingInstructions(prompt, repair) +
         (requested.career || requested.careerOther
-          ? ' 직업은 지정된 십성의 뜻을 현장 판단으로 연결하고 같은 직무에서 몰입할 환경과 소진될 조건을 대조한다. 직함은 제목에만 표시된다. 자격·채용 예측과 실습은 빼라.'
+          ? ' 직업은 같은 직무에서 몰입할 환경 ↔ 지칠 조건을 실제 작업 순서와 결정 한 장면으로 보여준다. 제목·조건 문구 복사, 채용 예측·실습 금지.'
           : '') +
         (prompt.sky
           ? ' 별자리는 cross·sky에서만. 「」 안 글자는 빠짐없이 사용하고 지정 외 천체·날짜·변동 위치는 제외.'
@@ -452,6 +452,7 @@ export default async function handler(req, res) {
     const quality = {
       complete,
       firstComplete: attempts === 1 && complete,
+      ...(isLong(depth) && { withinTarget: checked.chars >= 4000 && checked.chars <= 6000 }),
       repaired,
       characters: checked.chars,
       defaulted: display.defaulted,
@@ -490,6 +491,9 @@ export default async function handler(req, res) {
         attempts,
         repaired,
         initialIssueCount: fix.length,
+        firstComplete: quality.firstComplete,
+        characters: quality.characters,
+        withinTarget: quality.withinTarget,
         remainingIssueCount: Object.keys(checked.issues).length,
         durationMs: Date.now() - startedAt,
         model: payload.usage.model,

@@ -51,19 +51,37 @@ test('rejects reversals of calculated strength and invented exposed stems, and r
   expect(review(sample, sample, { slots: [{}] }).clean).toEqual({ cross: '별자리 목록 첫 두 배치는', time0: '원국과의 관계 의미' });
 });
 
-test('varies life scenes across pillars even for one day master, independently of tone and free text', () => {
+test('varies scenes by pillars and tone while ignoring free text', () => {
   const scenarios = new Set();
   for (const b of '子丑寅卯辰巳午未申酉戌亥') {
     const chart = { topic: 'general', dayMaster: { hanja: '갑' },
       pillars: [{ hanja: '甲子' }, { hanja: '乙' + b, hidden: [['갑', '비견']] }, { hanja: '甲子' }] };
     const settings = chapterSettings(chart);
     scenarios.add(settings.turningPoint);
-    expect(chapterSettings({ ...chart, context: { work: 'private' }, tone: 'roast' })).toEqual(settings);
+    expect(chapterSettings({ ...chart, context: { work: 'private' } })).toEqual(settings);
+    const all = ['direct', 'warm', 'objective', 'roast'].map(tone => chapterSettings({ ...chart, tone }));
+    for (const k of Object.keys(settings)) expect(new Set(all.map(s => s[k])).size).toBe(4);
     const voice = narrative({ ...chart, tone: 'roast' });
     expect(voice.opening).toMatch(/지도|내비게이션|주차/);
     expect(voice.balance).toContain('스스로 들키는 순간');
   }
   expect(scenarios.size).toBeGreaterThan(3);
+});
+
+test('removes pure table directions from counted prose but preserves meaningful qualifications', () => {
+  const claim = '같은 힘도 맡은 역할에 따라 쓰임이 달라집니다.';
+  for (const filler of [
+    '월령의 도움 여부와 투간 목록은 이미 표에 제시된 내용만 참고하면 됩니다.',
+    '월령의 도움, 뿌리의 위치, 드러난 목록은 이미 계산표에 있으니 여기서는 해석의 차이만 본다.',
+    '월령의 도움 여부, 뿌리 위치, 드러난 목록은 계산표에서만 판단하고 여기서는 다시 단정하지 않는다.',
+  ]) {
+    const result = review({ foundation: claim + ' ' + filler + ' [보통]' }, { foundation: '' }, {});
+    expect(result.clean.foundation).toBe(claim + ' [보통]');
+    expect(result.chars).toBe(result.clean.foundation.length);
+    expect(review({ foundation: filler + '[낮음]' }, { foundation: '' }, {}).issues.foundation).toBeTruthy();
+  }
+  const text = '뿌리가 없는 경우는 계산표를 참고하세요. 계산표의 조건과 실제 행동이 다를 수 있어요.';
+  expect(review({ foundation: text }, { foundation: '' }, {}).clean.foundation).toBe(text);
 });
 
 test('uses distinct monthly dilemmas and rotates satire without consulting personal input', () => {

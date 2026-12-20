@@ -455,6 +455,7 @@ test.each([3999, 4000, 6000, 6001])('uses a single call for a complete %i-charac
   const res = await request(input);
   expect(res.body.data.quality).toMatchObject({
     complete: true, attempts: 1, repaired: false, characters: size, issues: [],
+    withinTarget: size >= 4000 && size <= 6000,
   });
   expect((await request(input)).body.usage.cached).toBe(true);
   expect(mock).toHaveBeenCalledTimes(1);
@@ -523,6 +524,8 @@ test.each([cases[20], cases[21], cases[22], cases[23]])(
     vi.stubGlobal('fetch', mock);
     const readings = [];
     const briefs = [];
+    const inputs = [];
+    const illustrations = [];
     for (const tone of ['direct', 'warm', 'objective', 'roast']) {
       const res = await request({ ...validInput, ...fixture, tone, depth: 'deep', year: 2027 });
       const data = res.body.data;
@@ -534,10 +537,20 @@ test.each([cases[20], cases[21], cases[22], cases[23]])(
       expect(data.quality).toMatchObject({ complete: true, attempts: 1, sources: { personal: false } });
       expect(data.yearReading).not.toContain('확인이 필요');
       expect(data.career).toContain('각각 20분');
+      const { tone: requestedTone, ...facts } = JSON.parse(sent.input);
+      expect(requestedTone).toBe(tone);
+      inputs.push(JSON.stringify(facts));
+      illustrations.push(sent.instructions.match(/turningPoint → .*? \/ (.+?) · 약/)?.[1]);
+      for (const { reason } of careerScenes(facts)) {
+        expect(data.career.split(reason)).toHaveLength(2);
+        expect(sent.instructions).not.toContain(reason);
+      }
       readings.push(JSON.stringify([data.evidence, data.career.split('\n').slice(0, -1)]));
       briefs.push(sent.instructions.split('\n').find(line => line.startsWith('verdict → ')));
     }
     expect(new Set(briefs).size).toBe(4);
+    expect(new Set(inputs).size).toBe(1);
+    expect(new Set(illustrations).size).toBe(4);
     expect(new Set(readings).size).toBe(1);
     expect(mock).toHaveBeenCalledTimes(4);
   });

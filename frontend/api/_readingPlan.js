@@ -1,5 +1,5 @@
 import { clarifyStructure, conflictsWithRoots, matchingPositions, skySections, sourceIssue, yearClaim } from './_readingChecks.js';
-import { chapterSettings, distinctSentences, narrative, repeatedPassages, yearFocus } from './_readingVariety.js';
+import { chapterSettings, distinctSentences, narrative, repeatedPassages, trimTableDirections, yearFocus } from './_readingVariety.js';
 import { careerFields, careerScenes, trialQuestion } from './_careerScenes.js';
 
 const stems = '甲乙丙丁戊己庚辛壬癸',
@@ -164,7 +164,7 @@ export function fieldPlan(summary) {
   const voice = narrative(summary);
   const fields = {
     overview: voice.opening,
-    strengths: '남들이 지나치는 문제를 발견하거나 도울 때의 구체적인 행동',
+    strengths: '남들이 놓친 단서와 그걸 알아챈 행동, 그 덕에 달라지는 상대의 다음 선택',
     balance: voice.balance ?? '좋은 의도가 역효과를 내는 순간과 미리 알아챌 신호',
     comparison: voice.comparison,
     guidance: summary.context
@@ -191,7 +191,7 @@ export function fieldPlan(summary) {
       const arc = arcStages(summary);
       if (arc.length) {
         fields.lifeArc = arc.map(row => row.stage + ' ' + row.god).join(' → ') +
-          '. 같은 재능 하나가 친구와 배우기, 함께 맡기, 경험을 전하기로 달라지는 가상 이야기. 각 십성이 전환점에서 바꾸는 역할을 짚는다. 연도별 사건·조언·숫자 생략.';
+          '. 같은 재능을 처음 배운 날에서 넘겨주는 날까지 세 장면. 매번 십성이 바꾸는 역할과 지난 방식이 통하지 않는 이유. 연도·숫자·조언 생략.';
       }
       const month = summary.pillars?.[1];
       const inner = month?.hidden?.[0]?.[1];
@@ -205,9 +205,12 @@ export function fieldPlan(summary) {
       Object.assign(fields, careerFields(summary));
       fields.career ??= '직업을 단정하지 말고 어떤 작업이 잘 맞을지 예시로 설명한다.';
       fields.money = '재물 · 시간을 들여 익힌 것이 어떤 과정을 거쳐 보상으로 이어지는지, 대가를 못 받는 조건과 비교한다. 실제 소득은 추정하지 않는다.';
-      fields.love = summary.tone === 'objective'
-        ? '두 가지 의사소통 방법과 각 방법을 쓴 뒤 확인할 반응만 기록한다.'
-        : '잘못 전해질 만한 말과 같은 뜻을 다정하게 다시 말한 대사를 한 쌍으로 보여 준다. 관계 상태를 추정하지 않는다.';
+      fields.love = ({
+        objective: '두 의사소통 방식에 따른 반응과 구분 기준.',
+        roast: '본인이 보낸 말과 상대가 받은 뜻을 자막처럼 나란히. 변명을 무너뜨릴 행동으로 끝.',
+        warm: '서운함을 숨긴 대사와 같은 뜻을 솔직하게 건네는 대사 한 쌍. 듣는 쪽의 다른 해석까지.',
+        direct: '한마디를 아껴 커지는 오해와 먼저 꺼낼 말. 누가 언제 말하는지 분명하게.',
+      })[summary.tone] ?? '관계의 오해를 풀 두 가지 대화 방식.';
     } else {
       fields.scene = '선택한 주제에만 집중해서 상반된 두 장면의 조건·반응·대가를 대조';
       fields.alternative = '선택한 주제에서 전통 해석이 빗나갈 반례와 대안의 장단점';
@@ -360,7 +363,8 @@ export function review(value, fields, summary) {
       issues[key] = slot.scope + ' · 연도와 나이를 쓰지 말 것';
     else if (repeated(str)) issues[key] = '다른 장을 거의 그대로 반복한 본문을 이 장 고유의 장면으로 다시 작성';
     else {
-      const distinct = distinctSentences(str, seen);
+      const body = key === 'foundation' || key === 'balanceReading' ? trimTableDirections(str) : str;
+      const distinct = distinctSentences(body, seen);
       if (!distinct.replace(/\[(보통|낮음)\]/g, '').trim()) {
         issues[key] = '다른 장에 없는 구체적인 장면과 판단을 제시';
         continue;
@@ -498,6 +502,7 @@ export function renderReading(reviewed, summary, month) {
         ...paths.map(({ domain, title }, i) => {
           const part = i ? data.careerOther : data.career;
           return (i ? '두 번째 길 · ' : '첫 번째 길 · ') + domain + ' · ' + title + '\n' +
+            paths[i].reason + '\n' +
             (part || '이 분야의 해설은 확인이 필요합니다.');
         }),
         ['직접 비교해 보기', '각각 20분씩 해 보세요.',
