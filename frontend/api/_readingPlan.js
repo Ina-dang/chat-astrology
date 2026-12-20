@@ -150,9 +150,10 @@ function foundationBrief(summary) {
   const anchor = master && inner ? master.name + master.element + ' 일간 · 월지 본기 ' + inner : '일간과 월지 본기';
   const formation = summary.structure?.formations?.[0];
   const condition = formation
-    ? '합이 있어도 합화를 단정 못 하는 이유를 ' +
-      (formation.includes('충 동반') ? '충 동반' : formation.includes('계절 불일치') ? '계절 불일치' :
-        formation.includes('천간에 없음') ? '천간에 나타나지 않음' : '계절과 천간 조건') + '에 연결.'
+    ? (formation.includes('충 동반') ? '충 동반에 연결해 합화 유보를 설명. 끌리지만 한 방향으로 굳지 않는 사례.' :
+      formation.includes('계절 불일치') ? '계절이 맞지 않아 합화를 유보한 이유.' :
+        formation.includes('천간에 없음') ? '천간에 드러나지 않아 합화를 유보한 이유.' :
+          '계절과 천간이 맞아 합화 검토 가능. 실제 전환은 미확정.')
     : '월지 본기만 보면 놓칠 일지의 단서와 비교.';
   return anchor + '에서 출발. ' + (summary.timeKnown === false
     ? '세 기둥의 격국 후보가 유리한 선택과 시각이 없어 미룰 판단을 구분.'
@@ -250,7 +251,7 @@ export function fieldPlan(summary) {
         const aspect = label.split(' · ').at(-1);
         fields[key] = key === 'skyNode'
           ? label + '에서 배움이나 관계의 과제 하나.'
-          : '「' + aspect + '」로 시작. ' + (key === 'skyAngle'
+          : '「' + aspect + '」 그대로 첫 줄에 복사. 다음 줄은 천체명·각도명 없이 ' + (key === 'skyAngle'
             ? '두 힘이 맞물리는 장면과 반례.'
             : key.endsWith('0') ? '기준 연도 세운과 공통점.' : '세운과 해석이 갈리는 조건.');
       }

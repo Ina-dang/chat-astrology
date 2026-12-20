@@ -184,6 +184,9 @@ export function sourceIssue(key, text, summary) {
     }
   }
   if (key === 'foundation') {
+    if (summary.structure?.formations?.[0]?.includes('전환 유보') &&
+        /(?:합화|전환)(?:가|이|는|은)?\s*(?:멈추지 않|확실(?:하다|합니다|해요)|확정됐|계속 진행(?:된다|됩니다)|완료됐)/.test(text))
+      return '합의 가능성은 있어도 실제 전환은 유보한 이유를 설명';
     if (/합화(?:가|는|로)?\s*(?:성립합니다|됩니다|되었|확정|완성)/.test(text))
       return '합화는 후보 또는 유보로만 설명하고 전환을 확정하지 말 것';
     const decision = summary.structure?.strength;

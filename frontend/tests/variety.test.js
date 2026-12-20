@@ -23,6 +23,14 @@ test('excludes a mislocated root and unsupported seasonal help without counting 
   expect(result.foundationOnly).toBe(true);
 });
 
+test('preserves a deferred transformation and prevents a fabricated continuous transition', () => {
+  const chart = { structure: { formations: ['계절 일치 · 충 동반 · 전환 유보'] } };
+  for (const text of ['충이 있어도 전환이 멈추지 않습니다.', '합화가 확실합니다.'])
+    expect(sourceIssue('foundation', text, chart)).toContain('유보');
+  for (const text of ['충이 있으면 전환이 확실하지 않습니다.', '합화를 유보합니다.'])
+    expect(sourceIssue('foundation', text, chart)).toBeUndefined();
+});
+
 test('keeps a missing hour out of cycle claims and offers a three-pillar alternative', () => {
   const summary = { timeKnown: false, topic: 'general', depth: 'deep', slots: [], markerNames: [] };
   const fields = fieldPlan(summary);

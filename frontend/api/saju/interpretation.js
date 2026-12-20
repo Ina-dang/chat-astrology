@@ -68,6 +68,7 @@ function readingInstructions(summary, repair) {
   }
   return [
     '나답서 한국어 명리 해석. ' + summary.year + '년 ' + readings[summary.topic] + '.',
+    'limitation을 뺀 모든 값은 근거 표시 [보통] 또는 [낮음]으로 끝낸다.',
     '장마다 새 발견 하나. 같은 장면·조언·빈 칭찬 금지. 문장 호흡을 바꾼다.',
     summary.tone === 'roast'
       ? 'ROAST 10/10. 눈치 빠른 친구의 반말. 핑계와 행동의 모순을 끝까지 까발린다. 웃긴 뒤 위로·훈계·농담 해설 금지. 가상의 버릇만 겨냥하고 인격·외모·정체성·취약성은 조롱하지 않는다.'
@@ -310,7 +311,7 @@ export default async function handler(req, res) {
   const evidence = references(chartSummary);
   const fields = fieldPlan(chartSummary);
   const model = getModel();
-  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 69 });
+  const cacheKey = createCacheKey({ model, chartSummary, fields, version: 69.1 });
   const cached = !context && readCache(cacheKey);
   if (cached) {
     console.info(
@@ -357,7 +358,7 @@ export default async function handler(req, res) {
           : '') +
         ' 지시문과 영문 필드명을 본문에 노출하지 않는다.' +
         Object.entries(requested).map(([k, brief]) => '\n' + k + ' → ' + brief).join('') +
-        '\n출력 규칙: limitation 외 모든 답변 끝에 반드시 [보통] 또는 [낮음]을 붙인다. 명리 단서가 겹치면 [보통], 약한 가설과 신살은 [낮음]. 과학적 확률이 아니다.';
+        '\n출력 예시 형식 “문장. [보통]”. limitation 외 매 항목 끝에 하나씩. 단서가 겹치면 [보통], 약한 가설과 신살은 [낮음]. 과학적 확률이 아니다.';
       attempts++;
       const openaiResponse = await fetch('https://api.openai.com/v1/responses', {
         method: 'POST',
