@@ -556,6 +556,22 @@ test.each([cases[20], cases[21], cases[22], cases[23]])(
     expect(mock).toHaveBeenCalledTimes(4);
   });
 
+test('renders the calculated aspect once when the first response contains only the scene', async () => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  const mock = vi.fn(async (_, opts) => {
+    const data = sampleFields(opts);
+    data.skyAngle = '모임에서 발표를 맡으면 준비에 공을 들이지만 의견이 많아질수록 말이 짧아질 수 있습니다. [보통]';
+    return responseFor(data);
+  });
+  vi.stubGlobal('fetch', mock);
+  const input = { ...validInput, year: 2027, includeStars: true, place: seoul, depth: 'deep' };
+  const res = await request(input);
+  expect(res.body.data.quality.firstComplete).toBe(true);
+  expect(res.body.data.cross.split(skyFacts({ ...validInput, year: 2027, place: seoul }).angles[0])).toHaveLength(2);
+  expect(res.body.data.cross).toContain('모임에서 발표');
+  expect(mock).toHaveBeenCalledTimes(1);
+});
+
 test('repairs a misplaced year and swapped aspect, preserving valid chapters and omitting personal input', async () => {
   process.env.OPENAI_API_KEY = 'test-key';
   const mock = vi.fn(async (_, opts) => {

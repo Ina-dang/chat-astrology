@@ -261,7 +261,7 @@ export function fieldPlan(summary) {
         const aspect = label.split(' · ').at(-1);
         fields[key] = key === 'skyNode'
           ? label + '에서 배움이나 관계의 과제 하나.'
-          : '「' + aspect + '」 그대로 첫 줄에 복사. 다음 줄은 천체명·각도명 없이 ' + (key === 'skyAngle'
+          : '「' + aspect + '」의 의미만 두 문장. ' + (key === 'skyAngle'
             ? '두 힘이 맞물리는 장면과 반례.'
             : key.endsWith('0') ? '기준 연도 세운과 공통점.' : '세운과 해석이 갈리는 조건.');
       }
@@ -290,6 +290,11 @@ export function fieldPlan(summary) {
       for (const key of Object.keys(skySections(summary.sky))) budgets[key] = 110;
     }
     if (summary.context) budgets.personal = 440;
+    if (summary.sky && summary.depth === 'deep' && summary.topic === 'general' && ['direct','roast'].includes(summary.tone)) {
+      fields.foundation += ' 두 문단. 두 번째는 같은 인물이 정반대로 선택하는 순간과 그 이유.';
+      fields.turningPoint &&= fields.turningPoint + ' 전후 각각 세 문장.';
+      fields.money += ' 누가 시간을 쓰고 누가 이익을 가져가는지 거래 전후를 네 문장으로.';
+    }
     for (const key of Object.keys(fields)) if (key.startsWith('time')) budgets[key] = summary.sky ? 110 : 155;
     // Reserve room for causal explanations. Scale only active chapters to fit
     // the same envelope even when the hour, stars or a career path are absent.

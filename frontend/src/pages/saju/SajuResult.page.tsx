@@ -11,7 +11,7 @@ import { MasterKey, BalanceGuide, MarkerGuide } from './SajuGuide';
 import { TimeReport, type Comparison } from './TimeReport';
 import { ReadingGuide, Glossed, Term } from '@/components/reading/ReadingGuide';
 const sajuStorageKey = 'saju.input.v1';
-const interpretationStoragePrefix = 'saju.interpretation.v91.1';
+const interpretationStoragePrefix = 'saju.interpretation.v91.2';
 
 type SajuInput = Birth;
 
@@ -532,7 +532,7 @@ const SajuResultPage = () => {
                         {pillar.label} · {pillar.name}({pillar.hanja})
                       </h4>
                       <p>
-                        천간 {pillar.stem.hanja} · <Glossed text={pillar.tenGodStem} /> / 12운성{' '}
+                        천간 {pillar.stem.name}({pillar.stem.hanja}) · <Glossed text={pillar.tenGodStem} /> / 12운성{' '}
                         <Term name={pillar.twelveStage + ' (12운성)'}>{pillar.twelveStage}</Term>
                       </p>
                       <p>
@@ -823,7 +823,7 @@ const SajuResultPage = () => {
                             }
                             return (
                               <p key={i}>
-                                <Glossed text={readingParagraph(part, source)} extra={source === 'cross' ? '별자리' : undefined} />
+                                {source === 'personal' ? part : <Glossed text={readingParagraph(part, source)} extra={source === 'cross' ? '별자리' : undefined} />}
                               </p>
                             );
                           })}

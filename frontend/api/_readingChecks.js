@@ -22,10 +22,16 @@ function aspectIssue(key, text, sky) {
   const [a, b, kind] = label.split(/·| → | /);
   const names = new Set([...text.matchAll(bodyPoint)].map(match => match[1]));
   const kinds = text.match(aspect) ?? [];
-  if (names.size !== (a === b ? 1 : 2) || !names.has(a) || !names.has(b) ||
+  // A standalone scene has no astronomical assertions. Its slot owns the full
+  // calculated heading. If any sign is quoted, check the entire pair as before.
+  if (!names.size && !kinds.length && !/천체|하우스|별자리|각도|행성|자리의|교점|도수|[°→]|달빛|달과|달의/.test(text) &&
+      !new RegExp(point.replace('달|','')).test(text) &&
+      text.replace(/\[(?:보통|낮음)\]|[^가-힣]/g,'').length >= 24) return;
+  if ((key.startsWith('skyTurn') && a !== b && text.includes(b + ' → ' + a)) ||
+      names.size !== (a === b ? 1 : 2) || !names.has(a) || !names.has(b) ||
       (a === b && !text.includes(label)) ||
       !kinds.includes(kind) || kinds.some(k => k !== kind))
-    return label + '만 설명하고 두 대상 이름과 각도명을 본문에 모두 명시';
+    return label + '의 의미를 구체적인 상황으로만 설명. 이름·각도·제목은 서버가 표시';
 }
 // A compressed phrase may assign two different chart links to the same pair.
 // Only expand from the calculated pairs. Never guess which other pair was meant.

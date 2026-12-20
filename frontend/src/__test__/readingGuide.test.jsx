@@ -59,7 +59,7 @@ test('explains confidence and day stems, and restores original signs in expert m
   expect(screen.getByText(terms.사주['[낮음]'])).toBeVisible();
   await user.click(screen.getByLabelText('용어 풀이 닫기'));
   await user.click(screen.getByText('전문 풀이'));
-  expect(screen.getByText(/월지 未, 정미/)).toBeVisible();
+  expect(screen.getByText(/월지 미\(未\), 정미\(丁未\)/)).toBeVisible();
 });
 
 test('shows each real marker once and identifies the matching pillar without asserting a prediction', async () => {

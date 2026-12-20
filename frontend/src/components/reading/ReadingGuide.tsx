@@ -206,9 +206,20 @@ function readSigns(text: string) {
     .replace(/[甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥]/g, c => sounds[signs.indexOf(c)]);
 }
 
+// Expert mode keeps the glyphs. Read unpaired ones too, without doubling 정미(丁未).
+function annotateSigns(text: string) {
+  return text.replace(/[甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥]+/g, (group, index) => {
+    const sound = readSigns(group);
+    const before = text.slice(0, index);
+    if (before.endsWith(sound + '(') && text[index + group.length] === ')') return group;
+    if (text.startsWith('(' + sound + ')', index + group.length)) return group;
+    return sound + '(' + group + ')';
+  });
+}
+
 export function Glossed({ text, extra }: { text: string; extra?: Subject }) {
   const { subject, easy } = useReading();
-  if (!easy) return <>{text}</>;
+  if (!easy) return <>{subject === '사주' ? annotateSigns(text) : text}</>;
   const readable = subject === '사주' ? readSigns(text) : text;
   const seen = new Set<string>();
   return (

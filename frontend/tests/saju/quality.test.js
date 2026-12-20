@@ -64,10 +64,17 @@ test('checks the exact pair and aspect separately for natal and moving points', 
     angles: ['상승점·태양 대립'], turns: ['2027-01-20 · 토성 → 상승점 사각'] };
   const issue = (text, key = 'skyAngle') => sourceIssue(key, text, { sky });
   expect(issue('태양과 상승점의 대립은 이런 조합이에요.')).toBeUndefined();
+  const scene = '회의에서 먼저 결론을 말하면 질문이 줄어들어요. 반대로 질문을 먼저 받으면 놓친 실마리가 드러나요.';
+  expect(issue(scene)).toBeUndefined();
+  expect(issue(scene, 'skyTurn0')).toBeUndefined();
+  for (const label of ['토성의 힘.', '목성은 커집니다.', '화성·금성 육각.', '대립입니다.', '엉뚱한 천체.', '토성 → 달 사각.'])
+    expect(issue(label + ' ' + scene)).toBeTruthy();
+  expect(issue('자료 부족.')).toBeTruthy();
   expect(issue('상승점 염소자리와 중천 전갈자리의 조합은')).toBeTruthy();
   expect(issue('상승점·태양 삼각')).toBeTruthy();
   expect(issue('상승점·태양 대립, 토성·상승점 사각')).toBeTruthy();
   expect(issue('토성과 상승점의 사각을 살펴요.', 'skyTurn0')).toBeUndefined();
+  expect(issue('상승점 → 토성 사각', 'skyTurn0')).toBeTruthy();
   expect(issue('상승점과 태양의 대립', 'skyTurn0')).toBeTruthy();
 });
 test('guards changed placements, invented dates and ungrounded personal claims', () => {

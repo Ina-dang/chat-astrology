@@ -66,6 +66,7 @@ export function readingParagraph(text: string, source?: string | null) {
         name + end + ((name.charCodeAt(name.length - 1) - 0xac00) % 28 ? '과' : '와'))
     : text;
   const labels = prose.match(/\[(?:보통|낮음)\]/g);
-  if (!labels || labels.length < 2 || new Set(labels).size !== 1 || !prose.endsWith(labels[0])) return prose;
-  return prose.replace(/[ \t]*\[(?:보통|낮음)\][ \t]*/g, ' ').replace(/ *\n */g, '\n').trim() + ' ' + labels[0];
+  if (!labels || labels.length < 2 || new Set(labels).size !== 1 || !/\[(보통|낮음)\][.!?]?$/.test(prose)) return prose;
+  return prose.replace(/[ \t]*\[(?:보통|낮음)\][ \t]*/g, ' ').replace(/ +([.,!?])/g, '$1')
+    .replace(/ *\n */g, '\n').trim() + ' ' + labels[0];
 }

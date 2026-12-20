@@ -15,6 +15,7 @@ test('keeps dialogue breaks, distinct labels and user quotes while folding repea
   const reply = '첫마디 [보통]\n두 번째 [보통]\n반격 [보통]';
   expect(readingParagraph(reply, 'personality')).toBe('첫마디\n두 번째\n반격 [보통]');
   expect(readingParagraph(reply, 'personal')).toBe(reply);
+  expect(readingParagraph('첫 문장 [보통]. 다음 문장 [보통].', 'practice')).toBe('첫 문장. 다음 문장. [보통]');
   const mixed = '근거 [보통] 가설 [낮음]';
   expect(readingParagraph(mixed)).toBe(mixed);
   expect(readingParagraph('「월지 본기 비견」와 「달」', 'cross')).toBe('「월지 본기 비견」과 「달」');
