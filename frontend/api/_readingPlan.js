@@ -1,5 +1,5 @@
 import { matchingPositions, skySections, sourceIssue, yearClaim } from './_readingChecks.js';
-import { distinctSentences, narrative, repeatedPassages, yearFocus } from './_readingVariety.js';
+import { chapterSettings, distinctSentences, narrative, repeatedPassages, yearFocus } from './_readingVariety.js';
 import { careerFields, careerScenes } from './_careerScenes.js';
 
 const stems = '甲乙丙丁戊己庚辛壬癸',
@@ -126,10 +126,10 @@ export function fieldPlan(summary) {
     overview: voice.opening,
     strengths: '남들이 지나치는 문제를 발견하거나 도울 때의 구체적인 행동',
     balance: '좋은 의도가 역효과를 내는 순간과 미리 알아챌 신호',
-    comparison: '같은 행동을 다르게 해석할 가능성 두 가지와 둘을 가릴 관찰 질문',
+    comparison: voice.comparison,
     guidance: summary.context
       ? '개인 일정과 의사결정 순서는 personal에서만 제시한다. 여기서는 누구나 할 수 있는 관찰 질문과 확인 방법만 쓴다.'
-      : '이번 주에 할 작은 실험과 계속하거나 바꿀 조건. 실제 기회가 있으면 무엇을 먼저 확인할지 설명한다.',
+      : voice.guidance,
     verdict: voice.ending,
     limitation: '불확실성과 검증 한계',
   };
@@ -144,12 +144,13 @@ export function fieldPlan(summary) {
   }
   if (isLong(summary.depth)) {
     if (summary.topic === 'general') {
-      fields.personality = '남들이 보는 표정과 속으로 하는 생각이 어긋나는 장면. 객관 말투이면 관찰 가능한 행동만, 그 외에는 짧은 혼잣말도 넣는다.';
+      fields.personality = voice.personality;
       Object.assign(fields, careerFields(summary));
       fields.career ??= '직업을 단정하지 말고 어떤 작업이 잘 맞을지 예시로 설명한다.';
       fields.money = '재물 · 시간을 들여 익힌 것이 어떤 과정을 거쳐 보상으로 이어지는지, 대가를 못 받는 조건과 비교한다. 실제 소득은 추정하지 않는다.';
-      fields.love =
-        '연애 · 잘못 전해질 만한 말과 같은 뜻을 다정하게 다시 말한 대사를 한 쌍으로 보여 준다. 관계 상태를 추정하지 않는다.';
+      fields.love = summary.tone === 'objective'
+        ? '두 가지 의사소통 방법과 각 방법을 쓴 뒤 확인할 반응만 기록한다.'
+        : '잘못 전해질 만한 말과 같은 뜻을 다정하게 다시 말한 대사를 한 쌍으로 보여 준다. 관계 상태를 추정하지 않는다.';
     } else {
       fields.scene = '선택한 주제에만 집중해서 상반된 두 장면의 조건·반응·대가를 대조';
       fields.alternative = '선택한 주제에서 전통 해석이 빗나갈 반례와 대안의 장단점';
@@ -171,6 +172,9 @@ export function fieldPlan(summary) {
         (secondary ? '아래 글자에서 보는 ' + secondary + '와 연결. ' : '') +
         '이 해의 선택과 결과를 두세 문장으로. 다른 해와 비교 금지. 숫자 연도와 간지는 쓰지 않는다.';
     });
+  }
+  for (const [key, setting] of Object.entries(chapterSettings(summary))) {
+    if (fields[key] && !(key === 'guidance' && summary.context)) fields[key] += ' 이 장에서만 쓸 소재 · ' + setting;
   }
   if (summary.sky) {
     fields.cross =
@@ -198,7 +202,7 @@ export function fieldPlan(summary) {
   });
   if (isLong(summary.depth)) {
     const budgets = { verdict: 60, limitation: 140, structureReading: 360, balanceReading: 220 };
-    if (fields.careerOther) Object.assign(budgets, { careerTitle: 10, careerOtherTitle: 10, career: 180, careerOther: 180, careerTrial: 170 });
+    if (fields.careerOther) Object.assign(budgets, { career: 180, careerOther: 180, careerTrial: 110 });
     summary.years?.forEach((_, i) => { budgets[annualKey(i)] = i ? 160 : 230; });
     if (summary.sky) {
       budgets.cross = 290;
@@ -213,22 +217,16 @@ export function fieldPlan(summary) {
   return fields;
 }
 
-export function shape(fields, summary) {
-  const [first, second] = summary ? careerScenes(summary) : [];
-  const titles = { careerTitle: first?.titles, careerOtherTitle: second?.titles };
+export function shape(fields) {
   return {
     type: 'object',
     properties: Object.fromEntries(
-      Object.entries(fields).map(([key, description]) => [
-        key, { type: 'string', description, ...(titles[key] ? { enum: titles[key] } : {}) },
-      ]),
+      Object.entries(fields).map(([key, description]) => [key, { type: 'string', description }]),
     ),
     required: Object.keys(fields),
     additionalProperties: false,
   };
 }
-
-const jobTitle = (text) => text?.replace(/\[(보통|낮음)\]/g, '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
 
 // Only expand unambiguous short forms in the chapter about calculated markers.
 function expandMarkers(text, names) {
@@ -269,10 +267,9 @@ export function review(value, fields, summary) {
       )
     )
       issues[key] = '종합 판단에서 조건부인 오행을 주의 기운이나 기신으로 분류하지 말 것';
-    else if ((key === 'careerTitle' || key === 'careerOtherTitle') && (!jobTitle(str) || /[\n,·/]|등$/.test(str)))
-      issues[key] = '직업 목록을 빼고 실제 직업명 한 개를 제시';
-    else if (key === 'careerOtherTitle' && jobTitle(str) === jobTitle(clean.careerTitle))
-      issues[key] = '첫 분야와 직업명이 동일함. 두 번째 분야에서 다른 직업과 결과물을 예시로 제시';
+    else if ((key === 'career' || key === 'careerOther') && summary.pillars &&
+      careerScenes(summary).some((path, i) => i !== Number(key === 'careerOther') && str.includes(path.title)))
+      issues[key] = '상대 분야의 직업과 섞지 말고 해당 직업 한 가지에 집중';
     else if (used.has(str)) issues[key] = '다른 항목과 겹치지 않게 구체적으로 다시 작성';
     else if (/[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]/.test(str))
       issues[key] = '간지 표기는 서버에서 제공하므로 제외';
@@ -333,24 +330,22 @@ function annualFallback(row) {
 
 export function renderReading(reviewed, summary) {
   const data = { ...reviewed.clean };
-  if (data.careerOther || data.careerTrial || data.career || data.careerTitle || data.careerOtherTitle) {
+  if (data.careerOther || data.careerTrial || data.career) {
     const paths = careerScenes(summary);
     if (paths.length) {
       data.career = [
         '두 분야는 적성을 직접 확인하기 위한 예시예요. 실제 직업이나 채용 가능성을 뜻하지 않아요.',
-        ...paths.map(({ domain }, i) => {
+        ...paths.map(({ domain, title }, i) => {
           const part = i ? data.careerOther : data.career;
-          const title = i ? data.careerOtherTitle : data.careerTitle;
-          return (i ? '두 번째 길 · ' : '첫 번째 길 · ') + domain + (title ? ' · ' + title : '') + '\n' +
+          return (i ? '두 번째 길 · ' : '첫 번째 길 · ') + domain + ' · ' + title + '\n' +
             (part || '이 분야의 해설은 확인이 필요합니다.');
         }),
-        data.careerTrial && '직접 비교해 보기\n' +
-          (/(?:20|이십)\s*분/.test(data.careerTrial) ? '' : '각각 20분씩 시간을 내 보세요.\n') + data.careerTrial,
+        ['직접 비교해 보기', '각각 20분씩 해 보세요.',
+          ...paths.map(({ title, trial }) => title + ' · ' + trial),
+          data.careerTrial].filter(Boolean).join('\n'),
       ].filter(Boolean).join('\n\n');
     }
     delete data.careerOther;
-    delete data.careerTitle;
-    delete data.careerOtherTitle;
     delete data.careerTrial;
   }
   if (summary.sky) {

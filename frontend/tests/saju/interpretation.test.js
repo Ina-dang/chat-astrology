@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import handler from '../../api/saju/interpretation.js';
 import { calculateSaju } from '../../api/_tools.js';
 import { annualBasis } from '../../api/_readingPlan.js';
+import { careerScenes } from '../../api/_careerScenes.js';
 
 const validInput = {
   calendarType: 'solar',
@@ -24,7 +25,7 @@ function sampleFields(options) {
   return Object.fromEntries(
     schema.required.map((k) => [
       k,
-      schema.properties[k].enum?.[0] ?? k +
+      k +
         (k === 'skyAngle' ? ' ' + plan.sky.angles[0] : '') +
         (k.startsWith('skyTurn') ? ' ' + plan.sky.turns[Number(k.at(-1))].split(' · ').at(-1) : '') +
         (k === 'personal' ? '[입력한 상황]' : k === 'cross' ? '사주 일간과 ' + plan.sky.positions.slice(0, 2).join(' ') : '') +
@@ -126,8 +127,11 @@ test.each(cases)('checks the no-context provider contract for $birth, $birthTime
   expect(result.personal).toBeUndefined();
   expect(result.evidence.personal).toBeUndefined();
   expect(result.career).toMatch(/첫 번째 길 · [\s\S]+두 번째 길 · [\s\S]+직접 비교해 보기/);
-  for (const key of ['careerTitle', 'careerOtherTitle'])
-    expect(result.career).toContain(' · ' + sent.text.format.schema.properties[key].enum[0] + '\n');
+  for (const path of careerScenes(prompt)) {
+    expect(result.career).toContain(' · ' + path.title + '\n');
+    expect(result.career).toContain(path.trial);
+  }
+  expect(sent.text.format.schema.required).not.toContain('careerTitle');
   for (const key of ['overview', 'verdict', 'career', 'careerOther', 'careerTrial']) {
     expect(sent.instructions).toContain(sent.text.format.schema.properties[key].description);
   }

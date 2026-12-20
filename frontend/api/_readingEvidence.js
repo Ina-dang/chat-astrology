@@ -107,7 +107,7 @@ export function references(summary) {
     personality: [core, s.strength],
     career: [
       ...careerScenes(summary).map((p) => p.basis + ' ' + p.god + '에서 떠올린 ' + p.domain + ' · ' + p.task),
-      '분야와 작업 예시는 상징을 풀기 위해 서비스가 고른 가설이에요. 실제 해 본 경험과 비교해 보세요.',
+      '분야는 사주 상징에서 떠올렸고, 직업은 분야별 세 가지 예시를 명식에 따라 번갈아 보여줘요. 적성 순위는 없어요.',
     ],
     money: pillars.map((p) => p.label + ' · ' + [p.tenGodStem, ...p.hidden.map((x) => x[1])].join(' / ')),
     love: ['일지 본기 ' + pillars[2].hidden[0][1], ...s.relations.filter((x) => x.includes('일주'))],

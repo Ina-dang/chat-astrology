@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { calculateSaju } from '../api/_tools.js';
 import { review, fieldPlan } from '../api/_readingPlan.js';
-import { repeatedPassages, narrative, yearFocus } from '../api/_readingVariety.js';
+import { chapterSettings, repeatedPassages, narrative, yearFocus } from '../api/_readingVariety.js';
 import { matchingPositions, sourceIssue, yearClaim } from '../api/_readingChecks.js';
 
 test('checks calculated facts both before and after the position word', () => {
@@ -43,9 +43,28 @@ test('accepts accurate lifetime labels but rejects inaccurate years, ages and ad
 test('uses different openings and endings for four tones and varies scenes with the monthly sign', () => {
   const make = (main, tone) => narrative({ topic: 'general', pillars: [{}, { hidden: [['갑', main]] }], tone });
   const voices = ['warm', 'direct', 'objective', 'roast'].map(tone => make('비견', tone));
-  for (const key of ['opening', 'ending']) {
+  for (const key of ['opening', 'ending', 'personality', 'comparison', 'guidance']) {
     expect(new Set(voices.map(v => v[key])).size).toBe(4);
-    expect(make('비견')[key]).not.toBe(make('식신')[key]);
+  }
+  for (const key of ['opening', 'ending']) expect(make('비견')[key]).not.toBe(make('식신')[key]);
+});
+test('reserves distinct settings for general chapters without changing the topic of focused readings', () => {
+  for (const hanja of '甲乙丙丁戊己庚辛壬癸') {
+    const summary = { topic: 'general', depth: 'deep', slots: [], markerNames: [], dayMaster: { hanja } };
+    const settings = chapterSettings(summary);
+    expect(new Set(Object.values(settings)).size).toBe(7);
+    const fields = fieldPlan(summary);
+    for (const [key, scene] of Object.entries(settings)) {
+      expect(fields[key]).toContain(scene);
+      expect(Object.values(fields).filter(x => x.includes(scene))).toHaveLength(1);
+    }
+    expect(chapterSettings({ ...summary, topic: 'love' })).toEqual({});
+    const report = fieldPlan({ ...summary, tone: 'objective' });
+    expect(report.personality).toContain('확인 가능한 행동');
+    expect(report.love).not.toContain('대사');
+    const roast = fieldPlan({ ...summary, tone: 'roast' });
+    expect(roast.verdict).toContain('농담');
+    expect(roast.personality).toContain('상황극');
   }
 });
 test('distinguishes the primary hidden stem from other hidden stems', () => {
@@ -55,16 +74,12 @@ test('distinguishes the primary hidden stem from other hidden stems', () => {
   expect(sourceIssue('career', '월지 본기는 편재', summary)).toBeTruthy();
   expect(sourceIssue('career', '시지 본기는 식신', summary)).toBeTruthy();
 });
-test('flags repeated occupations and deterministic career claims without blocking shared vocabulary', () => {
-  const careerTitle = '영상 편집자';
-  const check = (careerOtherTitle, careerOther = '배우의 움직임을 정합니다.') =>
-    review({ careerTitle, careerOtherTitle, careerOther }, { careerTitle: '', careerOtherTitle: '', careerOther: '' }, {});
-  const repeated = check('[보통] 영상편집자');
-  expect(repeated.clean.careerTitle).toBe(careerTitle);
-  expect(Object.keys(repeated.issues)).toEqual(['careerOtherTitle']);
-  expect(check('운영 보조, 지원 담당').issues.careerOtherTitle).toBeTruthy();
-  expect(check('영상 감독', '이 일이 천직입니다.').issues.careerOther).toBeTruthy();
-  expect(check('영상 감독').issues).toEqual({});
+test('flags copied work descriptions and deterministic career claims without blocking shared vocabulary', () => {
+  const career = '배우의 움직임을 정합니다.';
+  const check = (careerOther) => review({ career, careerOther }, { career: '', careerOther: '' }, {});
+  expect(check(career).issues.careerOther).toBeTruthy();
+  expect(check('이 일이 천직입니다.').issues.careerOther).toBeTruthy();
+  expect(check('배우의 의상을 만듭니다.').issues).toEqual({});
 });
 
 test('requires two paired placements, not two planet and sign names in unrelated phrases', () => {
