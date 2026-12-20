@@ -238,7 +238,9 @@ export function fieldPlan(summary) {
     fields.overview = '친구가 네 말과 다른 행동을 목격한 장면. 여기서만 쓸 소품 / ' +
       voice.openingScene;
     fields.balance = '네가 정한 규칙에 네가 먼저 걸린 순간. 당황한 행동으로 끝.';
-    fields.verdict = '도입 물건으로 친구가 건네는 한 줄 농담.';
+    const {anchor, consequence} = dialogueScene(summary);
+    fields.verdict = '친구의 반말 농담 한 줄. ‘' + anchor + '’ 필수. ' + consequence +
+      '. 네 행동만 찔러. 비유·해설 없이 대사만.';
   }
   if (summary.topic === 'career') {
     const work = careerFields(summary);
@@ -254,8 +256,9 @@ export function fieldPlan(summary) {
       fields.personality = voice.personality;
       if (hasExchange(summary)) {
         const scene = dialogueScene(summary);
-        fields.personality = '상황극 뒤 해석만. ' + scene.lines[1] + ' → ' + scene.consequence +
-          '. 월지 본기로 네 의도와 상대가 치른 값을 짚고, 다음번에 달라질 행동까지. 대사·상황 요약 금지.';
+        const basis = scene.motive ? '월지 본기 ' + scene.god + '(' + scene.motive + ') 명시. ' : '';
+        fields.personality = '상황극 뒤 해석만. ' + basis + '‘' + scene.anchor + '’에서 네 의도 → 상대가 치른 값(' +
+          scene.consequence + ') → 바꾼 뒤의 차이(' + scene.action + '). 대사·상황 요약 금지.';
       }
       const daily = summary.pillars?.[2]?.hidden?.[0]?.[1];
       const yearly = summary.pillars?.[0]?.tenGodStem;

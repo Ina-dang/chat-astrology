@@ -110,6 +110,13 @@ test('uses the month god for the conflict and the chart for variations, independ
       const scene = dialogueScene(s);
       expect(dialogueScene({...s, context:{work:'private'}})).toEqual(scene);
       expect(new Set(scene.lines).size).toBe(4);
+      expect(scene.lines.join(' ')).toContain(scene.anchor);
+      const plan = fieldPlan({...s, topic:'general',depth:'deep',slots:[],years:[],markerNames:[]});
+      for (const cue of [god,scene.anchor,scene.motive,scene.action,scene.consequence])
+        expect(plan.personality).toContain(cue);
+      expect(plan.verdict).toContain(scene.anchor);
+      expect(plan.verdict).toContain(scene.consequence);
+      expect(plan.verdict).not.toMatch(/도입|물건으로/);
       expect(scene.lines.every(line => /[.?!]$/.test(line))).toBe(true);
       setups.add(scene.lines[0]);
     }

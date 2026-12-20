@@ -88,6 +88,10 @@ const assessment = [
   ['direct','1972-09-14','',false], ['roast','1998-01-26','17:35',false,{calendarType:'lunar'}],
   ['warm','1980-01-01','00:01',false], ['objective','1996-10-21','09:00',true,{solarTime:true}],
   ['direct','1995-08-08','15:19',true,{calendarType:'lunar'}],
+  ...[
+    ['1997-02-11','08:10',true,{gender:'male'}], ['1977-10-02','19:25',false,{gender:'female'}],
+    ['2004-04-28','03:05',true,{gender:'male'}], ['1997-02-12','',false,{gender:'female'}],
+  ].flatMap(row => ['direct','warm','objective','roast'].map(tone => [tone,...row])),
 ].map(([tone,birth,birthTime,includeStars,options],i)=>({
   ...validInput, depth:'deep', year:2027, topic:'general', place:seoul, solarTime:false,
   gender:i < 3 || i%2 === 0 ? 'male' : 'female', tone,birth,birthTime,includeStars,timeUnknown:!birthTime,...options,
