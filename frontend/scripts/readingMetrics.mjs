@@ -57,3 +57,23 @@ export function readingMetrics(rows) {
     meetsTargets: n >= 20 && complete === n && first * 100 >= 95 * n && tokens <= 6000 * n,
   };
 }
+
+// Keep the historical panel separate from new cases. Never drop an
+// unsuccessful request when computing the rates for a cohort or voice.
+export function readingComparison(previousCases, newCases) {
+  const rows = [...previousCases, ...newCases];
+  const combined = readingMetrics(rows);
+  const voices = Object.keys(combined.toneTokens);
+  const tones = Object.fromEntries(voices.map(tone => {
+    const subset = rows.filter(r => r?.tone === tone);
+    if (!subset.length) return [tone, null];
+    const {n, first, complete, inRange, mean, missing} = readingMetrics(subset);
+    return [tone, {n, first, complete, inRange, mean, missing}];
+  }));
+  const balanced = voices.every(t => tones[t]?.n * voices.length === rows.length);
+  return {
+    combined, tones, previous:readingMetrics(previousCases), fresh:readingMetrics(newCases),
+    meetsPanelTargets: combined.meetsTargets && balanced && combined.inRange * 100 >= 95 * rows.length &&
+      voices.every(t => tones[t].mean !== null && tones[t].mean <= 6000),
+  };
+}

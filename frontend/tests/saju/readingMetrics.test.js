@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
-import { readingMetrics } from '../../scripts/readingMetrics.mjs';
+import { readingComparison, readingMetrics } from '../../scripts/readingMetrics.mjs';
 
 const row = (attempts = 1) => ({
   data:{quality:{complete:true,firstComplete:attempts===1,attempts,repaired:attempts>1,characters:4500,sources:{personal:false}}},
@@ -42,4 +42,23 @@ test('reports per-tone costs including repairs and withholds incomplete averages
   expect(readingMetrics(rows).toneTokens).toEqual({
     roast:{n:2,mean:6005,over:1}, warm:null, direct:null, objective:null,
   });
+});
+test('keeps prior cases, new cases and tone budgets visible when the aggregate passes', () => {
+  const tones = ['direct','warm','objective','roast'];
+  const panel = Array.from({length:36},(_,i) => ({...row(i===0?2:1),tone:tones[i%4]}));
+  const report = () => readingComparison(panel.slice(0,20), panel.slice(20));
+  expect(report()).toMatchObject({
+    previous:{first:19},fresh:{first:16},combined:{n:36,first:35,mean:6000},
+    tones:{direct:{first:8,n:9}},meetsPanelTargets:true,
+  });
+  panel[0].usage.inputTokens--;
+  panel[1].usage.inputTokens++;
+  expect(report().combined.meetsTargets).toBe(true);
+  expect(report().meetsPanelTargets).toBe(false);
+  panel[1].usage.inputTokens--;
+  panel[2].data.quality.characters=3999;
+  panel[3].data.quality.characters=6001;
+  expect(report().meetsPanelTargets).toBe(false);
+  panel[25]=null;
+  expect(report().fresh).toMatchObject({n:16,first:15,missing:1,mean:null});
 });
