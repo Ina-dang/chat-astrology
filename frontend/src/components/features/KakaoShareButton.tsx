@@ -15,13 +15,14 @@ const KakaoShareButton: React.FC<KakaoShareButtonProps> = ({ text, title, url })
   }, []);
 
   const handleShare = () => {
-    if (window.Kakao?.isInitialized()) {
+    const imageUrl = document.querySelector<HTMLMetaElement>('meta[property="og:image"]')?.content;
+    if (window.Kakao?.isInitialized() && imageUrl) {
       window.Kakao.Share.sendDefault({
         objectType: 'feed',
         content: {
           title,
           description: text,
-          imageUrl: new URL('/images/library/preview.png',window.location.origin).href,
+          imageUrl,
           link: {
             mobileWebUrl: url,
             webUrl: url,
